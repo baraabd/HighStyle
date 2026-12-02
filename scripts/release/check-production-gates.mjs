@@ -41,7 +41,7 @@ async function main() {
     }
   }
   const accepted = await github(`${base}/actions/runs/${runId}`);
-  const trustedTrigger = accepted.event === 'workflow_dispatch' || (accepted.event === 'push' && accepted.head_branch === 'fix/security-foundation-20261117');
+  const trustedTrigger = accepted.event === 'workflow_dispatch' || (accepted.event === 'push' && accepted.head_branch === 'migration/highstyle-staging-20261202');
   if (accepted.path !== '.github/workflows/hosted-acceptance.yml' || !trustedTrigger ||
       accepted.status !== 'completed' || accepted.conclusion !== 'success' ||
       accepted.head_repository?.full_name !== REPOSITORY) {

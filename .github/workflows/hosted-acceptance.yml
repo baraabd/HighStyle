@@ -14,7 +14,7 @@ on:
         type: choice
         options: [full, browser-smoke]
   push:
-    branches: [fix/security-foundation-20261117]
+    branches: [migration/highstyle-staging-20261202]
 
 permissions:
   contents: read
@@ -28,8 +28,8 @@ jobs:
   acceptance:
     name: Verify hosted test checkout and browsers
     if: >-
-      github.repository == 'SmartUIAB/HighStyle' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/security-foundation-20261117') &&
+      github.repository == 'baraabd/HighStyle' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migration/highstyle-staging-20261202') &&
       (github.event_name == 'workflow_dispatch' || vars.HIGHSTYLE_HOSTED_ACCEPTANCE_ENABLED == 'true')
     # Playwright 1.65.1 browser dependencies require the Ubuntu 24.04 package set.
     # ubuntu-latest moved to Ubuntu 26.04, where libavif16 is unavailable.

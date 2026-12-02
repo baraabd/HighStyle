@@ -8,7 +8,7 @@ const tree = 'b'.repeat(40);
 const now = Date.parse('2026-11-18T12:00:00Z');
 function evidence() {
   return {
-    schemaVersion: 1, kind: 'hosted-purchase', repository: 'SmartUIAB/HighStyle', commit: sha, sourceTree: tree,
+    schemaVersion: 1, kind: 'hosted-purchase', repository: 'baraabd/HighStyle', commit: sha, sourceTree: tree,
     environment: 'staging', stripeMode: 'test',
     startedAt: '2026-11-18T11:00:00Z', finishedAt: '2026-11-18T11:15:00Z',
     apiOrigin: 'https://highstyle-staging.example.com', storefrontOrigin: 'https://highstyle-staging.vercel.app',

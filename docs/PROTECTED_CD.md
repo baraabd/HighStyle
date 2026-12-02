@@ -29,7 +29,7 @@ Protect `main` with at least one approving review, dismissal of stale reviews, r
 - `Dependency security backend`
 - `Hosted purchase acceptance gate`
 
-Create protected GitHub environments `staging` and `production`. Both require reviewers and prevent self-review. Production deployment branches must use an explicit, exact `main` branch policy; the workflow itself also rejects every non-main ref. Staging custom policies may contain only `main` and `fix/security-foundation-20261117`. Do not allow wildcard branches or tags.
+Create protected GitHub environments `staging` and `production`. Both require reviewers and prevent self-review. Production deployment branches must use an explicit, exact `main` branch policy; the workflow itself also rejects every non-main ref. Staging custom policies may contain only `main` and `migration/highstyle-staging-20261202`. Do not allow wildcard branches or tags.
 
 The release gate currently validates GitHub's branch-protection API. If the owner uses an organization ruleset instead, configure the equivalent branch protection or extend and review the gate to validate every required ruleset control; do not disable the validation to silence an API error.
 
@@ -63,7 +63,7 @@ Vercel project roots are `frontend` and `backend` respectively. The workflow cre
 
 `scripts/release/evidence.mjs` defines the complete contract. The acceptance artifact is named `hosted-acceptance-<full tested commit SHA>` and contains `hosted-acceptance.json`. Its fields include repository, full source commit and tree, staging HTTPS origins, test-mode payment identifiers, matching integer minor-unit amounts/currency, persisted order state, start/end timestamps and every required observed check.
 
-The production workflow accepts only an artifact attached to a successful `workflow_dispatch` run, or a reviewed push run from `fix/security-foundation-20261117`, of `.github/workflows/hosted-acceptance.yml` in this repository. A local JSON file, a manually uploaded report, an arbitrary workflow run, or unit-test success alone does not unlock release. The staging workflow runs reviewed code behind its protected environment and uploads the report only after validation. Raw Stripe responses, secrets, browser storage and screenshots of credentials must not be uploaded.
+The production workflow accepts only an artifact attached to a successful `workflow_dispatch` run, or a reviewed push run from `migration/highstyle-staging-20261202`, of `.github/workflows/hosted-acceptance.yml` in this repository. A local JSON file, a manually uploaded report, an arbitrary workflow run, or unit-test success alone does not unlock release. The staging workflow runs reviewed code behind its protected environment and uploads the report only after validation. Raw Stripe responses, secrets, browser storage and screenshots of credentials must not be uploaded.
 
 Reviewers remain responsible for the exact code they approve. An evidence schema cannot independently prove that unreviewed code really performed a test. This is why protected branches and protected staging secrets are required in addition to the JSON checks.
 

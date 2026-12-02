@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, fix/security-foundation-20261117]
+    branches: [main, migration/highstyle-staging-20261202]
   workflow_dispatch:
 
 permissions:

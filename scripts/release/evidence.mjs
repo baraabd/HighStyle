@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-export const REPOSITORY = 'SmartUIAB/HighStyle';
+export const REPOSITORY = 'baraabd/HighStyle';
 export const REQUIRED_CI_JOBS = Object.freeze([
   'API security, HTTP and MongoDB transactions',
   'Build frontend',

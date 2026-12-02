@@ -15,7 +15,7 @@ function target() {
   return { id: expected.projectId, name: 'highstyle-production', deletedAt: null, environments: { edges: [{ node: {
     id: expected.environmentId, name: 'production', canAccess: true, deletedAt: null, unmergedChangesCount: 0,
     serviceInstances: { edges: [{ node: { serviceId: expected.serviceId, serviceName: 'highstyle-api', environmentId: expected.environmentId,
-      source: { repo: 'SmartUIAB/HighStyle', image: null }, domains: { serviceDomains: [], customDomains: [{ domain: 'highstyle-api.example.com' }] },
+      source: { repo: 'baraabd/HighStyle', image: null }, domains: { serviceDomains: [], customDomains: [{ domain: 'highstyle-api.example.com' }] },
     } }] },
   } }] } };
 }

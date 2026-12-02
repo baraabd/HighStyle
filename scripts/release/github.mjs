@@ -24,7 +24,7 @@ export async function verifyProtectedEnvironment(github, name) {
     throw new Error(`GitHub ${name} environment must restrict allowed deployment branches`);
   }
   const policies = await github(`/repos/${REPOSITORY}/environments/${name}/deployment-branch-policies?per_page=100`);
-  const allowed = name === 'production' ? ['main'] : ['main', 'fix/security-foundation-20261117'];
+  const allowed = name === 'production' ? ['main'] : ['main', 'migration/highstyle-staging-20261202'];
   if (!policies.branch_policies?.length || policies.total_count > policies.branch_policies.length ||
       policies.branch_policies.some(policy => policy.type !== 'branch' || !allowed.includes(policy.name))) {
     throw new Error(`GitHub ${name} environment allows unreviewed branches or tags`);
