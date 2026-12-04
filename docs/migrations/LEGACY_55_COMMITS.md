@@ -10,6 +10,8 @@ Exact final source-tree SHA: `cc364c7bdd391950638383308448f4f942c3e5b9`.
 
 The read-only workflow `.github/workflows/import-legacy-history.yml` verifies original public PR ref, exact head/tree and 55-commit ancestry, creates a portable `.bundle`, and uploads it as an artifact for 90 days. It does **not** create any Git refs or modify `main`. Publishing the original commit IDs as a branch was attempted, but GitHub rejected the push because the provided GitHub App credential lacks Workflows permission for historical workflow files.
 
+Verified artifact: https://github.com/baraabd/HighStyle/actions/runs/47286713821/artifacts/15816853639 (expires 2027-03-04). Verified bundle SHA256: `795398ad7d313beff78f550b13c7889024c65eb22976880cdc5d5b89f40699c9`. The uploaded checksum file stores its original runner absolute path; use `sha256sum HighStyle-55-commit-history.bundle` on downloaded files, or a normalized SHA256SUMS in the downloadable verification archive.
+
 This manifest preserves publicly visible original commit IDs, author dates, and subjects. The CI artifact contains the original Git commit objects (verify SHA256 after download) and is suitable for later restoration with an owner-controlled credential that can push workflow files. No claim is made that the original 55 commits are present as a Git branch in the destination until that separate authenticated push succeeds.
 
 | # | Original commit SHA | Date (UTC) | Subject |
