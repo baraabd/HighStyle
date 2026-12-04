@@ -1,0 +1,61 @@
+name: Preserve original HighStyle 55-commit Git history
+
+on:
+  push:
+    branches: [migration/highstyle-staging-20261202]
+    paths:
+      - '.github/workflows/import-legacy-history.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: highstyle-one-time-history-import
+  cancel-in-progress: false
+
+jobs:
+  import-original-history:
+    name: Import verified legacy commit objects to isolated history branch
+    if: github.repository == 'baraabd/HighStyle' && github.ref == 'refs/heads/migration/highstyle-staging-20261202'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Fetch and authenticate 55 original commits from the public source repository
+        shell: bash
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          base="daa2c570aa864f153ed0ecd93ceb8efa0ab61b52"
+          expected="64f0a7c75662d3149520bb8b20526ea3fb1c740a"
+          tree="cc364c7bdd391950638383308448f4f942c3e5b9"
+          git cat-file -e "$base^{commit}"
+          git fetch --no-tags --no-recurse-submodules https://github.com/SmartUIAB/HighStyle.git refs/pull/1/head:refs/remotes/legacy/pr1
+          actual="$(git rev-parse refs/remotes/legacy/pr1^{commit})"
+          test "$actual" = "$expected"
+          test "$(git rev-parse "$expected^{tree}")" = "$tree"
+          git merge-base --is-ancestor "$base" "$expected"
+          test "$(git rev-list --count "$expected" "^$base")" -eq 55
+          echo "Verified original source ref, source tree, 55 commits and common main base."
+      - name: Preserve the original commit IDs under a non-production history ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="64f0a7c75662d3149520bb8b20526ea3fb1c740a"
+          ref="refs/heads/history/smartuiab-original-pr1"
+          existing="$(git ls-remote --heads origin "$ref" | cut -f1)"
+          if [[ -n "$existing" && "$existing" != "$expected" ]]; then
+            echo "History ref already exists with different contents; refusing to overwrite." >&2
+            exit 1
+          fi
+          if [[ "$existing" != "$expected" ]]; then
+            git push origin "$expected:$ref"
+          fi
+          verified="$(git ls-remote --heads origin "$ref" | cut -f1)"
+          test "$verified" = "$expected"
+          printf 'Original HighStyle history preserved as %s at %s\n' "$ref" "$verified" >> "$GITHUB_STEP_SUMMARY"
