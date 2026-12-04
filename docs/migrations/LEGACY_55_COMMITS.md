@@ -8,9 +8,9 @@ Original 55-commit PR lineage was based on `daa2c570aa864f153ed0ecd93ceb8efa0ab6
 
 Exact final source-tree SHA: `cc364c7bdd391950638383308448f4f942c3e5b9`.
 
-The one-time import workflow `.github/workflows/import-legacy-history.yml` verifies the original public PR ref, exact head/tree and 55-commit ancestry and pushes an isolated `history/smartuiab-original-pr1` branch to the destination repository **without changing `main` or the migration PR**. It refuses to overwrite a conflicting history ref.
+The read-only workflow `.github/workflows/import-legacy-history.yml` verifies original public PR ref, exact head/tree and 55-commit ancestry, creates a portable `.bundle`, and uploads it as an artifact for 90 days. It does **not** create any Git refs or modify `main`. Publishing the original commit IDs as a branch was attempted, but GitHub rejected the push because the provided GitHub App credential lacks Workflows permission for historical workflow files.
 
-This manifest preserves publicly visible original commit IDs, author dates, and subjects. It is an index, not a substitute for the original Git commit objects. Confirm the GitHub Actions import job succeeded and the remote history branch points at the exact original head before declaring historical import complete.
+This manifest preserves publicly visible original commit IDs, author dates, and subjects. The CI artifact contains the original Git commit objects (verify SHA256 after download) and is suitable for later restoration with an owner-controlled credential that can push workflow files. No claim is made that the original 55 commits are present as a Git branch in the destination until that separate authenticated push succeeds.
 
 | # | Original commit SHA | Date (UTC) | Subject |
 |---:|---|---|---|
