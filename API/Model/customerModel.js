@@ -11,8 +11,11 @@ const customerSchema = new Schema({
   cartReminderConsent: { type: Boolean, default: false },
   consentUpdatedAt: { type: Date },
   cartReminderLastSentAt: { type: Date },
+  cartReminderClaimedAt: { type: Date },
   resetPasswordToken: { type: String }, // Token for password reset
   resetPasswordExpire: { type: Date }, // Expiration time for the token
 });
+
+customerSchema.index({ cartReminderConsent: 1, cartReminderLastSentAt: 1 });
 
 module.exports = mongoose.model("Customer", customerSchema);
