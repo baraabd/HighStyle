@@ -23,10 +23,12 @@ const labels = {
   PAYMENT_REVIEW: "Payment reviewed"
 };
 
+type FunnelStep = { stage: keyof typeof labels; customers: number };
+
 export default function CheckoutFunnel() {
   const { data, loading, error, refetch } = useQuery(FUNNEL, { variables: { days: 30 }, fetchPolicy: "cache-and-network" });
   const summary = data?.checkoutFunnel;
-  const steps = summary?.steps || [];
+  const steps: FunnelStep[] = (summary?.steps as FunnelStep[] | undefined) ?? [];
   const first = Math.max(1, steps[0]?.customers || 0);
   return <Col lg="12">
     <section className={styles.panel} aria-labelledby="hs-funnel-title">
