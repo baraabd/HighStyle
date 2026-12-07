@@ -7,7 +7,7 @@ has its own `package.json` and installation requirements.
 **Windows / VS Code local development:** See
 [`docs/LOCAL_WINDOWS_DEVELOPMENT.md`](docs/LOCAL_WINDOWS_DEVELOPMENT.md) for the
 correct branch, locked installations, isolated MongoDB, environment setup and
-commands to start all three servers.
+commands to start all three servers. Once the API, store, and admin are running,\nuse `npm run smoke:local` for read-only GraphQL proxy and access-denial checks.
 
 The actively validated development source lives on
 `migration/highstyle-staging-20261202`. The `main` branch is an older snapshot.

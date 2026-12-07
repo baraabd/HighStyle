@@ -3,9 +3,8 @@ import { NextResponse } from "next/server";
 
 const supportedLocales = ["en", "es", "fr", 'pt',"ar","sv"];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname, search, origin } = request.nextUrl;
-  const token = request.cookies.get("token");
   const locale = pathname.split('/')[1];
 
   if (pathname.includes("/assets/") || pathname.includes("/public/") || pathname.includes("/i18n/")) {
