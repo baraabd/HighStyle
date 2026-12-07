@@ -2,9 +2,9 @@ name: Security and build validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   push:
-    branches: [main, migration/highstyle-staging-20261202]
+    branches: [main, migration/highstyle-staging-20261202, develop, 'sprint/**']
   workflow_dispatch:
 
 permissions:
