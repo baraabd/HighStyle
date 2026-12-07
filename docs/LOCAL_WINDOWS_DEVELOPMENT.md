@@ -75,25 +75,58 @@ consistently, then restart all three processes. Do not copy production keys.
 
 ## 4. Start an isolated MongoDB replica set
 
-Ensure Docker Desktop is running and local TCP port `27017` is free. If you have
-an existing development replica set, configure `MONGODB_ATLAS` to use that instead.
-To provision a fresh local container:
+Ensure Docker Desktop is running. First inspect existing MongoDB
+containers and host-port listeners; **do not stop another project's database**:
+
+```powershell
+docker ps --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"
+Get-NetTCPConnection -LocalPort 27017,27018 -State Listen -ErrorAction SilentlyContinue
+```
+
+If port `27017` is free, start an isolated HighStyle container:
 
 ```powershell
 docker run -d --name highstyle-dev-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
-# Run only once, after MongoDB starts responding:
-docker exec highstyle-dev-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
-# Confirm the local instance is primary:
-docker exec highstyle-dev-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary'
+docker exec highstyle-dev-mongo mongosh --port 27017 --quiet --eval 'db.adminCommand({ping:1})'
+# Run exactly once, only on the fresh instance:
+'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})' | docker exec -i highstyle-dev-mongo mongosh --port 27017 --quiet
+docker exec highstyle-dev-mongo mongosh --port 27017 --quiet --eval 'db.hello().isWritablePrimary'
 ```
 
-If the container already exists, use `docker start highstyle-dev-mongo` instead
-of `docker run`; **do not** call `rs.initiate()` again. A port-in-use error means
-another process owns `27017`: inspect it before stopping or replacing anything.
-The container keeps a local development database; no production DB is touched.
+**Windows PowerShell quoting:** The replica-set initialization JavaScript is
+piped into `mongosh` using `docker exec -i`. Do **not** substitute the earlier
+`--eval 'rs.initiate({... "rs0" ...})'` form: PowerShell can remove its embedded
+double quotes when forwarding native command arguments, causing a JavaScript
+`SyntaxError`. Expect `true` from the last command after election completes.
+
+If `27017` is occupied (for example by `hsm-mongo`), use **27018 on both host
+and container**, provided `27018` is free:
+
+```powershell
+docker run -d --name highstyle-dev-mongo -p 127.0.0.1:27018:27018 mongo:7 --replSet rs0 --bind_ip_all --port 27018
+docker exec highstyle-dev-mongo mongosh --port 27018 --quiet --eval 'db.adminCommand({ping:1})'
+# Run exactly once on this fresh, uninitiated instance:
+'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27018"}]})' | docker exec -i highstyle-dev-mongo mongosh --port 27018 --quiet
+docker exec highstyle-dev-mongo mongosh --port 27018 --quiet --eval 'db.hello().isWritablePrimary'
+```
+
+Then update **only** the `MONGODB_ATLAS` line in the existing `API/.env`
+(which `setup:local` deliberately preserves), without printing any secrets:
+
+```dotenv
+MONGODB_ATLAS=mongodb://127.0.0.1:27018/highstyle_dev?replicaSet=rs0
+```
+
+If `highstyle-dev-mongo` already exists and is running, **do not** issue
+`docker run` again; use the existing container and check
+`db.hello().isWritablePrimary`. If it already reports `true`, do not repeat
+`rs.initiate()`. A failed, never-started container with this exact name can
+be inspected and removed with `docker rm highstyle-dev-mongo`; this does
+**not** authorize removing other containers or database volumes.
+
 For persistence across container recreation, create a named Docker volume and
-mount it at `/data/db` **before** creating the initial container. Never remove an
-existing volume while diagnosing a boot error.
+mount it at `/data/db` **before** creating the initial container. Never remove
+an existing volume while diagnosing a boot error.
 
 ## 5. Start three terminals in VS Code
 
