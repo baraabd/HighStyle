@@ -12,9 +12,9 @@ const PUBLIC = new Set([
   "Mutation.login", "Mutation.loginCustomer", "Mutation.createCustomer", "Mutation.forgetPassword", "Mutation.resetPassword", "Mutation.notifyMe", "Mutation.logout",
 ]);
 const CUSTOMER = new Set([
-  "Query.getCart", "Query.GetMyOrder", "Query.getFavourites",
+  "Query.getCart", "Query.GetMyOrder", "Query.getFavourites", "Query.checkoutPreferences",
   "Mutation.createCart", "Mutation.updateCart", "Mutation.deleteCart", "Mutation.AddOrder", "Mutation.cancelCheckout",
-  "Mutation.addToFavourite", "Mutation.removeFromFavourite", "Mutation.writeReview", "Mutation.updateReview",
+  "Mutation.addToFavourite", "Mutation.removeFromFavourite", "Mutation.writeReview", "Mutation.updateReview", "Mutation.recordCheckoutStep", "Mutation.updateCheckoutPreferences",
 ]);
 const STAFF = new Set([
   "Query.me", "Query.permissions", "Query.categorieslist", "Query.subcategorieslist", "Query.getAllImages",
@@ -33,7 +33,7 @@ const ADMIN = new Set([
 // These legacy records have no tenant field. They are not safe for arbitrary company admins.
 const PLATFORM = new Set([
   "Query.getCarts", "Query.getAllOrders", "Query.getOrderById", "Query.getAllTransactions", "Query.getTransactionById",
-  "Query.getAllNotification", "Query.getAllEmails", "Query.getAllCardDashboard", "Query.getAllCoupons", "Query.getCouponByID",
+  "Query.getAllNotification", "Query.getAllEmails", "Query.getAllCardDashboard", "Query.checkoutFunnel", "Query.getAllCoupons", "Query.getCouponByID",
   "Mutation.createCoupon", "Mutation.updateCoupon", "Mutation.deleteCoupons", "Mutation.sendInvoiceEmail", "Mutation.updateOrderStatus",
 ]);
 const DISABLED = new Set(["Mutation.register", "Mutation.createOrder", "Mutation.updateTransactionStatus", "Mutation.deleteOldPendingOrders"]);

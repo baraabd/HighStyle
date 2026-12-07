@@ -18,6 +18,7 @@ const reviewResolvers = require("./reviewResolver");
 const comingsoonResolver = require("./comingsoonResolver");
 const emailresolvers = require("./emailResolver");
 const dashboardResolver = require("./dashboardResolver");
+const checkoutJourneyResolver = require("./checkoutJourneyResolver");
 
 const resolver = {
   Query: {
@@ -37,7 +38,8 @@ const resolver = {
     ...favouriteResolver.Query,
     ...reviewResolvers.Query,
     ...comingsoonResolver.Query,
-    ...dashboardResolver.Query
+    ...dashboardResolver.Query,
+    ...checkoutJourneyResolver.Query
   },
   Mutation: {
     ...userResolver.Mutation,
@@ -56,7 +58,8 @@ const resolver = {
     ...favouriteResolver.Mutation,
     ...reviewResolvers.Mutation,
     ...comingsoonResolver.Mutation,
-    ...emailresolvers.Mutation
+    ...emailresolvers.Mutation,
+    ...checkoutJourneyResolver.Mutation
   },
   Category: {
     ...fieldResolver.Category,
