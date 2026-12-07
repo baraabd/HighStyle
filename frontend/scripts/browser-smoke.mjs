@@ -88,8 +88,10 @@ try {
     nodes.map(node => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; }));
   assert.equal(circles.length, 4);
   for (const circle of circles) assert.ok(Math.abs(circle.width - circle.height) <= 2, "Progress badge must be circular");
-  const skipTop = await page.locator(".hs-skip").evaluate(node => node.getBoundingClientRect().top);
-  assert.ok(skipTop < 0, "Skip link should only appear when keyboard-focused");
+  const skipClip = await page.locator(".hs-skip").evaluate(node => getComputedStyle(node).clipPath);
+  assert.ok(skipClip.startsWith("inset(100%"), "Skip link should only appear when keyboard-focused");
+  const stageColor = await page.locator('.hs-checkout-progress li[aria-current="step"] .hs-progress-label > span:last-child').evaluate(node => getComputedStyle(node).color);
+  assert.notEqual(stageColor, "rgb(255, 255, 255)", "Active stage label must have readable contrast");
   await page.screenshot({ path: root + "/payment-review-mobile.png", fullPage: true });
   checks.push({ page: "mock review → delivery → payment", passed: true, paymentAttempted: false });
   await context.close();
