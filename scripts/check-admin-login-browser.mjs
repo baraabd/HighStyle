@@ -6,7 +6,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "playwright-core";
 
-const origin = process.env.HIGHSTYLE_ADMIN_BROWSER_ORIGIN || "http://127.0.0.1:3001";
+// Use the exact Next.js 'Local' origin; dev HMR rejects 127.0.0.1 cross-origin.
+const origin = process.env.HIGHSTYLE_ADMIN_BROWSER_ORIGIN || "http://localhost:3001";
 const evidenceDir = resolve(process.env.RUNNER_TEMP || "test-results", "highstyle-admin-browser");
 await mkdir(evidenceDir, { recursive: true });
 
@@ -61,6 +62,15 @@ try {
   await password.waitFor({ state: "visible", timeout: 30000 });
   assert.equal(await password.getAttribute("type"), "password");
 
+  // Server-rendered HTML can be visible before React event handlers hydrate.
+  // Wait for React's attached click handler, not a fixed-time sleep or HTTP 200.
+  await page.waitForFunction(() => {
+    const node = document.querySelector(".input-group-text");
+    return !!node && Object.keys(node).some(key =>
+      key.startsWith("__reactProps$") && typeof node[key]?.onClick === "function"
+    );
+  }, null, { timeout: 45000 });
+
   // Prove hydration with an actual browser click; an HTTP 200 is insufficient.
   await page.locator(".input-group-text").click();
   assert.equal(await password.getAttribute("type"), "text", "Password visibility toggle must hydrate");
@@ -93,6 +103,7 @@ try {
     passed: false, error: error.message, pageErrors: errors,
   }, null, 2));
   console.error(`FAIL: Admin browser regression: ${error.message}`);
+  if (errors.length) console.error(`Browser JS failures: ${errors.join(" | ")}`);
   process.exitCode = 1;
 } finally {
   await browser?.close();
