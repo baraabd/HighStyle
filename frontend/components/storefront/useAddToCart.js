@@ -14,7 +14,7 @@ export default function useAddToCart() {
   const pending = useRef(false);
   const router = useRouter();
   const { text, locale } = useStoreText();
-  const add = async (product, { quantity = 1, color = "", size = "", checkout = false, kind = "physical" } = {}) => {
+  const add = async (product, { quantity = 1, color = "", size = "", checkout = false, kind = "physical", notify = true } = {}) => {
     if (pending.current) return false;
     setError("");
     let customer;
@@ -31,7 +31,7 @@ export default function useAddToCart() {
     try {
       await createCart({ variables: { input: { userId: customer.id, products: [{ ProductID: product.id, title: product.title, price: product.price, totalAmount: product.price * quantity, quantity, color, size }] } } });
       refreshCart();
-      toast.success(text("added"));
+      if (notify) toast.success(text("added"));
       if (checkout) router.push(`/${locale}/page/account/cart`);
       return true;
     } catch (_) {

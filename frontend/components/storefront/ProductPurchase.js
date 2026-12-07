@@ -1,14 +1,17 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { availableUnits, discountedAmount, formatMoney } from "./commerce.mjs";
 import useAddToCart from "./useAddToCart";
 import useStoreText from "./useStoreText";
 import Icon from "./Icon";
+import AddedToBagDrawer from "./AddedToBagDrawer";
 
 export default function ProductPurchase({ item: product }) {
   const { text, locale } = useStoreText();
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [addedItem, setAddedItem] = useState(null);
+  const closeAdded = useCallback(() => setAddedItem(null), []);
   const { add, busyId, error } = useAddToCart();
   if (!product) return null;
   const digital = product.__typename === "DigitalProduct";
@@ -16,8 +19,11 @@ export default function ProductPurchase({ item: product }) {
   const stock = availableUnits(product, kind);
   const price = discountedAmount(product);
   const available = stock > 0 && price !== null;
-  const submit = checkout => add(product, { quantity, color, size, checkout, kind });
-  return <div className="hs-detail">
+  const submit = async checkout => {
+    const saved = await add(product, { quantity, color, size, checkout, kind, notify: false });
+    if (saved && !checkout) setAddedItem({ id: product.id, title: product.title, image: product.images?.[0], price, quantity, color, size });
+  };
+  return <><div className="hs-detail">
     <span className="hs-eyebrow">{product.category?.name || (digital ? text("digital") : "HIGHSTYLE")}</span>
     <h1>{product.title}</h1>
     <div className="hs-product-price"><strong>{formatMoney(price, locale)}</strong>{product.discount > 0 && <del>{formatMoney(product.price, locale)}</del>}</div>
@@ -30,5 +36,5 @@ export default function ProductPurchase({ item: product }) {
     <p className="hs-detail-note"><Icon name="info" size={16} />{text("stockNote")}</p>
     <div className="hs-product-facts"><details><summary>{text("shippingInfo")}</summary><p>{text("stockNote")}</p></details><details><summary>{text("materialInfo")}</summary><p>{product.description || text("description")}</p></details></div>
     <section className="hs-detail-description"><h2>{text("description")}</h2><p>{product.description}</p>{product.SKU && <dl><div><dt>{text("sku")}</dt><dd>{product.SKU}</dd></div></dl>}{digital && <dl>{[["Format", product.fileFormat], ["Version", product.version], ["Size", product.fileSize], ["Compatibility", product.compatibility?.join(", ")]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}</section>
-  </div>;
+  </div><AddedToBagDrawer item={addedItem} onClose={closeAdded} /></>;
 }

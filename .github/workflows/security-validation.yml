@@ -108,6 +108,9 @@ jobs:
         run: npm ci --legacy-peer-deps --prefix ${{ matrix.application }}
       - name: Production build
         run: npm run build --prefix ${{ matrix.application }}
+      - name: Enforce compressed storefront shared/critical-route performance budgets
+        if: matrix.application == 'frontend'
+        run: node frontend/scripts/performance-budget.mjs
       - name: Storefront price, stock and checkout safety tests
         if: matrix.application == 'frontend'
         run: npm test --prefix frontend
