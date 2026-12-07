@@ -12,7 +12,7 @@ export default function ProductCard({ product, kind, add, busyId }) {
   const path = `/product-details/${product.id}`;
   return <article className="hs-product-card" data-testid="product-card" data-product-id={product.id}>
     <LocalLink href={path} className="hs-product-photo" aria-label={`${text("details")}: ${product.title}`}>
-      <img src={imageSource(product.images?.[0])} alt={product.title} width="520" height="650" loading="lazy" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/assets/images/icon-empty-cart.png"; }} />
+      <img src={imageSource(product.images?.[0])} alt={product.title} width="520" height="650" loading="lazy" decoding="async" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/assets/images/icon-empty-cart.png"; }} />
       {product.discount > 0 && <span className="hs-product-badge">−{product.discount}%</span>}
       {!available && <span className="hs-unavailable-badge">{text("soldOut")}</span>}
       <span className="hs-photo-action"><Icon name="arrow" /></span>
