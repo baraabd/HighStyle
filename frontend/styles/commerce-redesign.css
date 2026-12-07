@@ -41,9 +41,9 @@
 .hs-site .hs-checkout-progress li { position:relative; min-width:0; display:block; font-size:.78rem; color:#67747a; }
 .hs-site .hs-checkout-progress li::before { content:""; position:absolute; top:18px; inset-inline-start:50%; inset-inline-end:-50%; height:1px; background:#c7cfcd; z-index:0; }
 .hs-site .hs-checkout-progress li:last-child::before { display:none; }
-.hs-site .hs-progress-label, .hs-site .hs-progress-button { position:relative; z-index:1; width:100%; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; font-weight:600; line-height:1.35; }
+.hs-site .hs-checkout-progress li .hs-progress-label, .hs-site .hs-checkout-progress li .hs-progress-button { border:0; border-radius:0; background:transparent; min-width:0; height:auto; padding:0; font-size:inherit; color:inherit; position:relative; z-index:1; width:100%; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; font-weight:600; line-height:1.35; }
 .hs-site .hs-progress-button { border:0; background:transparent; color:var(--hs-ink); padding:0; cursor:pointer; }
-.hs-site .hs-progress-number,.hs-site .hs-progress-button>span:first-child { width:37px; height:37px; display:grid; place-items:center; border-radius:50%; border:1px solid #b8c2c0; background:#fff; color:#42545b; font-variant-numeric:tabular-nums; }
+.hs-site .hs-checkout-progress li .hs-progress-number,.hs-site .hs-checkout-progress li .hs-progress-button>span:first-child { width:37px; height:37px; display:grid; place-items:center; border-radius:50%; border:1px solid #b8c2c0; background:#fff; color:#42545b; font-variant-numeric:tabular-nums; }
 .hs-site .hs-checkout-progress .is-current { color:var(--hs-ink); font-weight:750; }
 .hs-site .hs-checkout-progress .is-current .hs-progress-number { background:var(--hs-ink); border-color:var(--hs-ink); color:#fff; }
 .hs-site .hs-checkout-progress .is-complete .hs-progress-button>span:first-child { background:#1b5950; border-color:#1b5950; color:#fff; }
@@ -129,4 +129,40 @@
 @media(max-width:600px) {
   .hs-site .hs-added-overlay { grid-template-columns:0 1fr; }
   .hs-site .hs-added-drawer { padding:18px; }
+}
+
+
+/* Readable stepper: the earlier .hs-steps li span selector applied a circle to labels. */
+.hs-site .hs-checkout-progress li .hs-progress-label>span:last-child,
+.hs-site .hs-checkout-progress li .hs-progress-button>span:last-child {
+  display:block; width:auto; height:auto; min-width:0; border:0; border-radius:0;
+  background:transparent; padding:0; color:inherit; font-size:.8rem; line-height:1.35;
+  white-space:normal; overflow-wrap:normal; text-align:center;
+}
+.hs-site .hs-checkout-progress li .hs-progress-number,
+.hs-site .hs-checkout-progress li .hs-progress-button>span:first-child {
+  flex:0 0 37px; width:37px; height:37px; min-width:37px; min-height:37px;
+  padding:0; border-radius:50%;
+}
+.hs-site .hs-checkout-progress li { min-width:0; align-self:start; }
+.hs-site .hs-skip { position:fixed; top:8px; clip-path:inset(100%); width:1px; height:1px; overflow:hidden; padding:0; border:0; transform:none; }
+.hs-site .hs-skip:focus-visible { clip-path:none; width:auto; height:auto; padding:14px 22px; border:2px solid var(--hs-brand); transform:none; }
+.hs-site .hs-skip:focus:not(:focus-visible) { clip-path:inset(100%); transform:none; }
+.hs-site .hs-checkout-grid .hs-back-step { display:flex; width:fit-content; margin-top:14px; margin-bottom:8px; }
+.hs-site .hs-checkout-grid .hs-continue { display:flex; width:fit-content; margin:4px 0 16px; }
+
+@media (min-width:951px) {
+  .hs-site .hs-gallery { display:grid; grid-template-columns:74px minmax(0,1fr); gap:15px; }
+  .hs-site .hs-gallery-main { grid-column:2; grid-row:1; min-width:0; }
+  .hs-site .hs-gallery-thumbs { grid-column:1; grid-row:1; display:flex; flex-direction:column; overflow-y:auto; max-height:700px; gap:9px; scrollbar-width:thin; }
+  .hs-site .hs-gallery-thumbs button { width:74px; min-height:85px; flex:0 0 auto; border:1px solid #d5dad6; }
+  .hs-site .hs-gallery-thumbs button[aria-pressed=true] { border-color:#10232b; box-shadow:inset 0 0 0 1px #10232b; }
+}
+@media (max-width:600px) {
+  .hs-site .hs-checkout-progress li .hs-progress-number,
+  .hs-site .hs-checkout-progress li .hs-progress-button>span:first-child {
+    flex-basis:33px; width:33px; min-width:33px; height:33px; min-height:33px;
+  }
+  .hs-site .hs-checkout-progress li .hs-progress-label>span:last-child,
+  .hs-site .hs-checkout-progress li .hs-progress-button>span:last-child { font-size:.72rem; }
 }
