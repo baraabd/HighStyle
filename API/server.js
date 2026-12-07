@@ -34,6 +34,20 @@ async function startServer() {
     }, 15000);
     receiptTimer.unref();
   }
+  let reminderTimer;
+  if (transporter && process.env.CART_REMINDERS_ENABLED === "true") {
+    let dispatching = false;
+    const dispatch = async () => {
+      if (dispatching) return;
+      dispatching = true;
+      try { await require("./Services/cartReminders").dispatchCartReminders({ transporter }); }
+      catch (error) { console.error("Cart reminder dispatch failed", error.code || "UNAVAILABLE"); }
+      finally { dispatching = false; }
+    };
+    reminderTimer = setInterval(dispatch, 6 * 60 * 60 * 1000);
+    reminderTimer.unref();
+    void dispatch();
+  }
   let reservationTimer;
   if (process.env.PAYMENTS_ENABLED === "true") {
     let reconciling = false;
@@ -50,6 +64,7 @@ async function startServer() {
   }
   async function stop() {
     clearInterval(receiptTimer);
+    clearInterval(reminderTimer);
     clearInterval(reservationTimer);
     await new Promise(resolve => http.close(resolve));
     await server.stop();

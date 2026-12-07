@@ -12,6 +12,7 @@ const { GraphQLError } = require("graphql");
 const typeDefs = require("./GraphQL/TypeDef");
 const resolvers = require("./GraphQL/Resolver");
 const paymentRoute = require("./Routes/paymentRoute");
+const reminderRoutes = require("./Routes/reminderRoutes");
 const { authenticateUser } = require("./Utilities/authUtils");
 const { allowedOrigins } = require("./Security/http");
 const { requireStaff } = require("./Security/access");
@@ -79,6 +80,7 @@ async function createApp() {
   app.use(cookieParser());
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: false, limit: "1mb" }));
+  app.use(reminderRoutes);
   app.use("/uploads", (_, res, next) => { res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox"); next(); }, express.static(path.join(__dirname, "uploads"), { dotfiles: "deny" }));
   app.use("/graphql", (req, res, next) => {
     if (!req.is("multipart/form-data")) return next();

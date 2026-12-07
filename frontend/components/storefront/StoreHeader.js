@@ -69,7 +69,7 @@ export default function StoreHeader() {
           <LocalLink className="hs-icon-button hs-bag-link" href="/page/account/cart" aria-label={`${text("bag")}${count ? ` (${count})` : ""}`}><Icon name="bag" />{count > 0 && <span className="hs-count">{count > 99 ? "99+" : count}</span>}</LocalLink>
         </div>
       </div>
-      {customer && <div className="hs-container hs-account-row"><span>{customer.firstname}</span><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></div>}
+      {customer && <div className="hs-container hs-account-row"><span>{customer.firstname}</span><LocalLink className="hs-account-preferences" href="/page/account/preferences">{text("privacySettings")}</LocalLink><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></div>}
     </header>
   </>;
 }

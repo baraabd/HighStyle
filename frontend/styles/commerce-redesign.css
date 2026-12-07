@@ -100,3 +100,7 @@
 .hs-site .hs-consent-options label { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; color: var(--hs-ink); line-height: 1.5; cursor: pointer; font-size: .9rem; }
 .hs-site .hs-consent-options input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--hs-green); margin-top: 2px; }
 .hs-site .hs-consent-options p { font-size: .78rem; color: var(--hs-muted); }
+
+.hs-site .hs-preferences-page { max-width: 860px; min-height: 60vh; }
+.hs-site .hs-preferences-page > .hs-card { padding: clamp(24px, 4vw, 46px); }
+.hs-site .hs-account-preferences { text-decoration: underline; text-underline-offset: 3px; font-size: .83rem; }
