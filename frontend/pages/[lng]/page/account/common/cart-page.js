@@ -8,6 +8,7 @@ import { CANCEL_CHECKOUT, CREATE_ORDER } from "../../../../../GraphQL/Mutations/
 import LocalLink from "../../../../../components/LocalLink";
 import Icon from "../../../../../components/storefront/Icon";
 import CheckoutProgress from "../../../../../components/storefront/CheckoutProgress";
+import useCheckoutJourney from "../../../../../components/storefront/useCheckoutJourney";
 import { nextCheckoutStep } from "../../../../../components/storefront/checkoutFlow.mjs";
 import useStoreText from "../../../../../components/storefront/useStoreText";
 import useCustomer, { refreshCart } from "../../../../../components/storefront/useCustomer";
@@ -19,6 +20,7 @@ const fields = [["street", "street-address"], ["city", "address-level2"], ["stat
 
 export default function CartPage() {
   const { customer, ready } = useCustomer();
+  const { preferences, analyticsEnabled, record, updatePreferences, preferencesLoading, preferencesSaving } = useCheckoutJourney(customer);
   const { text, locale } = useStoreText();
   const router = useRouter();
   const [address, setAddress] = useState(emptyAddress);
@@ -92,6 +94,11 @@ export default function CartPage() {
   const cart = data?.getCart;
   const items = cart?.products || [];
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
+  useEffect(() => {
+    if (!customer?.id || !count || !analyticsEnabled) return;
+    const event = { 1: "CART_REVIEW", 2: "ADDRESS_STARTED", 3: "PAYMENT_REVIEW" }[step];
+    if (event) record(event);
+  }, [customer?.id, count, analyticsEnabled, step, record]);
   const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
   const mutateLine = async (item, quantity) => {
     if (pending.current || checkoutOrder || !cart?.id) return;
@@ -141,6 +148,7 @@ export default function CartPage() {
     const next = nextCheckoutStep(step, { hasItems: true, address });
     if (next === step) { setActionError(text("addressRequired")); return; }
     setActionError("");
+    if (step === 2) record("ADDRESS_READY");
     setStep(next);
   };
   const cancelPrevious = async () => {
@@ -179,7 +187,13 @@ export default function CartPage() {
           </article>)}
           <p className="hs-small hs-stock-note"><Icon name="info" size={17} />{text("latestPrice")}</p>
         </div>}
-        {step === 2 && <section className="hs-card hs-address" aria-labelledby="delivery-heading"><div className="hs-card-heading"><h2 id="delivery-heading">{text("address")}</h2><Icon name="box" /></div><p>{text("addressBody")}</p><div className="hs-form-grid">{fields.map(([key, autoComplete]) => <label key={key} className={key === "street" ? "hs-field hs-field-wide" : "hs-field"}><span>{text(key)} <span aria-hidden="true">*</span></span><input name={key} autoComplete={autoComplete} value={address[key]} onChange={event => setAddress(previous => ({ ...previous, [key]: event.target.value }))} required maxLength={200} disabled={busy === "checkout"} /></label>)}</div></section>}
+        {step === 2 && <section className="hs-card hs-address" aria-labelledby="delivery-heading"><div className="hs-card-heading"><h2 id="delivery-heading">{text("address")}</h2><Icon name="box" /></div><p>{text("addressBody")}</p><div className="hs-form-grid">{fields.map(([key, autoComplete]) => <label key={key} className={key === "street" ? "hs-field hs-field-wide" : "hs-field"}><span>{text(key)} <span aria-hidden="true">*</span></span><input name={key} autoComplete={autoComplete} value={address[key]} onChange={event => setAddress(previous => ({ ...previous, [key]: event.target.value }))} required maxLength={200} disabled={busy === "checkout"} /></label>)}</div>
+          <div className="hs-consent-options" aria-label={text("consentNote")}>
+            <label><input type="checkbox" checked={preferences.analytics} disabled={preferencesLoading || preferencesSaving || !!busy} onChange={event => updatePreferences({ analytics: event.target.checked, reminders: preferences.reminders }).catch(() => setActionError(text("updateError")))} />{text("consentAnalytics")}</label>
+            <label><input type="checkbox" checked={preferences.reminders} disabled={preferencesLoading || preferencesSaving || !!busy} onChange={event => updatePreferences({ analytics: preferences.analytics, reminders: event.target.checked }).catch(() => setActionError(text("updateError")))} />{text("consentReminders")}</label>
+            <p>{text("consentNote")}</p>
+          </div>
+        </section>}
         {step === 3 && <section className="hs-card hs-stage-panel" aria-label={text("paymentReview")}><h2>{text("reviewAddress")}</h2><dl>{fields.map(([key]) => <div key={key}><dt>{text(key)}</dt><dd>{address[key].trim()}</dd></div>)}</dl><p className="hs-checkout-secure"><Icon name="lock" size={17} /> {text("secureProvider")}</p></section>}
         {step > 1 && <button className="hs-back-step" type="button" onClick={() => { setStep(current => Math.max(1,current - 1)); setActionError(""); }} disabled={!!busy || !!checkoutOrder}><Icon name="arrow" size={18}/>{text("backStep")}</button>}
         <LocalLink href="/#collection" className="hs-continue"><Icon name="arrow" size={18} />{text("resume")}</LocalLink>

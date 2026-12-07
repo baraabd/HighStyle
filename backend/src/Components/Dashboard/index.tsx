@@ -10,6 +10,7 @@ import LatestOrders from "./LatestOrders";
 import ProductCart from "./ProductCart";
 import SalesStatus from "./SalesStatus";
 import TopDashboardCards from "./TopDashboardCards";
+import CheckoutFunnel from "./CheckoutFunnel";
 import TotalCash from "./TotalCash";
 import TotalPurchase from "./TotalPurchase";
 import TotalSales from "./TotalSales";
@@ -28,6 +29,7 @@ const DashboardContainer = () => {
       <Container fluid>
         <Row>
           <TopDashboardCards />
+          <CheckoutFunnel />
           <MarketValue />
           <LatestOrders />
           <TotalSales />
