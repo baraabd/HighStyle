@@ -7,6 +7,8 @@ import { DELETE_CART_ITEM, UPDATE_CART_ITEM } from "../../../../../GraphQL/Mutat
 import { CANCEL_CHECKOUT, CREATE_ORDER } from "../../../../../GraphQL/Mutations/orderMutations";
 import LocalLink from "../../../../../components/LocalLink";
 import Icon from "../../../../../components/storefront/Icon";
+import CheckoutProgress from "../../../../../components/storefront/CheckoutProgress";
+import { nextCheckoutStep } from "../../../../../components/storefront/checkoutFlow.mjs";
 import useStoreText from "../../../../../components/storefront/useStoreText";
 import useCustomer, { refreshCart } from "../../../../../components/storefront/useCustomer";
 import { checkoutDestination, formatMoney, imageSource } from "../../../../../components/storefront/commerce.mjs";
@@ -20,12 +22,15 @@ export default function CartPage() {
   const { text, locale } = useStoreText();
   const router = useRouter();
   const [address, setAddress] = useState(emptyAddress);
+  const [step, setStep] = useState(1);
+  const stepHeading = useRef(null);
   const [addressReady, setAddressReady] = useState(false);
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const [recoveryOrderId, setRecoveryOrderId] = useState(null);
   const pending = useRef(false);
+  useEffect(() => { if (step > 1) stepHeading.current?.focus(); }, [step]);
   const [updateCart] = useMutation(UPDATE_CART_ITEM);
   const [deleteCart] = useMutation(DELETE_CART_ITEM);
   const [createOrder] = useMutation(CREATE_ORDER);
@@ -99,12 +104,12 @@ export default function CartPage() {
       else await updateCart({ variables: { cartId: cart.id, productId: item._id, newQuantity: quantity } });
       await refetch();
       refreshCart();
+      setStep(1);
       setNotice(text(quantity === 0 ? "itemRemoved" : "cartUpdated"));
     } catch (_) { setActionError(text("updateError")); }
     finally { pending.current = false; setBusy(null); }
   };
-  const beginCheckout = async event => {
-    event.preventDefault();
+  const beginCheckout = async () => {
     if (pending.current || checkoutOrder || !checkoutEnabled || !items.length || !cart?.id || error) return;
     if (fields.some(([key]) => !address[key].trim())) { setActionError(text("addressRequired")); return; }
     pending.current = true;
@@ -129,6 +134,15 @@ export default function CartPage() {
       setBusy(null);
     }
   };
+  const advance = async event => {
+    event?.preventDefault();
+    if (pending.current || checkoutOrder || !cart?.id || !items.length) return;
+    if (step === 3) return beginCheckout();
+    const next = nextCheckoutStep(step, { hasItems: true, address });
+    if (next === step) { setActionError(text("addressRequired")); return; }
+    setActionError("");
+    setStep(next);
+  };
   const cancelPrevious = async () => {
     if (pending.current || !checkoutOrder || !activeCheckout) return;
     pending.current = true;
@@ -148,30 +162,32 @@ export default function CartPage() {
   if (!ready || (loading && !data && customer)) return <div className="hs-container hs-empty" role="status"><span className="hs-spinner" />{text("bag")}…</div>;
   if (!customer) return <section className="hs-container hs-empty hs-page-space"><Icon name="bag" size={48} /><h1>{text("signInBag")}</h1><p>{text("signInBagBody")}</p><LocalLink href={`/page/account/login?returnTo=${encodeURIComponent(`/${locale}/page/account/cart`)}`} className="hs-button">{text("signIn")}<Icon name="arrow" /></LocalLink></section>;
   return <section className="hs-container hs-page-space hs-cart">
-    <div className="hs-page-heading"><span className="hs-eyebrow">HIGHSTYLE / {text("bag")}</span><h1>{text("cartIntro")}</h1><p>{text("cartBody")}</p></div>
-    <ol className="hs-steps" aria-label={text("checkout")}><li aria-current="step"><span>1</span>{text("orderReview")}</li><li><span>2</span>{text("delivery")}</li><li><span>3</span>{text("payment")}</li></ol>
+    <div className="hs-page-heading"><span className="hs-eyebrow">HIGHSTYLE / {text("bag")}</span><h1 ref={stepHeading} tabIndex={-1}>{text(step === 1 ? "cartIntro" : step === 2 ? "address" : "paymentReview")}</h1><p>{text("cartBody")}</p></div>
+    <CheckoutProgress current={step} onBack={target => { if (target < step && !busy && !checkoutOrder) { setActionError(""); setStep(target); } }} text={text} />
     <div aria-live="polite">{notice && <p className="hs-notice hs-notice-success"><Icon name="check" />{notice}</p>}</div>
     {actionError && <p className="hs-notice hs-notice-error" role="alert"><Icon name="info" />{actionError}</p>}
     {checkoutOrder && recovery.error && <div className="hs-notice" role="alert"><Icon name="info" /><div><p>{text("confirmationError")}</p><button type="button" className="hs-text-button" onClick={() => recovery.refetch()}>{text("checkStatus")}</button></div></div>}
     {checkoutOrder && !recovery.error && recovery.loading && <p className="hs-notice" role="status">{text("confirming")}</p>}
     {checkoutOrder && activeCheckout && <div className="hs-notice hs-cancel-notice"><Icon name="info" /><div><strong>{text("cancelled")}</strong><p>{text("cancelledBody")}</p><button type="button" className="hs-text-button" disabled={!!busy} onClick={cancelPrevious}>{text(busy === "cancel" ? "cancelling" : "cancelCheckout")}</button></div></div>}
-    {error ? <div className="hs-empty" role="alert"><p>{text("cartError")}</p><button className="hs-button hs-button-outline" type="button" onClick={() => refetch()}>{text("retry")}</button><LocalLink href="/page/account/login" className="hs-text-button">{text("signIn")}</LocalLink></div> : items.length === 0 ? <div className="hs-empty"><Icon name="bag" size={50} /><h2>{text("emptyBag")}</h2><p>{text("emptyBagBody")}</p><LocalLink href="/#collection" className="hs-button">{text("explore")}<Icon name="arrow" /></LocalLink></div> : <form data-testid="cart-checkout" className="hs-checkout-grid" onSubmit={beginCheckout} aria-busy={!!busy}>
+    {error ? <div className="hs-empty" role="alert"><p>{text("cartError")}</p><button className="hs-button hs-button-outline" type="button" onClick={() => refetch()}>{text("retry")}</button><LocalLink href="/page/account/login" className="hs-text-button">{text("signIn")}</LocalLink></div> : items.length === 0 ? <div className="hs-empty"><Icon name="bag" size={50} /><h2>{text("emptyBag")}</h2><p>{text("emptyBagBody")}</p><LocalLink href="/#collection" className="hs-button">{text("explore")}<Icon name="arrow" /></LocalLink></div> : <form data-testid="cart-checkout" className="hs-checkout-grid" onSubmit={advance} aria-busy={!!busy}>
       <div>
-        <div className="hs-card hs-cart-items"><div className="hs-card-heading"><h2>{text("bag")}</h2><span>{count} {text("items")}</span></div>
+        {step === 1 && <div className="hs-card hs-cart-items"><div className="hs-card-heading"><h2>{text("bag")}</h2><span>{count} {text("items")}</span></div>
           {items.map(item => <article className="hs-cart-item" key={item._id}>
             <LocalLink href={`/product-details/${item.ProductID}`} className="hs-cart-image"><img src={imageSource(item.image)} alt={item.title} width="112" height="140" /></LocalLink>
             <div className="hs-cart-item-details"><h3><LocalLink href={`/product-details/${item.ProductID}`}>{item.title}</LocalLink></h3>{(item.size || item.color) && <p>{[item.size, item.color].filter(Boolean).join(" / ")}</p>}<span className="hs-unit-price">{formatMoney(item.price, locale)}</span><div className="hs-cart-item-controls"><div className="hs-quantity"><button type="button" aria-label={`${text("decrease")}: ${item.title}`} disabled={!!busy || loading || !!checkoutOrder || item.quantity <= 1} onClick={() => mutateLine(item, item.quantity - 1)}><Icon name="minus" size={16} /></button><output aria-label={`${text("quantity")}: ${item.title}`}>{item.quantity}</output><button type="button" aria-label={`${text("increase")}: ${item.title}`} disabled={!!busy || loading || !!checkoutOrder || item.quantity >= 99} onClick={() => mutateLine(item, item.quantity + 1)}><Icon name="plus" size={16} /></button></div><button type="button" className="hs-remove" aria-label={`${text("remove")}: ${item.title}`} disabled={!!busy || loading || !!checkoutOrder} onClick={() => mutateLine(item, 0)}><Icon name="remove" size={17} /><span>{text("remove")}</span></button></div></div>
             <strong className="hs-line-total">{formatMoney(item.totalAmount, locale)}</strong>
           </article>)}
           <p className="hs-small hs-stock-note"><Icon name="info" size={17} />{text("latestPrice")}</p>
-        </div>
-        <section className="hs-card hs-address" aria-labelledby="delivery-heading"><div className="hs-card-heading"><h2 id="delivery-heading">{text("address")}</h2><Icon name="box" /></div><p>{text("addressBody")}</p><div className="hs-form-grid">{fields.map(([key, autoComplete]) => <label key={key} className={key === "street" ? "hs-field hs-field-wide" : "hs-field"}><span>{text(key)} <span aria-hidden="true">*</span></span><input name={key} autoComplete={autoComplete} value={address[key]} onChange={event => setAddress(previous => ({ ...previous, [key]: event.target.value }))} required maxLength={200} disabled={busy === "checkout"} /></label>)}</div></section>
+        </div>}
+        {step === 2 && <section className="hs-card hs-address" aria-labelledby="delivery-heading"><div className="hs-card-heading"><h2 id="delivery-heading">{text("address")}</h2><Icon name="box" /></div><p>{text("addressBody")}</p><div className="hs-form-grid">{fields.map(([key, autoComplete]) => <label key={key} className={key === "street" ? "hs-field hs-field-wide" : "hs-field"}><span>{text(key)} <span aria-hidden="true">*</span></span><input name={key} autoComplete={autoComplete} value={address[key]} onChange={event => setAddress(previous => ({ ...previous, [key]: event.target.value }))} required maxLength={200} disabled={busy === "checkout"} /></label>)}</div></section>}
+        {step === 3 && <section className="hs-card hs-stage-panel" aria-label={text("paymentReview")}><h2>{text("reviewAddress")}</h2><dl>{fields.map(([key]) => <div key={key}><dt>{text(key)}</dt><dd>{address[key].trim()}</dd></div>)}</dl><p className="hs-checkout-secure"><Icon name="lock" size={17} /> {text("secureProvider")}</p></section>}
+        {step > 1 && <button className="hs-back-step" type="button" onClick={() => { setStep(current => Math.max(1,current - 1)); setActionError(""); }} disabled={!!busy || !!checkoutOrder}><Icon name="arrow" size={18}/>{text("backStep")}</button>}
         <LocalLink href="/#collection" className="hs-continue"><Icon name="arrow" size={18} />{text("resume")}</LocalLink>
       </div>
       <aside className="hs-order-summary hs-card"><span className="hs-eyebrow">HIGHSTYLE</span><h2>{text("summary")}</h2><dl><div><dt>{text("subtotal")} ({count})</dt><dd>{formatMoney(cart.totalAmount, locale)}</dd></div><div className="hs-summary-total"><dt>{text("total")}</dt><dd>{formatMoney(cart.totalAmount, locale)}</dd></div></dl><p className="hs-small">{text("paymentTotal")}</p>
         {!checkoutEnabled && <p className="hs-notice" role="status">{text("checkoutUnavailable")}</p>}
         {process.env.NEXT_PUBLIC_PAYMENT_MODE === "test" && <p className="hs-test-note">{text("testCheckout")}</p>}
-        <button data-testid="checkout-submit" type="submit" className="hs-button hs-button-wide" disabled={!checkoutEnabled || !!busy || loading || !!checkoutOrder}><span>{text(busy === "checkout" ? "checkoutBusy" : "checkout")}</span>{busy === "checkout" ? <span className="hs-spinner" /> : <Icon name="arrow" size={20} />}</button><p className="hs-secure-note"><Icon name="lock" size={16} /><span>{text("securePayment")}</span></p><p className="hs-small">{text("detailsSafe")}</p>
+        <button data-testid="checkout-submit" type="submit" className="hs-button hs-button-wide" disabled={!!busy || loading || !!checkoutOrder || (step === 3 && !checkoutEnabled)}><span>{text(busy === "checkout" ? "checkoutBusy" : step === 1 ? "reviewToDelivery" : step === 2 ? "deliveryToPayment" : "checkout")}</span>{busy === "checkout" ? <span className="hs-spinner" /> : <Icon name="arrow" size={20} />}</button><p className="hs-secure-note"><Icon name="lock" size={16} /><span>{text("securePayment")}</span></p><p className="hs-small">{text("detailsSafe")}</p>
       </aside>
     </form>}
   </section>;
