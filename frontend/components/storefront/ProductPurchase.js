@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { availableUnits, discountedAmount, formatMoney } from "./commerce.mjs";
 import useAddToCart from "./useAddToCart";
 import useStoreText from "./useStoreText";
@@ -11,6 +11,7 @@ export default function ProductPurchase({ item: product }) {
   const [size, setSize] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [addedItem, setAddedItem] = useState(null);
+  const closeAdded = useCallback(() => setAddedItem(null), []);
   const { add, busyId, error } = useAddToCart();
   if (!product) return null;
   const digital = product.__typename === "DigitalProduct";
@@ -35,5 +36,5 @@ export default function ProductPurchase({ item: product }) {
     <p className="hs-detail-note"><Icon name="info" size={16} />{text("stockNote")}</p>
     <div className="hs-product-facts"><details><summary>{text("shippingInfo")}</summary><p>{text("stockNote")}</p></details><details><summary>{text("materialInfo")}</summary><p>{product.description || text("description")}</p></details></div>
     <section className="hs-detail-description"><h2>{text("description")}</h2><p>{product.description}</p>{product.SKU && <dl><div><dt>{text("sku")}</dt><dd>{product.SKU}</dd></div></dl>}{digital && <dl>{[["Format", product.fileFormat], ["Version", product.version], ["Size", product.fileSize], ["Compatibility", product.compatibility?.join(", ")]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}</section>
-  </div><AddedToBagDrawer item={addedItem} onClose={() => setAddedItem(null)} /></>;
+  </div><AddedToBagDrawer item={addedItem} onClose={closeAdded} /></>;
 }
