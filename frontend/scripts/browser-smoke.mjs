@@ -32,6 +32,7 @@ try {
       assert.equal(await page.locator("html").getAttribute("lang"), locale);
       assert.equal(await page.locator("html").getAttribute("dir"), dir);
       await assertNoOverflow(page, locale + "/" + width);
+      if (locale === "sv") await page.getByText("Skapa ditt konto").waitFor();
       checks.push({ page: url, viewport: width, passed: true });
     }
     await page.screenshot({ path: root + "/account-" + width + ".png", fullPage: true });
@@ -83,6 +84,12 @@ try {
   await page.getByText("Your delivery details").waitFor();
   assert.equal(await button.isDisabled(), true);
   await assertNoOverflow(page, "mobile payment review");
+  const circles = await page.locator('.hs-progress-number, .hs-progress-button > span:first-child').evaluateAll(nodes =>
+    nodes.map(node => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; }));
+  assert.equal(circles.length, 4);
+  for (const circle of circles) assert.ok(Math.abs(circle.width - circle.height) <= 2, "Progress badge must be circular");
+  const skipTop = await page.locator(".hs-skip").evaluate(node => node.getBoundingClientRect().top);
+  assert.ok(skipTop < 0, "Skip link should only appear when keyboard-focused");
   await page.screenshot({ path: root + "/payment-review-mobile.png", fullPage: true });
   checks.push({ page: "mock review → delivery → payment", passed: true, paymentAttempted: false });
   await context.close();
