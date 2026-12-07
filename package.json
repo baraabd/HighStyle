@@ -11,6 +11,7 @@
     "test:api": "npm test --prefix API",
     "build:store": "npm run build --prefix frontend",
     "build:admin": "npm run build --prefix backend",
-    "smoke:local": "node scripts/local-smoke.mjs"
+    "smoke:local": "node scripts/local-smoke.mjs",
+    "smoke:admin:browser": "node scripts/check-admin-login-browser.mjs"
   }
 }

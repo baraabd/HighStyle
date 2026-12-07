@@ -2,7 +2,7 @@ name: Security and build validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, migration/highstyle-staging-20261202]
   push:
     branches: [main, migration/highstyle-staging-20261202]
   workflow_dispatch:
@@ -137,3 +137,65 @@ jobs:
           name: dependency-audit-${{ matrix.application }}-${{ github.sha }}
           path: ${{ matrix.application }}/dependency-audit.json
           retention-days: 14
+
+  admin-browser:
+    name: Admin login Chromium hydration and toast
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      API_ORIGIN: http://127.0.0.1:2024
+      NEXT_PUBLIC_GRAPHQL_ENDPOINT: /api/graphql
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install locked admin dependencies
+        run: npm ci --legacy-peer-deps --prefix backend
+      - name: Install isolated browser driver (no lockfile changes)
+        run: npm install --no-save --ignore-scripts --package-lock=false playwright-core@1.65.2
+      - name: Select a preinstalled Chromium / Chrome binary
+        run: |
+          set -euo pipefail
+          browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          if [ -z "$browser" ]; then echo "Chrome/Chromium not found"; exit 1; fi
+          echo "CHROME_BIN=$browser" >> "$GITHUB_ENV"
+          "$browser" --version
+      - name: Start Next.js admin development server
+        run: |
+          set -euo pipefail
+          npm run dev --prefix backend -- -p 3001 > "$RUNNER_TEMP/highstyle-admin-next.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/highstyle-admin-next.pid"
+          for attempt in $(seq 1 90); do
+            if curl -fsS --max-time 4 http://127.0.0.1:3001/auth/login >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/highstyle-admin-next.log"
+          echo "Admin login server did not start"
+          exit 1
+      - name: Exercise browser hydration, validation and toast with rejected test login
+        run: node scripts/check-admin-login-browser.mjs
+      - name: Upload browser screenshots and checks
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-browser-${{ github.sha }}
+          path: ${{ runner.temp }}/highstyle-admin-browser
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Display admin server log on failure
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/highstyle-admin-next.log" ]; then tail -150 "$RUNNER_TEMP/highstyle-admin-next.log"; fi
+      - name: Stop admin test server
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/highstyle-admin-next.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/highstyle-admin-next.pid")" || true
+          fi
