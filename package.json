@@ -7,9 +7,10 @@
   },
   "scripts": {
     "setup:local": "node scripts/local-setup.mjs",
-    "test:local": "node --test scripts/local-setup.test.mjs",
+    "test:local": "node --test scripts/local-setup.test.mjs scripts/local-smoke.test.mjs",
     "test:api": "npm test --prefix API",
     "build:store": "npm run build --prefix frontend",
-    "build:admin": "npm run build --prefix backend"
+    "build:admin": "npm run build --prefix backend",
+    "smoke:local": "node scripts/local-smoke.mjs"
   }
 }

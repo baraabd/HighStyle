@@ -165,7 +165,29 @@ Browser GraphQL calls use the Next.js `/api/graphql` same-origin rewrite, which
 forwards to `API_ORIGIN`. A successful page render **does not** prove database
 reads, user authorization, checkout or email delivery.
 
-## 6. Confirm and troubleshoot
+## 6. Verify real GraphQL integration (read-only)
+
+With all three local processes running and MongoDB ready, execute from the root:
+
+```powershell
+npm.cmd run smoke:local
+```
+
+This performs **eight read-only checks**: both API health routes, both web
+pages, physical-product catalog reads through the API and **both** Next.js
+`/api/graphql` rewrites, plus a negative anonymous staff query. An empty
+catalog is a valid response for a newly created development database; no
+customers, products, credentials, purchases or payments are created. A broken
+rewrite or incorrectly permitted anonymous staff query fails the command.
+
+```powershell
+npm.cmd run test:local
+```
+
+These are offline unit tests for the environment initializer and smoke tester;
+they do not replace the live smoke command, manual login checks, or browser E2E.
+
+## 7. Confirm and troubleshoot
 
 ```powershell
 npm.cmd test --prefix API
@@ -189,7 +211,7 @@ provides the isolated MongoDB test harness.
 - A CORS error: access frontend using `localhost` (not mixed `127.0.0.1` hostnames),
   and inspect `CORS_ALLOWED_ORIGINS` in `API/.env`. Normal browser GraphQL requests
   should use `/api/graphql` rather than direct cross-origin calls.
-- The root `Test-Path .env` returning `False` is expected; use `Test-Path API/.env`,
+- Next.js 16 may update `frontend/tsconfig.json` and `backend/tsconfig.json` on first boot. Inspect `git diff` and commit or save deliberate local changes before pulling from GitHub.\n- React 18 deprecation remains a separate compatibility migration, not a local boot failure.\n- The root `Test-Path .env` returning `False` is expected; use `Test-Path API/.env`,
   `Test-Path backend/.env.local`, and `Test-Path frontend/.env.local`.
 
 ## Security and release notes

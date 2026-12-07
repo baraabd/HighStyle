@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
+const path = require("node:path");
 const nextConfig = {
+  // The checked-out HighStyle repository contains multiple independently locked apps.
+  outputFileTracingRoot: path.resolve(__dirname, ".."),
   reactStrictMode: true,
   poweredByHeader: false,
   sassOptions: { implementation: "sass-embedded" },
