@@ -289,3 +289,59 @@ login check.
 
 React 18 deprecation from Next.js 16 is separate; a React 19 major upgrade
 requires a full dependency and browser compatibility review.
+
+## Browser-level login regression gate (7 December 2026)
+
+**Why this matters:** `GET /auth/login -> 200` and a successful Next.js
+production build do **not** prove that React hydrated the page. The earlier
+`react-toastify@9.1.3` issue crashed inside `getToastToRender`, even with
+a client-only toast wrapper. PR #13 pins `react-toastify@10.0.5`. Before
+attributing any further error to v10, verify the installed version and Git
+head; old logs may have come from the earlier build.
+
+This repository now includes a real Chromium regression that exercises the
+admin login, React hydration (password show/hide), and error toast. It
+intercepts **only the test login GraphQL mutation** with a controlled
+unauthorized response so test credentials never reach a real API. It does
+**not** log into a real account or validate production authentication.
+
+On Windows (from `C:\HighStyle`, after saving edits and stopping Admin):
+
+```powershell
+git status --short
+git fetch origin --prune
+git switch highstyle-staging
+git pull --ff-only origin migration/highstyle-staging-20261202
+npm.cmd ci --legacy-peer-deps --prefix backend
+npm.cmd ls react-toastify --prefix backend
+npm.cmd run test:toast --prefix backend
+```
+
+The expected pinned version is `10.0.5`. Start the admin server in a separate
+terminal:
+
+```powershell
+npm.cmd run dev --prefix backend -- -p 3001
+```
+
+For the *optional* Chromium browser test, use an installed Google Chrome and
+install the test-only driver without modifying tracked package files:
+
+```powershell
+npm.cmd install --no-save --ignore-scripts --package-lock=false playwright-core@1.65.2
+$env:CHROME_BIN="C:\Program Files\Google\Chrome\Application\chrome.exe"
+npm.cmd run smoke:admin:browser
+```
+
+If Chrome is installed somewhere else, update `CHROME_BIN` to that existing
+`chrome.exe`; do not install an untrusted browser binary. The test records
+its screenshot and JSON evidence under `test-results/highstyle-admin-browser`.
+The GitHub Actions browser job uses a preinstalled Linux Chrome/Chromium and
+the same read-only test script. It must pass **before** claiming a resolved
+client-side rendering issue.
+
+The separate `ECONNREFUSED 127.0.0.1:2024` error means the API is offline.
+Start the API in its own terminal using `npm.cmd start --prefix API` and
+check `http://localhost:2024/health/ready` before using real login. A mocked
+browser regression must **never** be cited as proof of real account login,
+database reads, or payment flows.
