@@ -7,6 +7,10 @@ const customerSchema = new Schema({
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
   authVersion: { type: Number, default: 0, min: 0 },
+  journeyAnalyticsConsent: { type: Boolean, default: false },
+  cartReminderConsent: { type: Boolean, default: false },
+  consentUpdatedAt: { type: Date },
+  cartReminderLastSentAt: { type: Date },
   resetPasswordToken: { type: String }, // Token for password reset
   resetPasswordExpire: { type: Date }, // Expiration time for the token
 });

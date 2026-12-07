@@ -1,0 +1,10 @@
+.panel { margin: 20px 0; border: 1px solid #d5dad8; background: #f8f6f2; border-radius: 6px; padding: 26px; }
+.panel h2 { font-family: system-ui,-apple-system,"Segoe UI",sans-serif; font-size: 1.4rem; font-weight: 720; margin: 0 0 8px; color: #10232b; }
+.panel p { color: #506069; font-size: .9rem; line-height: 1.55; }
+.rows { display: grid; gap: 16px; margin-top: 20px; }
+.row { display: grid; gap: 5px; }
+.labels { display: flex; justify-content: space-between; gap: 20px; font-size: .88rem; font-weight: 650; color: #10232b; }
+.track { width: 100%; height: 12px; background: #d7dddb; border-radius: 3px; overflow: hidden; }
+.bar { height: 100%; background: #1c5758; transition: width .2s ease; }
+.total { border-top: 1px solid #c8d0ce; margin-top: 24px; padding-top: 20px; }
+@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }

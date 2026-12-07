@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Head from "next/head";
 import { useQuery } from "@apollo/client";
 import { useRouter } from "next/router";
@@ -8,6 +8,8 @@ import ProductPurchase from "./ProductPurchase";
 import useStoreText from "./useStoreText";
 import { imageSource } from "./commerce.mjs";
 import Icon from "./Icon";
+import useCustomer from "./useCustomer";
+import useCheckoutJourney from "./useCheckoutJourney";
 
 function Gallery({ product }) {
   const [index, setIndex] = useState(0);
@@ -22,7 +24,12 @@ export default function ProductPage() {
   const id = typeof router.query.id === "string" && /^[a-f0-9]{24}$/i.test(router.query.id) ? router.query.id : null;
   const physical = useQuery(PHYSICAL_PRODUCT_BY_ID, { variables: { physicalProductId: id || "" }, skip: !id, fetchPolicy: "cache-and-network" });
   const digital = useQuery(DIGITAL_PRODUCT_BY_ID, { variables: { digitalProductId: id || "" }, skip: !id, fetchPolicy: "cache-and-network" });
+  const { customer } = useCustomer();
+  const { analyticsEnabled, record } = useCheckoutJourney(customer);
   const product = physical.data?.physicalProduct || digital.data?.digitalProduct;
+  useEffect(() => {
+    if (product?.id && analyticsEnabled) record("PRODUCT_VIEW");
+  }, [product?.id, analyticsEnabled, record]);
   const loading = !router.isReady || physical.loading || digital.loading;
   return <section className="hs-container hs-page-space">
     <nav className="hs-breadcrumb" aria-label={text("shop")}><LocalLink href="/#collection">{text("shop")}</LocalLink><span aria-hidden="true">/</span><span>{product?.category?.name || text("description")}</span></nav>

@@ -18,6 +18,7 @@ const reviewTypeDef = require("./reviewTypeDef");
 const comingsoonTypeDef = require("./comingsoonTypeDef");
 const emailTypeDef = require("./emailTypeDef");
 const dashboardTypeDef = require("./dashboardTypeDef");
+const checkoutJourneyTypeDef = require("./checkoutJourneyTypeDef");
 
 const typeDefs = gql`
   ${userTypeDefs}
@@ -39,6 +40,7 @@ const typeDefs = gql`
   ${comingsoonTypeDef}
   ${emailTypeDef}
   ${dashboardTypeDef}
+  ${checkoutJourneyTypeDef}
 `;
 
 module.exports = typeDefs;
