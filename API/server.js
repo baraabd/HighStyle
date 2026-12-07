@@ -18,6 +18,9 @@ async function startServer() {
     require("./Services/stripeClient").getStripe();
   }
   await Promise.all([require("./Model/cartModel").init(), require("./Model/orderModel").init(), require("./Model/transactionModel").init(), require("./Model/paymentEventModel").init(), require("./Model/receiptOutboxModel").init()]);
+  // Before accepting requests, ensure consented-journey data has TTL and daily-deduplication indexes.
+  // A deployment missing these safeguards must fail closed instead of retaining personal history forever.
+  await require("./Services/checkoutJourneyIndexes").ensureCheckoutJourneyIndexes();
   const { app, server } = await createApp();
   const http = createServer(app);
   await new Promise((resolve, reject) => { http.once("error", reject); http.listen(port, resolve); });
