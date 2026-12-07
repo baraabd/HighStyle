@@ -18,3 +18,6 @@
 - `npm test --prefix API` including reminder token/eligibility/default-off negative tests.
 - `node --test frontend/test/*.test.mjs`, storefront/admin production builds and six GitHub security/build jobs.
 - Keep production deployment and real Stripe payments separately gated. UI reference screenshots inform layout patterns only; brand, copyrighted images and website code are not copied.
+
+## Retention index verification
+On every API startup, `ensureCheckoutJourneyIndexes()` explicitly creates and inspects MongoDB indexes before accepting traffic: the `expiresAt` single-field TTL with `expireAfterSeconds:0`, and the unique `customer/stage/day` index. Deployment fails closed if either is missing. A CI MongoDB replica-set test uses an isolated localhost database with `autoIndex:false`, verifies duplicate-key rejection and idempotent index initialization, and destroys its test database. MongoDB TTL deletion is asynchronous and is not an instantaneous erasure guarantee; voluntary opt-out uses explicit record deletion.
