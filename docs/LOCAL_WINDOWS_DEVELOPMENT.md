@@ -245,3 +245,47 @@ web builds, guarded payment flows and acceptance tests. It must remain unmerged
 until the documented protected-release gates pass. This guide deliberately keeps
 all Stripe payments off; it does not simulate or authorize payments. CI's six
 security/build jobs and the hosted purchase acceptance gate are distinct.
+
+## Next.js 16 admin notification compatibility (7 Dec 2026)
+
+A successful HTTP 200 on `/auth/login` did **not** prevent the React runtime
+from crashing inside `ToastContainer` / `getToastToRender` with
+`Check the render method of N`. The client-only wrapper from PR #12
+was necessary but insufficient: `react-toastify@9.1.3` itself was incompatible
+with the modern React/Next runtime. This follow-up pins `react-toastify@10.0.5`
+with the corresponding committed lockfile and retains the client-only wrapper.
+
+Upgrade **from the HighStyle repository root** after saving local changes:
+
+```powershell
+git status --short
+git fetch origin --prune
+git switch highstyle-staging
+git pull --ff-only origin migration/highstyle-staging-20261202
+# Make sure all three local services have been stopped before reinstalling.
+npm.cmd ci --legacy-peer-deps --prefix backend
+npm.cmd run test:toast --prefix backend
+```
+
+Check the version without printing secrets:
+
+```powershell
+npm.cmd ls react-toastify --prefix backend
+```
+
+The expected installed version is exactly `react-toastify@10.0.5`.
+Restart the admin process (`npm.cmd run dev --prefix backend -- -p 3001`)
+and open `http://localhost:3001/auth/login` in the browser. Confirm that
+email/password inputs and the notification container render without a client
+runtime error, and that toasts still display when appropriate. HTTP checks
+and server rendering unit tests **do not substitute for a browser render test**.
+
+If `ECONNREFUSED 127.0.0.1:2024` appears independently, start the actual
+GraphQL server (`npm.cmd start --prefix API`) in a separate terminal, then
+check `http://localhost:2024/health/ready`. An offline API is unrelated to
+React-Toastify and should not be hidden with mock authentication or disabled
+requests. Do not copy production credentials or enable payments for a local
+login check.
+
+React 18 deprecation from Next.js 16 is separate; a React 19 major upgrade
+requires a full dependency and browser compatibility review.

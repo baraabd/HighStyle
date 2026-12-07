@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "node --test test/toast-boundary.test.mjs && next build --webpack",
+    "build": "node --test test/toast-boundary.test.mjs test/toast-runtime.test.mjs && next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:toast": "node --test test/toast-boundary.test.mjs"
+    "test:toast": "node --test test/toast-boundary.test.mjs test/toast-runtime.test.mjs"
   },
   "dependencies": {
     "@apollo/client": "^3.11.8",
@@ -45,7 +45,7 @@
     "react-redux": "^9.0.4",
     "react-slick": "^0.31.0",
     "react-tabs": "^6.0.2",
-    "react-toastify": "^9.1.3",
+    "react-toastify": "10.0.5",
     "reactstrap": "^9.2.1",
     "sass-embedded": "1.89.2",
     "styled-components": "^6.4.0",

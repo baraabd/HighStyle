@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 
-// React-Toastify v9 must not be evaluated through the App Router server graph.
+// Keep the v10 ToastContainer on the client to avoid SSR/browser mismatches.
 // Notifications are UI-only and do not need server rendering; load the widget
 // strictly on the client so Next 16 never sees an undefined server export.
 const ToastContainer = dynamic(
