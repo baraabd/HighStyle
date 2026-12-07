@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build --webpack",
+    "build": "node --test test/toast-boundary.test.mjs && next build --webpack",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:toast": "node --test test/toast-boundary.test.mjs"
   },
   "dependencies": {
     "@apollo/client": "^3.11.8",

@@ -1,6 +1,6 @@
 import MainProvider from "@/MainProvider";
 import { Inter } from "next/font/google";
-import { ToastContainer } from "react-toastify";
+import ClientToastContainer from "./ClientToastContainer";
 import "../index.scss";
 import { ApolloWrapper } from "./ApolloWrapper";
 
@@ -37,7 +37,7 @@ export default function RootLayout({
       <body className={inter.className}>
         <ApolloWrapper>
           <MainProvider>{children}</MainProvider>
-          <ToastContainer />
+          <ClientToastContainer />
         </ApolloWrapper>
       </body>
     </html>

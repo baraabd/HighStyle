@@ -214,6 +214,30 @@ provides the isolated MongoDB test harness.
 - Next.js 16 may update `frontend/tsconfig.json` and `backend/tsconfig.json` on first boot. Inspect `git diff` and commit or save deliberate local changes before pulling from GitHub.\n- React 18 deprecation remains a separate compatibility migration, not a local boot failure.\n- The root `Test-Path .env` returning `False` is expected; use `Test-Path API/.env`,
   `Test-Path backend/.env.local`, and `Test-Path frontend/.env.local`.
 
+## Admin login React runtime regression (Next.js 16)
+
+If `http://localhost:3001/auth/login` shows `Element type is invalid` and
+points to `<ToastContainer />` in the server `RootLayout`, update the
+validated development branch. React-Toastify v9 is mounted through the
+`ClientToastContainer` client-only boundary in the fixed version. Do **not**
+remove toast notifications or disable the admin login authorization checks.
+
+```powershell
+# Save local changes before updating; stop running Next.js processes first.
+git status --short
+git pull --ff-only origin migration/highstyle-staging-20261202
+npm.cmd run test:toast --prefix backend
+npm.cmd run dev --prefix backend -- -p 3001
+```
+
+Open the login page in a normal browser and verify that the email/password
+inputs render and the password-visibility icon changes the input type. An
+HTTP 200 alone does **not** prove successful React hydration. This boundary
+regression test is a static safeguard; it is **not** a browser acceptance test
+or a successful staff login. If a browser retains a stale client bundle, stop
+the dev server and clear only the generated `backend/.next` build directory
+before restarting; do not remove secrets or data volumes.
+
 ## Security and release notes
 
 `main` is an older snapshot; the migration PR carries separate security fixes,
