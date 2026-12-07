@@ -1,5 +1,6 @@
 import { useRouter } from "next/router";
 import { localeOf } from "./commerce.mjs";
+import svCommerceCopy from "./svCommerceCopy.mjs";
 
 const en = {
   shop: "Shop", account: "Account", orders: "My orders", bag: "Shopping bag", signIn: "Sign in", signOut: "Sign out", search: "Search products", searchPlaceholder: "Find something you love", language: "Language", skip: "Skip to content",
@@ -24,9 +25,11 @@ const fr = { shop: "Boutique", account: "Compte", orders: "Mes commandes", bag: 
 const es = { shop: "Tienda", account: "Cuenta", orders: "Mis pedidos", bag: "Carrito", signIn: "Iniciar sesión", signOut: "Cerrar sesión", search: "Buscar productos", searchPlaceholder: "Encuentra algo que te encante", language: "Idioma", testStore: "Tienda de prueba · sin pagos reales", explore: "Explorar la colección", collection: "La colección", physical: "Moda y estilo de vida", digital: "Productos digitales", all: "Todos los productos", available: "Disponibles", inStock: "En stock", soldOut: "No disponible", sort: "Ordenar por", featured: "Destacados", priceLow: "Precio: menor a mayor", priceHigh: "Precio: mayor a menor", add: "Añadir al carrito", choose: "Elegir opciones", buyNow: "Comprar ahora", chooseSize: "Elige una talla", chooseColor: "Elige un color", quantity: "Cantidad", remove: "Eliminar", summary: "Resumen del pedido", subtotal: "Subtotal", total: "Total", checkout: "Continuar al pago seguro", address: "Dirección de entrega", street: "Dirección", city: "Ciudad", state: "Región", postalCode: "Código postal", country: "País", email: "Correo electrónico", password: "Contraseña", createAccount: "Crear cuenta", firstName: "Nombre", lastName: "Apellidos", retry: "Reintentar", previous: "Anterior", next: "Siguiente", confirmation: "Confirmación del pedido" };
 const pt = { shop: "Loja", account: "Conta", orders: "Os meus pedidos", bag: "Carrinho", signIn: "Entrar", signOut: "Sair", search: "Pesquisar produtos", searchPlaceholder: "Encontre algo de que goste", language: "Idioma", testStore: "Loja de teste · sem pagamentos reais", explore: "Explorar a coleção", collection: "A coleção", physical: "Moda e lifestyle", digital: "Produtos digitais", all: "Todos os produtos", available: "Disponíveis", inStock: "Em stock", soldOut: "Indisponível", sort: "Ordenar por", featured: "Destaques", priceLow: "Preço: menor para maior", priceHigh: "Preço: maior para menor", add: "Adicionar ao carrinho", choose: "Escolher opções", buyNow: "Comprar agora", chooseSize: "Escolha o tamanho", chooseColor: "Escolha a cor", quantity: "Quantidade", remove: "Remover", summary: "Resumo do pedido", subtotal: "Subtotal", total: "Total", checkout: "Continuar para pagamento", address: "Morada de entrega", street: "Morada", city: "Cidade", state: "Região", postalCode: "Código postal", country: "País", email: "Endereço de e-mail", password: "Palavra-passe", createAccount: "Criar conta", firstName: "Nome", lastName: "Apelido", retry: "Tentar novamente", previous: "Anterior", next: "Seguinte", confirmation: "Confirmação do pedido" };
 
+const fullSv = { ...sv, ...svCommerceCopy };
+
 export default function useStoreText() {
   const router = useRouter();
   const locale = localeOf(router.query.lng);
-  const copy = { en, ar, sv, fr, es, pt }[locale];
+  const copy = { en, ar, sv: fullSv, fr, es, pt }[locale];
   return { locale, text: key => copy[key] || en[key] || key };
 }
