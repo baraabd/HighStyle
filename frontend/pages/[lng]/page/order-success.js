@@ -6,6 +6,7 @@ import { GET_MY_ORDERS } from "../../../GraphQL/Queries/orderQueries";
 import LocalLink from "../../../components/LocalLink";
 import Icon from "../../../components/storefront/Icon";
 import OrderSummary from "../../../components/storefront/OrderSummary";
+import CheckoutProgress from "../../../components/storefront/CheckoutProgress";
 import useStoreText from "../../../components/storefront/useStoreText";
 import useCustomer, { refreshCart } from "../../../components/storefront/useCustomer";
 import { clearCheckoutRecovery, hasReservedCheckout } from "../../../components/storefront/checkoutRecovery.mjs";
@@ -46,6 +47,7 @@ export default function OrderSuccess() {
   return <CommonLayout title={text("confirmation")}><section className="hs-container hs-page-space hs-confirmation">
     {!ready || (loading && !data) ? <div className="hs-empty" role="status"><span className="hs-spinner" />{text("confirming")}</div> : !customer ? <div className="hs-empty"><Icon name="user" size={40} /><h1>{text("signIn")}</h1><LocalLink className="hs-button" href={`/page/account/login?returnTo=${encodeURIComponent(`/${locale}/page/order-success${id ? `?order_id=${id}` : ""}`)}`}>{text("signIn")}</LocalLink></div> : error ? <div className="hs-empty" role="alert"><Icon name="info" size={40} /><p>{text("confirmationError")}</p><button type="button" className="hs-button" onClick={() => refetch()}>{text("checkStatus")}</button><LocalLink href="/page/account/orders" className="hs-text-button">{text("orders")}</LocalLink></div> : !id || !order ? <div className="hs-empty"><Icon name="bag" size={40} /><h1>{text(id ? "orderNotFound" : "unknownOrder")}</h1><LocalLink className="hs-button" href="/page/account/orders">{text("orders")}</LocalLink></div> : <>
       <div className={`hs-confirmation-banner ${paid ? "hs-confirmation-success" : ""}`} aria-live="polite" data-testid="order-message"><div className="hs-confirmation-symbol">{pending && !timedOut ? <span className="hs-spinner" /> : <Icon name={paid ? "check" : "info"} size={30} />}</div><h1>{text(title)}</h1><p>{text(message)}</p></div>
+      <CheckoutProgress current={paid || refunded ? 4 : 3} text={text} />
       <OrderSummary order={order} />
       <div className="hs-confirmation-actions"><LocalLink className="hs-button" href={failed ? "/page/account/cart" : "/page/account/orders"}>{text(failed ? "viewBag" : "orders")}<Icon name="arrow" size={18} /></LocalLink>{pending ? <button type="button" className="hs-button hs-button-outline" onClick={() => refetch()} disabled={loading}>{text("checkStatus")}</button> : <LocalLink className="hs-button hs-button-outline" href="/#collection">{text("resume")}</LocalLink>}</div>
     </>}
