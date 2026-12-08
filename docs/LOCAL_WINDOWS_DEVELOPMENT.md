@@ -345,3 +345,55 @@ Start the API in its own terminal using `npm.cmd start --prefix API` and
 check `http://localhost:2024/health/ready` before using real login. A mocked
 browser regression must **never** be cited as proof of real account login,
 database reads, or payment flows.
+
+## Diagnose repeated old login logs and a stopped API (8 Dec 2026)
+
+The exact repeated `ToastContainer -> getToastToRender -> N` stack in the
+local PowerShell capture came from an older run; copying it again is not
+evidence that `react-toastify@10.0.5` still fails in the updated checkout.
+The admin login render and toast mutation were exercised in **real Chromium**
+on the migration branch. To confirm the Windows checkout really has the
+same dependency tree and its API is live, use this **read-only** command:
+
+```powershell
+cd C:\HighStyle
+git fetch origin --prune
+npm.cmd run doctor:local
+```
+
+The doctor compares local Git history to the **fetched** development branch;
+checks installed/admin manifest/locked React-Toastify **all equal 10.0.5**;
+checks local nonsecret connection settings with payments disabled; checks the
+API readiness on `127.0.0.1:2024`, Admin HTML on `localhost:3001`, and
+optionally Storefront HTML on `localhost:3000`. It never displays
+credentials, edits files, or stops containers. A nonzero exit indicates a
+required check failed. It does **not** substitute for the Chromium check.
+
+If it reports **checkout behind fetched branch**, stop Next.js, save local
+edits (Next 16 may have modified `backend/tsconfig.json`) and update:
+
+```powershell
+git status --short
+git switch highstyle-staging
+git pull --ff-only origin migration/highstyle-staging-20261202
+npm.cmd ci --legacy-peer-deps --prefix backend
+```
+
+Re-run the doctor and `npm.cmd run test:toast --prefix backend`. Clear
+**only** the generated `backend/.next` directory while Admin is stopped
+if the browser keeps serving an old compiled bundle. Restart Admin with
+`npm.cmd run dev --prefix backend -- -p 3001`, then use a hard refresh.
+Do not reset Git, remove MongoDB volumes, delete secrets, or change
+production payment settings.
+
+If it reports **API unavailable**, start it in a **second** VS Code terminal:
+
+```powershell
+cd C:\HighStyle
+npm.cmd start --prefix API
+```
+
+Then check `Invoke-RestMethod http://localhost:2024/health/ready`.
+`ECONNREFUSED` is a stopped/unreachable API process; changing
+`ToastContainer` cannot solve that network error. Running the doctor after
+both processes start distinguishes this from the old UI stack.

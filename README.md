@@ -14,3 +14,5 @@ The actively validated development source lives on
 The migration pull request remains **draft** pending hosted payment acceptance,
 independent review and protected release readiness. Do not enable live payments
 or merge the migration to `main` on the strength of local boot checks alone.
+
+For a stale Windows login/error log, after fetching the development branch and starting the services run `npm run doctor:local` to check Git revision, installed toast dependency and API readiness without exposing secrets.
