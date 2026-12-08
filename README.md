@@ -16,3 +16,5 @@ independent review and protected release readiness. Do not enable live payments
 or merge the migration to `main` on the strength of local boot checks alone.
 
 For a stale Windows login/error log, after fetching the development branch and starting the services run `npm run doctor:local` to check Git revision, installed toast dependency and API readiness without exposing secrets.
+
+**First local admin:** When your isolated `highstyle_dev` user collection has no admin, see the one-time, password-prompted `API/scripts/bootstrap-local-admin.js` workflow in the Windows guide. No default administrator credentials are bundled.

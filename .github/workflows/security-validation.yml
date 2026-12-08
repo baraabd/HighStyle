@@ -72,6 +72,24 @@ jobs:
           mkdir -p ../test-results
           node -e "require('./app').buildSchema().then(() => console.log('GraphQL schema constructed'))"
           node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=../test-results/api-junit.xml test/*.test.js
+      - name: Exercise one-time admin provisioning against a second isolated MongoDB replica set
+        run: |
+          set -euo pipefail
+          docker run --detach --name highstyle-first-admin-ci --publish 127.0.0.1:27018:27018 mongo:7 --replSet rs0 --bind_ip_all --port 27018
+          for attempt in $(seq 1 60); do
+            if docker exec highstyle-first-admin-ci mongosh --port 27018 --quiet --eval 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          printf '%s\n' 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27018"}]})' | docker exec -i highstyle-first-admin-ci mongosh --port 27018 --quiet
+          for attempt in $(seq 1 60); do
+            if docker exec highstyle-first-admin-ci mongosh --port 27018 --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec highstyle-first-admin-ci mongosh --port 27018 --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)'
+          node API/test/bootstrap-local-admin.integration.cjs
+      - name: Stop isolated first-admin CI database
+        if: always()
+        run: docker rm --force highstyle-first-admin-ci || true
       - name: Retain API test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
