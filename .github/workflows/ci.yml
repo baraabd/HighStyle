@@ -1,0 +1,40 @@
+name: Maison manual local acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_local_runner:
+        description: 'Run only on my configured highstyle-local self-hosted runner'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: maison-local-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  local-acceptance:
+    if: inputs.confirm_local_runner == true
+    runs-on: [self-hosted, highstyle-local]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Require reviewed lockfile
+        shell: bash
+        run: test -f pnpm-lock.yaml
+      - name: Prepare isolated local configuration
+        run: node scripts/maison/setup.mjs
+      - name: Install reviewed dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Domain tests and complete type checks
+        run: npm run maison:test
+      - name: Build new applications
+        run: npm run maison:build
+      - name: Install test browser on this local runner
+        run: pnpm --filter @maison/storefront exec playwright install chromium
+      - name: Isolated Postgres, Redis and browser acceptance
+        run: npm run maison:acceptance
+# No push, pull_request, schedule, deploy, paid provider calls or hosted runners.
+# Existing HighStyle workflows are retained; this does not change subscription billing.

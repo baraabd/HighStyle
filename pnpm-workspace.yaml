@@ -1,0 +1,11 @@
+# Legacy frontend/, backend/, API/ retain their independent npm lockfiles.
+packages:
+  - 'apps/*'
+  - 'packages/*'
+onlyBuiltDependencies:
+  - '@prisma/client'
+  - '@prisma/engines'
+  - 'prisma'
+  - 'argon2'
+  - 'esbuild'
+  - 'sharp'

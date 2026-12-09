@@ -1,0 +1,1 @@
+{"$schema":"https://turbo.build/schema.json","globalEnv":["NODE_ENV","DATABASE_URL","REDIS_URL","APP_ORIGIN","ADMIN_ORIGIN"],"tasks":{"build":{"dependsOn":["^build"],"outputs":["dist/**"]},"dev":{"cache":false,"persistent":true},"typecheck":{"dependsOn":["^build"],"outputs":[]},"test":{"dependsOn":["^build"],"cache":false},"lint":{"outputs":[]}}}

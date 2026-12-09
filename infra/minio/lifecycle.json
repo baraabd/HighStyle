@@ -1,0 +1,17 @@
+{
+  "Rules": [
+    {
+      "ID": "local-temporary-upload-expiry",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "tmp/"
+      },
+      "Expiration": {
+        "Days": 1
+      },
+      "AbortIncompleteMultipartUpload": {
+        "DaysAfterInitiation": 1
+      }
+    }
+  ]
+}

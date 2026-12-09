@@ -5,6 +5,7 @@
   "engines": {
     "node": ">=22.16 <25"
   },
+  "packageManager": "pnpm@10.32.1",
   "scripts": {
     "setup:local": "node scripts/local-setup.mjs",
     "test:local": "node --test scripts/local-setup.test.mjs scripts/local-smoke.test.mjs backend/test/toast-boundary.test.mjs backend/test/toast-runtime.test.mjs scripts/doctor-local.test.mjs",
@@ -13,6 +14,17 @@
     "build:admin": "npm run build --prefix backend",
     "smoke:local": "node scripts/local-smoke.mjs",
     "smoke:admin:browser": "node scripts/check-admin-login-browser.mjs",
-    "doctor:local": "node scripts/doctor-local.mjs"
+    "doctor:local": "node scripts/doctor-local.mjs",
+    "maison:setup": "node scripts/maison/setup.mjs",
+    "maison:install": "node scripts/maison/run.mjs install",
+    "maison:infra": "node scripts/maison/run.mjs infra",
+    "maison:stop": "node scripts/maison/run.mjs stop",
+    "maison:db": "node scripts/maison/run.mjs db",
+    "maison:dev": "node scripts/maison/run.mjs dev",
+    "maison:build": "node scripts/maison/run.mjs build",
+    "maison:test": "node scripts/maison/run.mjs test",
+    "maison:acceptance": "node scripts/maison/run.mjs acceptance",
+    "maison:check": "node --test scripts/maison/*.test.mjs",
+    "maison:doctor": "node scripts/maison/doctor.mjs"
   }
 }

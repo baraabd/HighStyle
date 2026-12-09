@@ -1,0 +1,16 @@
+# Additive local-first workspace. Never commit generated secrets or databases.
+**/node_modules/
+**/dist/
+**/.next/
+**/.turbo/
+**/coverage/
+**/playwright-report/
+**/test-results/
+**/*.tsbuildinfo
+.env
+.env.*
+!.env.maison.example
+!.env.production.example
+!**/.env.example
+.local/
+*.log
