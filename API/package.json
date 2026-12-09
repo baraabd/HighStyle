@@ -34,11 +34,10 @@
     "graphql-upload": "^17.1.0",
     "jsonwebtoken": "^9.0.2",
     "lodash": "^4.17.24",
-    "mongoose": "^8.24.10",
+    "mongoose": "9.13.3",
     "nodemailer": "^10.6.0",
     "stripe": "^23.1.0"
   },
-  "devDependencies": {},
   "engines": {
     "node": ">=22.16 <25"
   },
