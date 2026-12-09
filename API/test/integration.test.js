@@ -529,3 +529,18 @@ dbtest("exact order recovery reaches an older checkout without exposing another 
   await assert.rejects(resolvers.Query.GetMyOrder(null, { customerId: f.context.userId, orderId: String(f.order._id) }, other), error => error.statusCode === 403);
   await assert.rejects(resolvers.Query.GetMyOrder(null, { customerId: f.context.userId, orderId: "invalid" }, f.context), error => error.statusCode === 400);
 });
+
+dbtest("merchant-scoped GraphQL listing never reads another company", async () => {
+  const foreign=await Product.create({ title:"Other tenant", SKU:"CI-OTHER-MAISON", price:59, discount:0,
+    stockQuantity:9, company:otherStore._id, status:"Available", images:[] });
+  try {
+    const own=await resolvers.Query.merchantPhysicalProducts(null,{pagination:{page:1,limit:100}},admin);
+    const theirs=await resolvers.Query.merchantPhysicalProducts(null,{pagination:{page:1,limit:100}},otherAdmin);
+    assert.ok(own.products.some(item=>String(item._id)===String(product._id)));
+    assert.ok(own.products.every(item=>String(item.company)===String(store._id)));
+    assert.ok(!own.products.some(item=>String(item._id)===String(foreign._id)));
+    assert.ok(theirs.products.some(item=>String(item._id)===String(foreign._id)));
+    assert.ok(theirs.products.every(item=>String(item.company)===String(otherStore._id)));
+    await assert.rejects(resolvers.Query.merchantPhysicalProducts(null,{},{}),error=>error.statusCode===401);
+  } finally { await Product.deleteOne({_id:foreign._id}); }
+});

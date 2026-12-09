@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@apollo/client";
-import { GET_PHYSICAL_PRODUCT } from "@/GraphQL/Queries/productQueries";
+import { GET_MERCHANT_PHYSICAL_PRODUCTS } from "@/GraphQL/Queries/maisonMerchantQueries";
 import { useAppSelector } from "@/Redux/Hooks";
 
 type Entry = { id:string; title:string; SKU?:string|null; price?:number|null; stockQuantity?:number|null; status?:string|null; category?:{name?:string|null}|null };
@@ -14,8 +14,8 @@ export default function CatalogStudio(){
   const ar=lang==="ar";
   const [filter,setFilter]=useState<Filter>("all");
   const [query,setQuery]=useState("");
-  const {data,loading,error,refetch}=useQuery(GET_PHYSICAL_PRODUCT,{fetchPolicy:"cache-and-network"});
-  const products:Entry[]=data?.physicalProducts?.products||[];
+  const {data,loading,error,refetch}=useQuery(GET_MERCHANT_PHYSICAL_PRODUCTS,{fetchPolicy:"cache-and-network",variables:{pagination:{page:1,limit:100}}});
+  const products:Entry[]=data?.merchantPhysicalProducts?.products||[];
   const totals=useMemo(()=>({
     all:products.length,
     available:products.filter(p=>p.status==="Available"&&Number(p.stockQuantity||0)>0).length,

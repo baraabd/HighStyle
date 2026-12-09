@@ -8,10 +8,17 @@ const {
 const Company = require("../../Model/companyModel");
 const { checkPermission } = require("../../Utilities/permissionMiddleware");
 const { listCatalog } = require("../../Services/catalogListing");
+const { requireStaff, objectId } = require("../../Security/access");
+const mongoose = require("mongoose");
 
 const productResolvers = {
   Query: {
     physicalProducts: (_, args) => listCatalog(PhysicalProduct, args, true),
+    merchantPhysicalProducts: (_, args, context) => {
+      const staff = requireStaff(context);
+      const companyId = objectId(staff.company?._id || staff.company, "Company");
+      return listCatalog(PhysicalProduct, args, true, { company: new mongoose.Types.ObjectId(companyId) });
+    },
     physicalProduct: async (_, { id }) => {
       try {
         return await PhysicalProduct.findById(id);

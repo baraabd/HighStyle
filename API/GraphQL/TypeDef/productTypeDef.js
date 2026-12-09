@@ -168,6 +168,7 @@ const productTypeDef = gql`
   type Query {
     physicalProduct(id: ID!): PhysicalProduct
     physicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean): PhysicalProductPagination
+    merchantPhysicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean): PhysicalProductPagination!
     digitalProduct(id: ID!): DigitalProduct
     digitalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean): DigitalProductPagination
   }

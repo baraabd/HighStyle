@@ -29,8 +29,10 @@ function listingOptions(args = {}, physical = false) {
   return { query, sort, page, limit, skip };
 }
 
-async function listCatalog(Model, args, physical = false) {
+async function listCatalog(Model, args, physical = false, verifiedScope = {}) {
   const { query, sort, page, limit, skip } = listingOptions(args, physical);
+  // Applied after user-controlled search filters; never permit a client to select a tenant.
+  Object.assign(query, verifiedScope);
   const result = await Model.aggregate([
     { $match: query },
     { $addFields: { _catalogEffectivePrice: { $multiply: ["$price", { $subtract: [1, { $divide: [{ $ifNull: ["$discount", 0] }, 100] }] }] } } },

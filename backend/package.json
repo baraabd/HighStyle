@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "node --test test/toast-boundary.test.mjs test/toast-runtime.test.mjs test/maison-platform-gate.test.mjs && next build --webpack",
+    "build": "node --test test/toast-boundary.test.mjs test/toast-runtime.test.mjs test/maison-platform-gate.test.mjs test/maison-editorial.test.mjs && next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:toast": "node --test test/toast-boundary.test.mjs test/toast-runtime.test.mjs"
