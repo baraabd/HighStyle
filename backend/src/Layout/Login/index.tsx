@@ -8,7 +8,7 @@ const Login = () => {
 
   return (
     <Fragment>
-      <div className="page-wrapper">
+      <div className="page-wrapper md-auth-shell">
         <div className="authentication-box">
           <Container>
             <Row>

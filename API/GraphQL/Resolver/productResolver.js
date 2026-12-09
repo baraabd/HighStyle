@@ -8,9 +8,32 @@ const {
 const Company = require("../../Model/companyModel");
 const { checkPermission } = require("../../Utilities/permissionMiddleware");
 const { listCatalog } = require("../../Services/catalogListing");
+const { requireStaff, objectId } = require("../../Security/access");
+const { createAttemptLimiter } = require("../../Security/http");
+const { aiEnabled, suggestProduct } = require("../../Services/maisonProductAi");
+const Permission = require("../../Model/permissionModel");
+const mongoose = require("mongoose");
+const addProductPermission = { module: "Products", name: "Add Products" };
+const merchantAiUserLimit = createAttemptLimiter({ limit: 6, windowMs: 3600000 });
+const merchantAiCompanyLimit = createAttemptLimiter({ limit: 24, windowMs: 3600000 });
+const merchantAiGlobalLimit = createAttemptLimiter({ limit: 60, windowMs: 3600000 });
+let activeSuggestions = 0;
+async function merchantCompany(context) {
+  const staff = requireStaff(context);
+  const permissions = (staff.permissions || []).map(p => p._id || p);
+  if (!permissions.length || !await Permission.exists({ _id: { $in: permissions }, module: "Products", name: { $in: ["Add Products", "Edit Products", "Delete Products"] } })) {
+    throw new CustomError("Merchant product permission required", 403);
+  }
+  return new mongoose.Types.ObjectId(objectId(staff.company?._id || staff.company, "Company"));
+}
 
 const productResolvers = {
   Query: {
+    merchantPhysicalProducts: async (_, args, context) => listCatalog(PhysicalProduct, args, true, await merchantCompany(context)),
+    merchantProductAiEnabled: checkPermission(addProductPermission)(async (_, args, context) => {
+      requireStaff(context);
+      return aiEnabled();
+    }),
     physicalProducts: (_, args) => listCatalog(PhysicalProduct, args, true),
     physicalProduct: async (_, { id }) => {
       try {
@@ -30,6 +53,17 @@ const productResolvers = {
   },
 
   Mutation: {
+    suggestPhysicalProduct: checkPermission(addProductPermission)(async (_, { input, image }, context) => {
+      const staff = requireStaff(context);
+      if (!aiEnabled()) throw new CustomError("Product AI disabled; manual entry remains available", 503);
+      if (activeSuggestions >= 2) throw new CustomError("Product AI busy; retry later", 429);
+      merchantAiUserLimit(objectId(context.userId));
+      merchantAiCompanyLimit(objectId(staff.company?._id || staff.company));
+      merchantAiGlobalLimit("all");
+      activeSuggestions++;
+      try { return await suggestProduct(input, image); }
+      finally { activeSuggestions--; }
+    }),
     createPhysicalProduct: checkPermission({
       module: "Products",
       name: "Add Products",
