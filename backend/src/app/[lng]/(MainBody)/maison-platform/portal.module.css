@@ -1,0 +1,16 @@
+.root { background:#FAF9F6; color:#0E0E0E; padding: clamp(24px, 5vw, 64px); min-height: 100vh; font-family: "Tajawal", sans-serif; }
+.kicker { color:#745B2D; font-size:12px; letter-spacing:.12em; font-weight:700; }
+.heading { font-family:"Cairo",sans-serif; font-size:clamp(28px,4vw,48px); line-height:1.55; margin:10px 0; }
+.description { max-width:860px; color:#44403C; line-height:1.9; margin-bottom:22px; }
+.notice { padding:16px 20px; border:1px solid #A6823C; background:#F8F2E6; color:#4A3415; line-height:1.9; border-radius:8px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:18px; margin-top:30px; }
+.card { background:#FFFFFF; border:1px solid #E5DED3; border-radius:6px; padding:26px; display:flex; flex-direction:column; gap:12px; min-height:220px; }
+.card h2 { font-family:"Cairo",sans-serif; font-size:21px; line-height:1.5; margin:4px 0; }
+.card p { color:#57534E; margin:0; flex:1; }
+.status { color:#614B24; font-size:12px; font-weight:700; }
+.card a { display:inline-block; width:fit-content; color:#FFFFFF; background:#0E0E0E; padding:12px 17px; border-radius:4px; font-weight:600; text-decoration:none; min-height:44px; }
+.card a:hover { background:#3F3830; color:white; }
+.card a:focus-visible { outline:3px solid #A6823C; outline-offset:3px; }
+.footer { margin-top:30px; color:#44403C; line-height:1.8; }
+@media(prefers-reduced-motion:reduce){.card,.card a{scroll-behavior:auto;transition:none}}
+
