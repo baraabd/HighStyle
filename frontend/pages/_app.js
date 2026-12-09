@@ -3,6 +3,7 @@ import Head from "next/head";
 import "../public/assets/scss/app.scss";
 import "react-toastify/dist/ReactToastify.css";
 import "../styles/storefront.css";
+import "../styles/maison-editorial.css";
 import { ToastContainer } from "react-toastify";
 import CartContextProvider from "../helpers/cart/CartContext";
 import { WishlistContextProvider } from "../helpers/wishlist/WishlistContext";

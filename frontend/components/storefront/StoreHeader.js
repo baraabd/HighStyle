@@ -7,6 +7,7 @@ import { LOGOUT_USER } from "../../GraphQL/Mutations/authMutations";
 import useCustomer, { CART_CHANGED, CUSTOMER_CHANGED } from "./useCustomer";
 import useStoreText from "./useStoreText";
 import Icon from "./Icon";
+import HighStyleMark from "./HighStyleMark";
 
 export default function StoreHeader() {
   const { text, locale } = useStoreText();
@@ -47,7 +48,7 @@ export default function StoreHeader() {
     <div className="hs-announcement">{process.env.NEXT_PUBLIC_PAYMENT_MODE === "test" ? text("testStore") : text("tagline")}</div>
     <header className="hs-header">
       <div className="hs-container hs-header-main">
-        <LocalLink href="/" className="hs-wordmark" aria-label="HighStyle home">HighStyle<span>®</span></LocalLink>
+        <LocalLink href="/" className="hs-wordmark" aria-label="HighStyle home"><HighStyleMark /></LocalLink>
         <nav className="hs-desktop-nav" aria-label={text("shop")}>
           <LocalLink href="/#collection">{text("shop")}</LocalLink>
           <LocalLink href="/page/account/orders">{text("orders")}</LocalLink>
