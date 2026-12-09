@@ -249,7 +249,7 @@ const Sidebar = () => {
     <Fragment>
       <div className={`page-sidebar ${sidebar && "open"}`}>
         <div className="main-header-left d-none d-lg-block">
-          <div className="logo-wrapper">
+          <div className="logo-wrapper md-logo-wrapper"><span className="md-admin-logo" aria-label="HighStyle"><span className="md-brand-mark" aria-hidden="true">HS</span><span className="md-brand-type">HighStyle<small>MERCHANT / ADMIN</small></span></span>
             <Link href={`/${i18LangStatus}/dashboard`}>
               <img
                 className="blur-up lazyloaded"

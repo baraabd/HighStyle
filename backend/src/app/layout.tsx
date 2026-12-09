@@ -14,7 +14,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <title>Multikart - Premium Admin Template</title>
+        <title>HighStyle | Merchant & Admin Studio</title>
         <link
           rel="icon"
           href={`../../assets/images/logo/favicon.png`}
@@ -27,7 +27,7 @@ export default function RootLayout({
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,500;1,600;1,700;1,800;1,900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@500;600&display=swap"
         />
         <link
           rel="stylesheet"

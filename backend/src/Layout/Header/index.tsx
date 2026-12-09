@@ -66,7 +66,7 @@ const Header = () => {
       <div className={`page-main-header ${sidebar && "open"}`}>
         <Row className="main-header-right">
           <div className="main-header-left d-lg-none col-auto">
-            <div className="logo-wrapper">
+            <div className="logo-wrapper md-logo-wrapper"><span className="md-admin-logo" aria-label="HighStyle"><span className="md-brand-mark" aria-hidden="true">HS</span><span className="md-brand-type">HighStyle<small>MERCHANT / ADMIN</small></span></span>
               <a href={Href}>
                 <img
                   className="blur-up lazyloaded"

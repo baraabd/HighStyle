@@ -24,7 +24,7 @@ export default function Storefront() {
     <main id="main-content" tabIndex={-1}>
       <section className="hs-hero hs-container" aria-labelledby="hero-title">
         <div className="hs-hero-copy"><span className="hs-eyebrow">HIGHSTYLE — {text("tagline")}</span><h1 id="hero-title">{text("heroTitle")}</h1><p>{text("heroBody")}</p><LocalLink href="/#collection" className="hs-button">{text("explore")}<Icon name="arrow" size={20} /></LocalLink><div className="hs-hero-foot"><span>01 /</span><span>{text("physical")}</span></div></div>
-        <div className="hs-hero-photo"><img src="/assets/images/home-banner/2.jpg" alt="" width="1920" height="718" fetchPriority="high" /><span className="hs-hero-monogram" aria-hidden="true">H.</span></div>
+        <div className="hs-hero-photo"><img src="/assets/images/home-banner/2.jpg" alt="" width="1920" height="718" fetchPriority="high" /><span className="hs-hero-monogram" aria-hidden="true">HS</span></div>
       </section>
       <div className="hs-container hs-shopping-notes"><div><Icon name="bag" /><span>{text("orderReview")}</span></div><span aria-hidden="true">/</span><div><Icon name="box" /><span>{text("delivery")}</span></div><span aria-hidden="true">/</span><div><Icon name="lock" /><span>{text("payment")}</span></div></div>
       <LiveCatalog showKinds />
