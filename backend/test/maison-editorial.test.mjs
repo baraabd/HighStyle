@@ -8,7 +8,7 @@ test("admin theme loads after vendor SCSS", () => {
 });
 test("catalog studio reads verified GraphQL products and does not invent sales", () => {
  const source=read("../src/Components/Maison/CatalogStudio.tsx");
- assert.match(source,/GET_PHYSICAL_PRODUCT/);
+ assert.match(source,/GET_MERCHANT_PHYSICAL_PRODUCTS/);
  assert.match(source,/stockQuantity/);
  assert.match(source,/fetchPolicy/);
  assert.match(source,/tenant-scoped/);

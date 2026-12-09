@@ -17,7 +17,7 @@ const CUSTOMER = new Set([
   "Mutation.addToFavourite", "Mutation.removeFromFavourite", "Mutation.writeReview", "Mutation.updateReview",
 ]);
 const STAFF = new Set([
-  "Query.me", "Query.permissions", "Query.categorieslist", "Query.subcategorieslist", "Query.getAllImages",
+  "Query.me", "Query.merchantPhysicalProducts", "Query.permissions", "Query.categorieslist", "Query.subcategorieslist", "Query.getAllImages",
   "Query.menus", "Query.menu", "Query.getPage", "Query.listPages", "Mutation.updateMe",
   "Mutation.createCategory", "Mutation.updateCategory", "Mutation.deleteCategory",
   "Mutation.createSubcategory", "Mutation.updateSubcategory", "Mutation.deleteSubcategory",
