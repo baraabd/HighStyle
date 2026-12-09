@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cents,decimal,depositUsd,csrfEqual,sealJSON,openJSON,assertLocalDatabase,allowsManualTransition} from './index.mjs';
+for(const [a,b] of [['0',0n],['0.01',1n],['100.99',10099n],['99999999.99',9999999999n]])test(`exact decimal ${a}`,()=>assert.equal(cents(a),b));
+for(const x of ['-1','1e3','1.001','NaN','01','100000000',1,null])test(`reject money ${x}`,()=>assert.throws(()=>cents(x)));
+test('deposit rounding uses integer half-up arithmetic',()=>{assert.equal(depositUsd('200.00',30),'60.00');assert.equal(depositUsd('1.01',50),'0.51');assert.equal(decimal(123n),'1.23');});
+test('sub-cent and invalid deposits fail',()=>{for(const n of [0,9,101,NaN])assert.throws(()=>depositUsd('10.00',n));assert.throws(()=>depositUsd('0.01',10));});
+test('CSRF compares bytes without Unicode length exceptions',()=>{assert.equal(csrfEqual('a'.repeat(32),'a'.repeat(32)),true);assert.equal(csrfEqual('a'.repeat(32),'أ'.repeat(32)),false);assert.equal(csrfEqual([],[]),false);assert.equal(csrfEqual('a'.repeat(10000),'a'.repeat(10000)),false);});
+test('measurement envelope round-trips and does not expose values',()=>{const key='ab'.repeat(32),v={chestCm:92,heightCm:171};const sealed=sealJSON(v,key);assert.deepEqual(openJSON(sealed,key),v);assert.equal(JSON.stringify(sealed).includes('chestCm'),false);assert.notEqual(sealJSON(v,key).iv,sealed.iv);});
+test('modified ciphertext and wrong keys fail closed',()=>{const x=sealJSON({waistCm:78},'ab'.repeat(32));assert.throws(()=>openJSON(x,'cd'.repeat(32)));const data=Buffer.from(x.data,'base64');data[0]^=1;assert.throws(()=>openJSON({...x,data:data.toString('base64')},'ab'.repeat(32)));assert.throws(()=>sealJSON({},'short'));});
+test('test database guard rejects development and remote hosts',()=>{assert.equal(assertLocalDatabase('postgresql://test:test@127.0.0.1:55433/maison_test','test'),true);for(const x of ['postgresql://a:b@db.example/maison_test','postgresql://a:b@localhost/maison_local','postgresql://a:b@localhost/production'])assert.throws(()=>assertLocalDatabase(x,'test'));});
+test('manual lifecycle cannot skip escrow, quality or disputes',()=>{assert.equal(allowsManualTransition('SUBMITTED','DELIVERED'),false);assert.equal(allowsManualTransition('AWAITING_DEPOSIT','IN_PROGRESS'),false);assert.equal(allowsManualTransition('IN_PROGRESS','QC_PENDING'),true);assert.equal(allowsManualTransition('DISPUTED','DELIVERED'),false);});

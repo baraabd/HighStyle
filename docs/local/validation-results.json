@@ -1,0 +1,25 @@
+{
+  "checkedOn": "2026-12-09",
+  "nodeVersion": "v22.16.0",
+  "requestedTargetNode": "24.21.0",
+  "nodeTests": {
+    "command": "node --test scripts/maison/local-policy.test.mjs packages/domain/domain.test.mjs",
+    "tests": 32,
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0
+  },
+  "typescriptSyntax": {
+    "files": 63,
+    "syntaxErrors": 0,
+    "typecheckExecuted": false
+  },
+  "dependencyInstallationExecuted": false,
+  "dockerExecuted": false,
+  "prismaMigrationsExecuted": false,
+  "jestIntegrationExecuted": false,
+  "playwrightExecuted": false,
+  "paidProvidersInvoked": false,
+  "cloudBuildOrDeploymentInvoked": false,
+  "productionReady": false
+}

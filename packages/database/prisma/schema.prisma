@@ -1,0 +1,335 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum Gender {
+  WOMEN
+  MEN
+  UNISEX
+}
+
+enum Fulfillment {
+  READY_TO_SHIP
+  ON_DEMAND_IMPORT
+  BESPOKE_TAILORED
+}
+
+enum GarmentCategory {
+  COATS
+  SUITS
+  EVENING
+  ABAYAS
+  BLAZERS
+  DRESSES
+  ACCESSORIES
+  SHIRTS
+  OTHER
+}
+
+enum RequestStatus {
+  SUBMITTED
+  QUOTED
+  AWAITING_DEPOSIT
+  IN_PROGRESS
+  QC_PENDING
+  SHIPPED
+  DELIVERED
+  DISPUTED
+  CANCELLED
+}
+
+enum QuoteStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum TopupStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+enum EscrowStatus {
+  HELD
+  RELEASED
+  REFUNDED
+}
+
+enum DisputeStatus {
+  OPEN
+  REFUNDED
+  RELEASED
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+model User {
+  id           String           @id @default(cuid())
+  email        String           @unique
+  externalSubject String? @unique
+  externalCompanyId String?
+  displayName  String
+  role         Role             @default(CUSTOMER)
+  disabledAt   DateTime?
+  phone        String?
+  whatsappOptIn Boolean         @default(false)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  productDrafts ProductDraft[]
+  mediaAssets MediaAsset[]
+  sessions     RefreshSession[]
+  measurements MeasurementProfile?
+  wallet       Wallet?
+  requests     Request[]        @relation("CustomerRequests")
+  quotes       Quote[]          @relation("ProviderQuotes")
+  topups       TopupRequest[]
+  disputes     Dispute[]        @relation("CustomerDisputes")
+}
+
+model RefreshSession {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  @@index([userId, revokedAt])
+}
+
+model MeasurementProfile {
+  userId      String   @id
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  values      Json
+  updatedAt   DateTime @updatedAt
+}
+
+model Product {
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  titleAr        String
+  subtitleAr     String
+  descriptionAr  String
+  brand          String
+  category       GarmentCategory
+  gender         Gender
+  fulfillment    Fulfillment
+  fabric         String
+  careNotes      String
+  priceUsd       Decimal         @db.Decimal(12, 2)
+  depositPercent Int             @default(30)
+  leadDaysMin    Int
+  leadDaysMax    Int
+  heroImageUrl   String
+  inStock        Boolean         @default(true)
+  isPublished    Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  requests       Request[]
+  @@index([gender, fulfillment, isPublished])
+  @@index([brand, category])
+}
+
+model Request {
+  shareForQuotes Boolean @default(false)
+  id               String          @id @default(cuid())
+  customerId       String
+  customer         User            @relation("CustomerRequests", fields: [customerId], references: [id])
+  productId        String?
+  product          Product?        @relation(fields: [productId], references: [id])
+  title            String
+  description      String
+  imageKey         String?
+  gender           Gender
+  fulfillment      Fulfillment
+  countryCode      String          @default("SY")
+  governorate      String
+  preferences      Json
+  measurements     Json?
+  aiStructuredSpec Json
+  status           RequestStatus   @default(SUBMITTED)
+  acceptedQuoteId  String?         @unique
+  quotes           Quote[]
+  escrow           EscrowHold?
+  dispute          Dispute?
+  qualityInspection QualityInspection?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Quote {
+  id             String       @id @default(cuid())
+  requestId      String
+  request        Request      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  providerId     String
+  provider       User         @relation("ProviderQuotes", fields: [providerId], references: [id])
+  priceUsd       Decimal      @db.Decimal(12, 2)
+  depositPercent Int
+  estimatedDays  Int
+  notes          String
+  status         QuoteStatus  @default(PENDING)
+  createdAt      DateTime     @default(now())
+  @@index([requestId, status])
+}
+
+model Wallet {
+  id            String              @id @default(cuid())
+  userId        String              @unique
+  user          User                @relation(fields: [userId], references: [id])
+  availableUsd  Decimal             @default(0) @db.Decimal(12, 2)
+  escrowUsd     Decimal             @default(0) @db.Decimal(12, 2)
+  updatedAt     DateTime            @updatedAt
+  transactions  WalletTransaction[]
+}
+
+model WalletTransaction {
+  id             String   @id @default(cuid())
+  walletId       String
+  wallet         Wallet   @relation(fields: [walletId], references: [id])
+  type           String
+  amountUsd      Decimal  @db.Decimal(12, 2)
+  availableAfter Decimal  @db.Decimal(12, 2)
+  escrowAfter    Decimal  @db.Decimal(12, 2)
+  idempotencyKey String   @unique
+  referenceId    String
+  createdAt      DateTime @default(now())
+  @@index([walletId, createdAt])
+}
+
+model TopupRequest {
+  id                String      @id @default(cuid())
+  userId            String
+  user              User        @relation(fields: [userId], references: [id])
+  amountUsd         Decimal     @db.Decimal(12, 2)
+  note              String?
+  status            TopupStatus @default(PENDING)
+  externalReference String?     @unique
+  reviewedById      String?
+  reviewedAt        DateTime?
+  createdAt         DateTime    @default(now())
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model EscrowHold {
+  id          String       @id @default(cuid())
+  requestId   String       @unique
+  request     Request      @relation(fields: [requestId], references: [id])
+  customerId  String
+  providerId  String
+  amountUsd   Decimal      @db.Decimal(12, 2)
+  status      EscrowStatus @default(HELD)
+  createdAt   DateTime     @default(now())
+  settledAt   DateTime?
+}
+
+model Dispute {
+  id           String        @id @default(cuid())
+  requestId    String        @unique
+  request      Request       @relation(fields: [requestId], references: [id])
+  customerId   String
+  customer     User          @relation("CustomerDisputes", fields: [customerId], references: [id])
+  reason       String
+  resolution   String?
+  status       DisputeStatus @default(OPEN)
+  resolvedById String?
+  createdAt    DateTime      @default(now())
+  resolvedAt   DateTime?
+  @@index([status, createdAt])
+}
+
+model OutboxEvent {
+  lockedBy String?
+  id          String        @id @default(cuid())
+  topic       String
+  aggregateId String
+  payload     Json
+  status      OutboxStatus  @default(PENDING)
+  attempts    Int           @default(0)
+  availableAt DateTime      @default(now())
+  lockedAt    DateTime?
+  lastError   String?
+  createdAt   DateTime      @default(now())
+  processedAt DateTime?
+  @@index([status, availableAt])
+}
+
+model NotificationDelivery {
+  id          String         @id @default(cuid())
+  eventId     String
+  channel     String
+  recipientId String
+  status      DeliveryStatus @default(PENDING)
+  sentAt      DateTime?
+  lastError   String?
+  @@unique([eventId, channel, recipientId])
+}
+
+model QualityInspection {
+  id                  String   @id @default(cuid())
+  requestId           String   @unique
+  request             Request  @relation(fields: [requestId], references: [id])
+  inspectedById       String
+  specificationMatched Boolean
+  authenticityChecked Boolean
+  notes               String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+
+// Product drafts belong to one verified principal. No AI output is automatically published.
+model ProductDraft {
+  legacyProductId String?
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  id          String   @id @default(cuid())
+  ownerId     String
+  companyId   String?
+  version     Int      @default(1)
+  status      String   @default("DRAFT")
+  spec        Json
+  aiSource    String
+  reviewedAt  DateTime?
+  reviewedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([ownerId, createdAt])
+}
+
+model MediaAsset {
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  id          String   @id @default(cuid())
+  ownerId     String
+  key         String   @unique
+  uploadKey   String   @unique
+  expectedSize Int
+  expectedMime String
+  verifiedAt  DateTime?
+  createdAt   DateTime @default(now())
+  @@index([ownerId, createdAt])
+}
