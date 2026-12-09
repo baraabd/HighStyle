@@ -5,10 +5,13 @@ import Header from "@/Layout/Header";
 import RightChatList from "@/Layout/RightChatList";
 import Sidebar from "@/Layout/Sidebar";
 import { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 
 const layout = ({ children }: { children: ReactNode }) => {
+  const pathname = usePathname();
+  const isArabic = pathname?.startsWith("/ar");
   return (
-    <div>
+    <div className="md-admin-shell" dir={isArabic ? "rtl" : "ltr"}>
       <div className="page-wrapper">
         <Header />
         <div className="page-body-wrapper">
