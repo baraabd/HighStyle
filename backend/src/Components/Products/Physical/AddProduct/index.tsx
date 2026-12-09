@@ -167,10 +167,15 @@ const AddProduct = () => {
   return (
     <Fragment>
       <CommonBreadcrumb title={id ? t("modalTitle.editProduct") : t("modalTitle.addProduct")} parent={t("type.physical")} />
-      <Container fluid>
+      <section className="md-product-hero">
+        <small>HIGHSTYLE / PRODUCT MERCHANDISING</small>
+        <h2>{id ? (i18LangStatus === "ar" ? "تعديل المنتج" : "Edit product") : (i18LangStatus === "ar" ? "إضافة منتج جديد" : "Add a new product")}</h2>
+        <p>{i18LangStatus === "ar" ? "أضف التفاصيل والصور والمقاسات، ثم راجع المعلومات قبل الإرسال." : "Manage editorial product details, imagery and sizes before submission."}</p>
+      </section>
+      <Container fluid className="md-product-editor">
         <Row>
           <Col sm="12">
-            <Card>
+            <Card className="md-editor-card">
               <CommonCardHeader title={id ? t("modalTitle.editProduct") : t("modalTitle.addProduct")} />
               <CardBody>
                 <Row className="product-adding">
