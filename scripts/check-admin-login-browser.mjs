@@ -55,6 +55,9 @@ try {
     timeout: 120000,
   });
   assert.equal(response?.status(), 200, "Admin login must serve HTTP 200");
+  await page.getByRole("heading", { name: "Welcome to HighStyle." }).waitFor({ state: "visible", timeout: 60000 });
+  assert.equal(await page.locator(".md-auth-brand").evaluate(el=>getComputedStyle(el).backgroundColor), "rgb(14, 14, 14)");
+  assert.equal(await page.getByText(/Welcome to Multikart|Lorem Ipsum/).count(), 0);
 
   const email = page.locator("#exampleInputEmail1");
   const password = page.locator("#exampleInputPassword1");

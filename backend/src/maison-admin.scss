@@ -128,3 +128,46 @@ body{background:var(--md-ivory)}
 .md-auth-shell .auth-form .btn-primary{background:#0E0E0E!important;color:#fff!important;border-color:#0E0E0E!important;border-radius:0;min-height:46px}
 .md-auth-shell :where(a,button,input,[tabindex]):focus-visible{outline:3px solid #A6823C;outline-offset:3px}
 .md-auth-shell .auth-form .input-group-text{background:#EFECE6;color:#44403C;border-color:#D7CBBB}
+
+/* HighStyle / Maison — complete original admin-login visual refresh.
+   Existing login mutation, session, permissions and redirect remain unchanged. */
+.md-auth-2027{min-height:100vh;min-height:100dvh;background:#FAF9F6;color:#0E0E0E;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:clamp(22px,6vw,88px);font-family:"DM Sans","Tajawal",Arial,sans-serif}
+.md-auth-2027 .md-auth-layout{width:min(1120px,100%);display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);background:#fff;border:1px solid #E1D9CD;box-shadow:0 20px 70px rgba(14,14,14,.075)}
+.md-auth-2027 .md-auth-brand{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;gap:46px;min-height:575px;padding:clamp(28px,4vw,58px);background:#0E0E0E;border-top:3px solid #C5A059;color:#FAF9F6}
+.md-auth-2027 .md-auth-brand::before,.md-auth-2027 .md-auth-brand::after{content:"";position:absolute;z-index:-1;pointer-events:none;border:1px solid rgba(197,160,89,.23);width:340px;height:340px;transform:rotate(45deg);right:-180px;bottom:-80px}
+.md-auth-2027 .md-auth-brand::after{width:440px;height:440px;right:-225px;bottom:-130px;opacity:.65}
+.md-auth-2027 .md-auth-brand-top{display:flex;align-items:center;gap:14px}
+.md-auth-2027 .md-auth-monogram{width:54px;height:54px;display:grid;place-items:center;flex:none;border:1px solid #C5A059;color:#E5C895;font:500 24px "Cormorant Garamond",Georgia,serif}
+.md-auth-2027 .md-auth-wordmark{display:flex;flex-direction:column;color:#FAF9F6;font:600 31px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.02em}
+.md-auth-2027 .md-auth-wordmark small{font:600 9px/1.5 "DM Sans",Arial,sans-serif;letter-spacing:.22em;margin-top:8px;color:#E2C58F}
+.md-auth-2027 .md-auth-kicker,.md-auth-2027 .md-auth-form-kicker{display:block;font:600 11px/1.6 "DM Sans",Arial,sans-serif;letter-spacing:.16em}
+.md-auth-2027 .md-auth-kicker{color:#E2C58F}
+.md-auth-2027 .md-auth-display{font:500 clamp(38px,4.4vw,66px)/1.07 "Cormorant Garamond",Georgia,serif;color:#FAF9F6;margin:18px 0 24px;letter-spacing:-.025em}
+.md-auth-2027 .md-auth-brand-description,.md-auth-2027 .md-auth-arabic{font-size:14px;line-height:1.9;color:#DCD2C4;max-width:380px;margin:0 0 16px}
+.md-auth-2027 .md-auth-arabic{text-align:left;font-family:"Tajawal",Arial,sans-serif}
+.md-auth-2027 .md-auth-brand-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:20px;border-top:1px solid #514531;color:#D8BA8C;font-size:10px;letter-spacing:.13em}
+.md-auth-2027 .md-auth-form-panel{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,4vw,60px);background:#fff;border-top:3px solid #A6823C}
+.md-auth-2027 .md-auth-form-kicker{color:#76572B}
+.md-auth-2027 .md-auth-form-heading h1{font:600 clamp(32px,3.8vw,48px)/1.13 "Cormorant Garamond",Georgia,serif;letter-spacing:-.025em;text-transform:none;color:#0E0E0E;margin:14px 0 10px}
+.md-auth-2027 .md-auth-form-heading p{color:#57534E;line-height:1.7;font-size:14px;margin:0 0 28px}
+.md-auth-2027 .auth-form{margin:0;padding:0}
+.md-auth-2027 .auth-form .form-group{margin-bottom:20px}
+.md-auth-2027 .auth-form label{font-size:13px;font-weight:600;letter-spacing:0;color:#44403C;margin-bottom:8px}
+.md-auth-2027 .auth-form .form-control{min-height:50px;background:#FAF9F6;color:#0E0E0E;border:1px solid #D9CDBD;border-radius:0;font:400 15px "DM Sans",Arial,sans-serif;padding:12px 14px;box-shadow:none}
+.md-auth-2027 .auth-form .form-control::placeholder{color:#746D65}
+.md-auth-2027 .auth-form .form-control:focus{border-color:#A6823C;box-shadow:none}
+.md-auth-2027 .md-auth-password-toggle{min-width:50px;border:1px solid #D9CDBD;border-radius:0;background:#EFECE6;color:#44403C;display:grid;place-items:center}
+.md-auth-2027 .auth-form .form-terms{margin:16px 0 20px}
+.md-auth-2027 .auth-form .form-terms label{display:flex!important;align-items:center;gap:10px;cursor:pointer;margin:0}
+.md-auth-2027 .auth-form .checkbox_animated{appearance:auto!important;position:static!important;width:18px;height:18px;min-width:18px;margin:0!important;accent-color:#0E0E0E}
+.md-auth-2027 .auth-form .checkbox_animated::before,.md-auth-2027 .auth-form .checkbox_animated::after{display:none!important}
+.md-auth-2027 .auth-form .form-button{margin:0}
+.md-auth-2027 .auth-form .btn-primary{display:flex;justify-content:center;align-items:center;width:100%;min-height:50px;margin:0;background:#0E0E0E!important;border:1px solid #0E0E0E!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-size:13px;letter-spacing:.08em;font-weight:600}
+.md-auth-2027 .auth-form .btn-primary:hover:not(:disabled){background:#60481F!important;border-color:#60481F!important}
+.md-auth-2027 .auth-form .btn-primary:disabled{opacity:.6;cursor:not-allowed}
+.md-auth-2027 .auth-form .errorMsg{color:#A62B35;font-size:12px;line-height:1.6;margin-top:6px}
+.md-auth-2027 .md-auth-staff-note{margin:24px 0 0;padding-top:18px;border-top:1px solid #E4DDD2;color:#57534E;font-size:12px;line-height:1.75}
+.md-auth-2027 .md-auth-footer{width:min(1120px,100%);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:10px;letter-spacing:.06em;color:#57534E;margin-top:22px}
+.md-auth-2027 :where(a,button,input,[tabindex]):focus-visible{outline:3px solid #A6823C;outline-offset:3px}
+@media(max-width:740px){.md-auth-2027{padding:18px;justify-content:flex-start}.md-auth-2027 .md-auth-layout{grid-template-columns:1fr}.md-auth-2027 .md-auth-brand{min-height:0;gap:23px;padding:25px}.md-auth-2027 .md-auth-display{font-size:38px;margin:10px 0 14px}.md-auth-2027 .md-auth-brand-bottom,.md-auth-2027 .md-auth-arabic{display:none}.md-auth-2027 .md-auth-brand-description{margin:0}.md-auth-2027 .md-auth-form-panel{padding:27px 24px}.md-auth-2027 .md-auth-form-heading h1{font-size:35px}}
+@media(prefers-reduced-motion:reduce){.md-auth-2027 *, .md-auth-2027 *::before,.md-auth-2027 *::after{transition:none!important;animation-duration:.01ms!important}}

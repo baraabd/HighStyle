@@ -118,7 +118,7 @@ const ProductList = () => {
                     <td className="d-flex gap-2">
                       <img
                         src={item.images && item.images.length > 0
-                          ? process.env.NEXT_PUBLIC_API_URL + item.images[0]
+                          ? (item.images[0].startsWith("/uploads/") || item.images[0].startsWith("/assets/") || /^https?:\/\//.test(item.images[0]) ? item.images[0] : '/assets/images/download.png')
                           : '/assets/images/download.png'}
                         alt={t("pysical.product_list.noImage")}
                         style={{ width: '50px', height: '50px' }}
