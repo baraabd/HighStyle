@@ -4,12 +4,14 @@ const mongoose = require("mongoose");
 const { createServer } = require("node:http");
 const DatabaseConnection = require("./Config/DataBase");
 const { createApp } = require("./app");
+const { resolveListenHost } = require("./Security/listenAddress");
 
 async function startServer() {
   if (!process.env.JWT_SECRET || (process.env.NODE_ENV === "production" && process.env.JWT_SECRET.length < 32)) throw new Error("A strong JWT_SECRET is required");
   require("./Security/paymentPolicy").paymentPolicy();
   const port = Number(process.env.PORT || 2024);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
+  const host = resolveListenHost(process.env);
   await DatabaseConnection();
   const hello = await mongoose.connection.db.admin().command({ hello: 1 });
   if (process.env.PAYMENTS_ENABLED === "true") {
@@ -20,7 +22,7 @@ async function startServer() {
   await Promise.all([require("./Model/cartModel").init(), require("./Model/orderModel").init(), require("./Model/transactionModel").init(), require("./Model/paymentEventModel").init(), require("./Model/receiptOutboxModel").init()]);
   const { app, server } = await createApp();
   const http = createServer(app);
-  await new Promise((resolve, reject) => { http.once("error", reject); http.listen(port, resolve); });
+  await new Promise((resolve, reject) => { http.once("error", reject); http.listen({ port, host }, resolve); });
   let receiptTimer;
   const transporter = require("./Services/mailTransport").createMailTransport();
   if (transporter) {
