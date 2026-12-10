@@ -529,3 +529,32 @@ dbtest("exact order recovery reaches an older checkout without exposing another 
   await assert.rejects(resolvers.Query.GetMyOrder(null, { customerId: f.context.userId, orderId: String(f.order._id) }, other), error => error.statusCode === 403);
   await assert.rejects(resolvers.Query.GetMyOrder(null, { customerId: f.context.userId, orderId: "invalid" }, f.context), error => error.statusCode === 400);
 });
+
+
+dbtest("Maison merchant catalog and AI use the existing company and product permissions", async () => {
+  const permission = await Permission.create({ module: "Products", name: "Add Products" });
+  const a = await User.create({ email: "maison-a@example.invalid", firstname: "Merchant", lastname: "A", company: store._id, password: "fixture", role: "User", permissions: [permission._id] });
+  const b = await User.create({ email: "maison-b@example.invalid", firstname: "Merchant", lastname: "B", company: otherStore._id, password: "fixture", role: "User", permissions: [permission._id] });
+  const context = u => authenticateUser(jwt.sign({ userId: String(u._id) }, process.env.JWT_SECRET, { expiresIn: "1h" }));
+  const foreign = await Product.create({ title: "Maison other company", SKU: "CI-MAISON-B", price: 42, stockQuantity: 3, company: otherStore._id, status: "Available", images: [] });
+  const oldFlag = process.env.MAISON_PRODUCT_AI_ENABLED;
+  try {
+    const [ctxA, ctxB] = await Promise.all([context(a), context(b)]);
+    const own = await resolvers.Query.merchantPhysicalProducts(null, { pagination: {page:1,limit:100} }, ctxA);
+    const theirs = await resolvers.Query.merchantPhysicalProducts(null, { pagination: {page:1,limit:100} }, ctxB);
+    assert.ok(own.products.some(p => String(p._id) === String(product._id)));
+    assert.ok(own.products.every(p => String(p.company) === String(store._id)));
+    assert.ok(theirs.products.some(p => String(p._id) === String(foreign._id)));
+    assert.ok(theirs.products.every(p => String(p.company) === String(otherStore._id)));
+    await assert.rejects(resolvers.Query.merchantPhysicalProducts(null, {}, otherAdmin), e => e.statusCode === 403);
+    process.env.MAISON_PRODUCT_AI_ENABLED = "false";
+    assert.equal(await resolvers.Query.merchantProductAiEnabled(null, {}, ctxA), false);
+    await assert.rejects(resolvers.Mutation.suggestPhysicalProduct(null, {input: {consent:true,language:"ar",notes:"coat"}}, ctxA), e => e.statusCode === 503);
+  } finally {
+    if (oldFlag === undefined) delete process.env.MAISON_PRODUCT_AI_ENABLED;
+    else process.env.MAISON_PRODUCT_AI_ENABLED = oldFlag;
+    await Product.deleteOne({_id:foreign._id});
+    await User.deleteMany({_id:{$in:[a._id,b._id]}});
+    await Permission.deleteOne({_id:permission._id});
+  }
+});

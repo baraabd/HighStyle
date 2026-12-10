@@ -7,12 +7,17 @@
   },
   "scripts": {
     "setup:local": "node scripts/local-setup.mjs",
-    "test:local": "node --test scripts/local-setup.test.mjs scripts/local-smoke.test.mjs backend/test/toast-boundary.test.mjs backend/test/toast-runtime.test.mjs scripts/doctor-local.test.mjs",
+    "test:local": "node --test scripts/local-setup.test.mjs scripts/local-smoke.test.mjs backend/test/toast-boundary.test.mjs backend/test/toast-runtime.test.mjs scripts/doctor-local.test.mjs scripts/dev-local.test.mjs backend/test/maison-editorial.test.mjs API/test/local-demo-fixtures.test.js API/test/listen-address.test.js API/test/local-demo-ci.test.js",
     "test:api": "npm test --prefix API",
     "build:store": "npm run build --prefix frontend",
     "build:admin": "npm run build --prefix backend",
     "smoke:local": "node scripts/local-smoke.mjs",
     "smoke:admin:browser": "node scripts/check-admin-login-browser.mjs",
-    "doctor:local": "node scripts/doctor-local.mjs"
+    "doctor:local": "node scripts/doctor-local.mjs",
+    "dev:local": "node scripts/dev-local.mjs",
+    "check:local-start": "node scripts/dev-local.mjs --check",
+    "demo:local": "node API/scripts/seed-local-demo.js",
+    "test:demo": "node --test API/test/local-demo-fixtures.test.js",
+    "test:readiness": "node --test API/test/listen-address.test.js API/test/local-demo-ci.test.js API/test/local-demo-fixtures.test.js API/test/local-demo.integration.test.js"
   }
 }

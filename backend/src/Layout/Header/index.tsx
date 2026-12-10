@@ -13,6 +13,8 @@ import SearchHeader from "./SearchHeader";
 import UserMenu from "./UserMenu";
 import { GET_ALL_NOTIFICATION } from "@/GraphQL/Queries/notificationQueries";
 import { useQuery } from "@apollo/client";
+import { GET_USER } from "@/GraphQL/Queries/userQueries";
+import Link from "next/link";
 
 const Header = () => {
   const { sidebar, rightSidebar } = useAppSelector((store) => store.LayoutReducer);
@@ -28,6 +30,8 @@ const Header = () => {
   const [currentLanguage, setCurrentLanguage] = useState("en");
 
   const { data: notificationData } = useQuery(GET_ALL_NOTIFICATION);
+  const merchantAccount = useQuery(GET_USER, { fetchPolicy: "network-only" });
+  const merchantAccess = !merchantAccount.error && !!merchantAccount.data?.me?.company && (merchantAccount.data?.me?.permissions || []).some((p: { module?: string; name?: string }) => p.module === "Products" && ["Add Products", "Edit Products", "Delete Products"].includes(p.name || ""));
 
   useEffect(() => {
     const langFromURL = pathname.split("/")[1] || "en";
@@ -93,6 +97,7 @@ const Header = () => {
           </div>
           <Col au className="nav-right ">
             <ul className={"nav-menus " + (navMenus ? "open" : "")}>
+              {merchantAccess && <li><Link className="md-header-merchant" href={"/" + currentLanguage + "/merchant"}>{currentLanguage === "ar" ? "بوابة التاجر" : "Merchant portal"}</Link></li>}
               <li>
                 <SearchHeader />
               </li>

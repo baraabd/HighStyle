@@ -41,7 +41,7 @@ test("password hashes and public-review email fields are absent from the schema"
   assert.ok(validate(schema, parse(`{userById(userId:"${id}"){password}}`)).length);
 });
 test("changed frontend/admin query documents match the actual GraphQL schema", () => {
-  const files = ["backend/src/GraphQL/Queries/userQueries.js", "backend/src/GraphQL/Mutations/userMutations.js", "frontend/GraphQL/Queries/reviewQueries.js", "frontend/GraphQL/Queries/cartQueries.js", "frontend/GraphQL/Queries/orderQueries.js", "frontend/GraphQL/Mutations/orderMutations.js"];
+  const files = ["backend/src/GraphQL/Queries/maisonMerchantQueries.ts", "backend/src/GraphQL/Queries/userQueries.js", "backend/src/GraphQL/Mutations/userMutations.js", "frontend/GraphQL/Queries/reviewQueries.js", "frontend/GraphQL/Queries/cartQueries.js", "frontend/GraphQL/Queries/orderQueries.js", "frontend/GraphQL/Mutations/orderMutations.js"];
   for (const file of files) {
     const content = fs.readFileSync(path.join(__dirname, "../..", file), "utf8");
     for (const match of content.matchAll(/gql`([\s\S]*?)`/g)) {
@@ -61,4 +61,11 @@ test("cross-company writes are refused before the underlying mutation runs", asy
   t.mock.method(Product, "findById", async () => ({ _id: id, company: other, images: [] }));
   const staff = { userId: id, principalType: "staff", user: { _id: id, role: "Admin", company: id } };
   await assert.rejects(policy.authorize("Mutation.updatePhysicalProduct", { id }, staff), error => error.statusCode === 404);
+});
+
+ test("new merchant operations reject customer and anonymous callers", async () => {
+  for (const key of ["Query.merchantPhysicalProducts", "Query.merchantProductAiEnabled", "Mutation.suggestPhysicalProduct"]) {
+    await assert.rejects(policy.authorize(key, {}, {}), e => e.statusCode === 401);
+    await assert.rejects(policy.authorize(key, {}, customer), e => e.statusCode === 403);
+  }
 });

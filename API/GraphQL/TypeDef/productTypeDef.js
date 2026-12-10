@@ -165,7 +165,23 @@ const productTypeDef = gql`
     status: ProductStatus
   }
 
+  input MerchantProductSuggestionInput {
+    notes: String!
+    language: String!
+    consent: Boolean!
+  }
+  type MerchantProductSuggestion {
+    title: String!
+    description: String!
+    metaTitle: String!
+    metaDescription: String!
+    colors: [String!]!
+    tags: [String!]!
+  }
+
   type Query {
+    merchantPhysicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean): PhysicalProductPagination!
+    merchantProductAiEnabled: Boolean!
     physicalProduct(id: ID!): PhysicalProduct
     physicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean): PhysicalProductPagination
     digitalProduct(id: ID!): DigitalProduct
@@ -180,6 +196,7 @@ const productTypeDef = gql`
   }
 
   type Mutation {
+    suggestPhysicalProduct(input: MerchantProductSuggestionInput!, image: Upload): MerchantProductSuggestion!
     createPhysicalProduct(
       input: PhysicalProductInput
       images: [Upload]

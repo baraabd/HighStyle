@@ -15,10 +15,12 @@ import TotalProducts from "./TotalProducts";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 import { physicalproductSchema } from "@/utils/validation";
+import MerchantAiAssist, { type MerchantDraft } from "@/Components/Maison/MerchantAiAssist";
 
 const AddProduct = () => {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+  const aiMode = !id && searchParams.get("mode") === "ai";
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
@@ -172,6 +174,21 @@ const AddProduct = () => {
         <h2>{id ? (i18LangStatus === "ar" ? "تعديل المنتج" : "Edit product") : (i18LangStatus === "ar" ? "إضافة منتج جديد" : "Add a new product")}</h2>
         <p>{i18LangStatus === "ar" ? "أضف التفاصيل والصور والمقاسات، ثم راجع المعلومات قبل الإرسال." : "Manage editorial product details, imagery and sizes before submission."}</p>
       </section>
+      {aiMode && <MerchantAiAssist ar={i18LangStatus === "ar"} onApply={(draft: MerchantDraft, photo: File | null) => {
+        setFormData(previous => {
+          const images = (previous.product_images || []).filter(Boolean);
+          return {
+            ...previous,
+            product_name: draft.title,
+            product_description: draft.description,
+            product_meta_title: draft.metaTitle,
+            product_meta_description: draft.metaDescription,
+            product_color: draft.colors.join(", "),
+            product_tags: draft.tags.join(", "),
+            product_images: photo && images.length < 5 && !images.includes(photo) ? [...images, photo] : images,
+          };
+        });
+      }} />}
       <Container fluid className="md-product-editor">
         <Row>
           <Col sm="12">

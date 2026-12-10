@@ -43,7 +43,7 @@ const ProductDetailSlider = ({ data }) => {
       <Slider {...settings} asNavFor={nav.nav2} ref={(slider) => (Slider.slider1 = slider)} className="product-slider no-arrow">
         {data?.map((imageUrl, index) => (
           <div key={index} className="item">
-            <img className="img-fluid" src={`${process.env.NEXT_PUBLIC_API_URL}${imageUrl}`} alt={`product-image-${index}`} />
+            <img className="img-fluid" src={typeof imageUrl === "string" && (imageUrl.startsWith("/uploads/") || imageUrl.startsWith("/assets/") || /^https?:\/\//.test(imageUrl)) ? imageUrl : "/assets/images/download.png"} alt={`product-image-${index}`} />
           </div>
         ))}
       </Slider>
@@ -58,7 +58,7 @@ const ProductDetailSlider = ({ data }) => {
       >
         {data?.map((imageUrl, index) => (
           <div key={index} className="item">
-            <img className="img-fluid" src={`${process.env.NEXT_PUBLIC_API_URL}${imageUrl}`} alt={`thumbnail-image-${index}`} />
+            <img className="img-fluid" src={typeof imageUrl === "string" && (imageUrl.startsWith("/uploads/") || imageUrl.startsWith("/assets/") || /^https?:\/\//.test(imageUrl)) ? imageUrl : "/assets/images/download.png"} alt={`thumbnail-image-${index}`} />
           </div>
         ))}
       </Slider>

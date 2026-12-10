@@ -1,34 +1,18 @@
-import Image from "next/image";
-import Slider from "react-slick";
-import { Card, Col } from "reactstrap";
-import stats from "../../../public/assets/images/dashboard/stats.png";
-
-const LoginSlider = () => {
-  const settings = {
-    dots: true,
-    infinite: true,
-    speed: 500,
-    arrows: false,
-  };
+/** Editorial brand panel; no legacy slider assets or third-party logo. */
+export default function LoginSlider() {
   return (
-    <Col md="5" className="p-0 card-left">
-      <Card className="bg-primary">
-        <div className="svg-icon">
-          <Image height={78} width={78} alt="" src={stats} className="Img-fluid" />
-        </div>
-        <Slider className="single-item" {...settings}>
-          {[...Array(3)].map((_, i) => (
-            <div key={i}>
-              <div>
-                <h3>Welcome to Multikart</h3>
-                <p>Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy.</p>
-              </div>
-            </div>
-          ))}
-        </Slider>
-      </Card>
-    </Col>
+    <aside className="md-auth-brand" aria-label="HighStyle — Maison editorial identity">
+      <div className="md-auth-brand-top">
+        <span className="md-auth-monogram" aria-hidden="true">HS</span>
+        <span className="md-auth-wordmark">HighStyle<small>FASHION / EDITORIAL</small></span>
+      </div>
+      <div className="md-auth-brand-story">
+        <span className="md-auth-kicker">PRIVATE WORKSPACE / 2027</span>
+        <p className="md-auth-display">Every detail.<br/>Every collection.</p>
+        <p className="md-auth-brand-description">Your collection, your signature. A refined workspace for HighStyle administration and merchandising.</p>
+        <p lang="ar" dir="rtl" className="md-auth-arabic">مساحة لإدارة مجموعاتك ومنتجاتك بكل دقة.</p>
+      </div>
+      <div className="md-auth-brand-bottom"><span>HIGHSTYLE / THE MAISON EDIT</span><span>01 — 27</span></div>
+    </aside>
   );
-};
-
-export default LoginSlider;
+}
