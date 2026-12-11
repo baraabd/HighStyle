@@ -2,6 +2,8 @@ name: Connected application acceptance
 on:
   pull_request:
     branches: [main, migration/highstyle-staging-20261202]
+  push:
+    branches: [main, migration/highstyle-staging-20261202]
 permissions:
   contents: read
 concurrency:

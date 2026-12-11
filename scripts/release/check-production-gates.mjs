@@ -1,3 +1,4 @@
+import { CONNECTED_JOB, selectConnectedRun, verifyConnectedJobs } from './connected-gate.mjs';
 import { appendFile } from 'node:fs/promises';
 import { REPOSITORY, REQUIRED_CI_JOBS, REQUIRED_MAIN_CHECKS, requireSha, requireValue } from './evidence.mjs';
 import { githubClient, verifyProtectedEnvironment } from './github.mjs';
@@ -28,18 +29,20 @@ async function main() {
     ...(protection.required_status_checks?.contexts || []),
     ...(protection.required_status_checks?.checks || []).map(check => check.context),
   ]);
-  for (const check of REQUIRED_MAIN_CHECKS) {
+  for (const check of [...REQUIRED_MAIN_CHECKS, CONNECTED_JOB]) {
     if (!requiredChecks.has(check)) throw new Error(`main is missing required CI check: ${check}`);
   }
   const runs = await github(`${base}/actions/workflows/security-validation.yml/runs?branch=main&event=push&head_sha=${sha}&per_page=100`);
   const latest = runs.workflow_runs?.filter(run => run.head_sha === sha).sort((a, b) => b.id - a.id)[0];
-  if (latest?.status !== 'completed' || latest.conclusion !== 'success') throw new Error('The latest complete six-gate main CI run has not succeeded on the exact release commit');
+  if (latest?.status !== 'completed' || latest.conclusion !== 'success') throw new Error('The latest complete main CI run has not succeeded on the exact release commit');
   const jobs = await github(`${base}/actions/runs/${latest.id}/jobs?filter=latest&per_page=100`);
   for (const expected of REQUIRED_CI_JOBS) {
     if (!jobs.jobs?.some(job => job.name === expected && job.status === 'completed' && job.conclusion === 'success')) {
       throw new Error(`Exact-commit CI did not pass: ${expected}`);
     }
   }
+  const connected = selectConnectedRun(await github(`${base}/actions/workflows/connected-browser.yml/runs?branch=main&event=push&head_sha=${sha}&per_page=100`), sha);
+  verifyConnectedJobs(await github(`${base}/actions/runs/${connected.id}/jobs?filter=latest&per_page=100`));
   const accepted = await github(`${base}/actions/runs/${runId}`);
   const trustedTrigger = accepted.event === 'workflow_dispatch' || (accepted.event === 'push' && accepted.head_branch === 'migration/highstyle-staging-20261202');
   if (accepted.path !== '.github/workflows/hosted-acceptance.yml' || !trustedTrigger ||
