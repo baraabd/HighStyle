@@ -1,6 +1,8 @@
 "use strict";
 const { cookieOptions, validatePassword } = require("../../Security/http");
 const Customer = require("../../Model/customerModel");
+const { COOKIES } = require("../../Security/session");
+const { requireCustomer } = require("../../Security/access");
 const CustomError = require("../../Utilities/CustomError");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -18,12 +20,13 @@ function customerName(value) {
   return value.trim();
 }
 const customerResolver = {
+  Query: { currentCustomer: (_, args, context) => { requireCustomer(context); return context.user; } },
   Mutation: {
     loginCustomer: async (_, { email, password }, context) => {
       const customer = await Customer.findOne({ email: emailAddress(email) });
       if (!customer || typeof password !== "string" || !(await bcrypt.compare(password, customer.password))) throw new CustomError("Invalid credentials", 401);
       const token = jwt.sign({ customerId: customer._id, authVersion: customer.authVersion || 0 }, process.env.JWT_SECRET, { expiresIn: "2d", algorithm: "HS256" });
-      context.res.cookie("token", token, cookieOptions(2 * 24 * 60 * 60 * 1000));
+      context.res.cookie(COOKIES.customer, token, cookieOptions(2 * 24 * 60 * 60 * 1000));
       return { customer, token };
     },
     createCustomer: async (_, { input, password }) => {

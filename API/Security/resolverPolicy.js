@@ -12,12 +12,12 @@ const PUBLIC = new Set([
   "Mutation.login", "Mutation.loginCustomer", "Mutation.createCustomer", "Mutation.forgetPassword", "Mutation.resetPassword", "Mutation.notifyMe", "Mutation.logout",
 ]);
 const CUSTOMER = new Set([
-  "Query.getCart", "Query.GetMyOrder", "Query.getFavourites",
+  "Query.currentCustomer", "Query.getCart", "Query.GetMyOrder", "Query.getFavourites",
   "Mutation.createCart", "Mutation.updateCart", "Mutation.deleteCart", "Mutation.AddOrder", "Mutation.cancelCheckout",
   "Mutation.addToFavourite", "Mutation.removeFromFavourite", "Mutation.writeReview", "Mutation.updateReview",
 ]);
 const STAFF = new Set([
-  "Query.me", "Query.merchantPhysicalProducts", "Query.merchantProductAiEnabled", "Mutation.suggestPhysicalProduct", "Query.permissions", "Query.categorieslist", "Query.subcategorieslist", "Query.getAllImages",
+  "Query.me", "Query.merchantPhysicalProducts", "Query.merchantDigitalProducts", "Query.merchantPhysicalProduct", "Query.merchantDigitalProduct", "Query.merchantProductAiEnabled", "Mutation.suggestPhysicalProduct", "Query.permissions", "Query.categorieslist", "Query.subcategorieslist", "Query.getAllImages",
   "Query.menus", "Query.menu", "Query.getPage", "Query.listPages", "Mutation.updateMe",
   "Mutation.createCategory", "Mutation.updateCategory", "Mutation.deleteCategory",
   "Mutation.createSubcategory", "Mutation.updateSubcategory", "Mutation.deleteSubcategory",

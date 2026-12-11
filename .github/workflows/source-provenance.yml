@@ -1,0 +1,65 @@
+name: Reviewed source provenance
+
+on:
+  pull_request:
+    branches: [main, migration/highstyle-staging-20261202]
+
+permissions:
+  contents: read
+
+jobs:
+  source-provenance:
+    name: Exact reviewed source snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record tracked source before installing dependencies or creating credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/highstyle-source-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/highstyle-source-evidence/commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/highstyle-source-evidence/tree.txt"
+          git archive --format=tar.gz HEAD > "$RUNNER_TEMP/highstyle-source-evidence/reviewed-source.tar.gz"
+          (cd "$RUNNER_TEMP/highstyle-source-evidence" && sha256sum reviewed-source.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reviewed-source-${{ github.sha }}
+          path: ${{ runner.temp }}/highstyle-source-evidence
+          if-no-files-found: error
+          retention-days: 7
+
+  offline-api-tools:
+    name: Isolated API test tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Package only public locked dependencies and the pinned MongoDB executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --prefix API
+          mkdir -p "$RUNNER_TEMP/highstyle-offline-tools"
+          tar -czf "$RUNNER_TEMP/highstyle-offline-tools/api-dependencies.tar.gz" -C API node_modules
+          docker create --name highstyle-tools mongo@sha256:9cd8fe3671ece58fce719a18daf16aab516a971f5f5ba59bed330ae10778c20f
+          trap 'docker rm --force highstyle-tools >/dev/null 2>&1 || true' EXIT
+          docker cp highstyle-tools:/usr/bin/mongod "$RUNNER_TEMP/highstyle-offline-tools/mongod"
+          gzip "$RUNNER_TEMP/highstyle-offline-tools/mongod"
+          cp API/package-lock.json "$RUNNER_TEMP/highstyle-offline-tools/api-package-lock.json"
+          (cd "$RUNNER_TEMP/highstyle-offline-tools" && sha256sum api-dependencies.tar.gz mongod.gz api-package-lock.json > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-api-tools-${{ github.sha }}
+          path: ${{ runner.temp }}/highstyle-offline-tools
+          if-no-files-found: error
+          retention-days: 1

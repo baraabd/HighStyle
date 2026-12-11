@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  const token = request.cookies.get("token");
+  const token = request.cookies.get("hs_staff_token") || request.cookies.get("token");
 
   if (path === "/auth/login") {
     return NextResponse.next();
@@ -22,6 +22,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api|uploads|assets|_next/static|_next/image|favicon.ico).*)",
   ],
 };

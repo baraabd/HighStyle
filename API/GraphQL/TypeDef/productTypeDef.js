@@ -180,7 +180,10 @@ const productTypeDef = gql`
   }
 
   type Query {
-    merchantPhysicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean): PhysicalProductPagination!
+    merchantPhysicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean, status: ProductStatus): PhysicalProductPagination!
+    merchantDigitalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean, status: ProductStatus): DigitalProductPagination!
+    merchantPhysicalProduct(id: ID!): PhysicalProduct
+    merchantDigitalProduct(id: ID!): DigitalProduct
     merchantProductAiEnabled: Boolean!
     physicalProduct(id: ID!): PhysicalProduct
     physicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean): PhysicalProductPagination

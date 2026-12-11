@@ -13,7 +13,8 @@ function createApolloClient() {
     ssrMode: typeof window === "undefined",
     link: new HttpLink({
       uri: typeof window === "undefined" ? `${process.env.API_ORIGIN || "http://127.0.0.1:2024"}/graphql` : (process.env.NEXT_PUBLIC_GRAPHQL_ENDPOINT || "/api/graphql"),
-      credentials: "include", // Additional fetch() options like `credentials` or `headers`
+      credentials: "include",
+      headers: { "X-HighStyle-Client": "storefront" }, // Additional fetch() options like `credentials` or `headers`
       fetch,
     }),
     cache: new InMemoryCache({

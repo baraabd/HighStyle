@@ -54,7 +54,8 @@ export function formatMoney(amount, locale = "en", currency = "USD") {
   return new Intl.NumberFormat(localeOf(locale), { style: "currency", currency, currencyDisplay: "code", minimumFractionDigits: 2 }).format(Number(amount));
 }
 
-export function imageSource(path, origin = process.env.NEXT_PUBLIC_API_KEY || "") {
+// Uploaded media uses the same-origin API rewrite; legacy public URLs cannot redirect it.
+export function imageSource(path, origin = "") {
   if (typeof path !== "string" || !path.trim()) return "/assets/images/icon-empty-cart.png";
   if (/^https:\/\//i.test(path)) return path;
   if (path.startsWith("/assets/")) return path;

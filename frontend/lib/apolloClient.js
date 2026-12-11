@@ -6,7 +6,7 @@ const endpoint = typeof window === "undefined"
   : (process.env.NEXT_PUBLIC_GRAPHQL_ENDPOINT || "/api/graphql");
 
 const client = new ApolloClient({
-  link: new HttpLink({ uri: endpoint, credentials: "include" }),
+  link: new HttpLink({ uri: endpoint, credentials: "include", headers: { "X-HighStyle-Client": "storefront" } }),
   cache: new InMemoryCache(),
 });
 

@@ -22,6 +22,7 @@ const dashboardResolver = require("./dashboardResolver");
 const resolver = {
   Query: {
     ...userResolver.Query,
+    ...customerResolver.Query,
     ...categorySubcategoryResolver.Query,
     ...couponResolver.Query,
     ...productResolvers.Query,

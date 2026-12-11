@@ -19,12 +19,6 @@ export const CREATE_ORDER = gql`
   }
 `;
 
-export const ORDER_SEND_EMAIL = gql`
-  mutation SendOrderEmail($userEmail: String!) {
-    sendOrderEmail(userEmail: $userEmail)
-  }
-`;
-
 export const CANCEL_CHECKOUT = gql`
   mutation CancelCheckout($orderId: ID!) {
     cancelCheckout(orderId: $orderId) {

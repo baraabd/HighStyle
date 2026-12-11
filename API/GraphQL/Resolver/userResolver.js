@@ -1,4 +1,5 @@
 const { cookieOptions } = require("../../Security/http");
+const { COOKIES, logoutCookies } = require("../../Security/session");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { JWT_SECRET } = process.env;
@@ -159,7 +160,7 @@ const userResolver = {
           expiresIn: tokenExpiration,
         });
 
-        context.res.cookie("token", token, cookieOptions(rememberMe ? 2 * 24 * 60 * 60 * 1000 : 2 * 60 * 60 * 1000));
+        context.res.cookie(COOKIES.staff, token, cookieOptions(rememberMe ? 2 * 24 * 60 * 60 * 1000 : 2 * 60 * 60 * 1000));
 
         return { user, token };
       } catch (error) {
@@ -170,7 +171,7 @@ const userResolver = {
     /* ------------------------------- For logout ------------------------------- */
     logout: async (root, args, context) => {
       try {
-        for (const name of ["token", "UserDetails", "CustomerDetails"]) context.res.clearCookie(name, cookieOptions());
+        for (const name of logoutCookies(context)) context.res.clearCookie(name, cookieOptions());
         return true;
       } catch (error) {
         console.error("Error logging out:", error);

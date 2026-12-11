@@ -13,6 +13,7 @@ const typeDefs = require("./GraphQL/TypeDef");
 const resolvers = require("./GraphQL/Resolver");
 const paymentRoute = require("./Routes/paymentRoute");
 const { authenticateUser } = require("./Utilities/authUtils");
+const { sessionSelection, sessionMatches } = require("./Security/session");
 const { allowedOrigins } = require("./Security/http");
 const { requireStaff } = require("./Security/access");
 const { releaseIdentity } = require("./Security/paymentPolicy");
@@ -50,8 +51,9 @@ function formatError(error, originalError = error) {
 }
 async function requestIdentity(req) {
   if (req.verifiedIdentity) return req.verifiedIdentity;
-  const bearer = /^Bearer (\S+)$/i.exec(req.headers.authorization || "")?.[1];
-  return authenticateUser(req.cookies?.token || bearer);
+  const selected = sessionSelection(req);
+  const identity = await authenticateUser(selected.token);
+  return { ...(sessionMatches(identity, selected.realm) ? identity : { userId: null, user: null, principalType: null }), clientRealm: selected.realm };
 }
 
 async function createApp() {
