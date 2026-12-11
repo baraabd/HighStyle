@@ -1,6 +1,7 @@
+import { verifyMainProtection } from './main-protection.mjs';
 import { CONNECTED_JOB, selectConnectedRun, verifyConnectedJobs } from './connected-gate.mjs';
 import { appendFile } from 'node:fs/promises';
-import { REPOSITORY, REQUIRED_CI_JOBS, REQUIRED_MAIN_CHECKS, requireSha, requireValue } from './evidence.mjs';
+import { REPOSITORY, REQUIRED_CI_JOBS, requireSha, requireValue } from './evidence.mjs';
 import { githubClient, verifyProtectedEnvironment } from './github.mjs';
 
 async function main() {
@@ -18,20 +19,7 @@ async function main() {
     github(`${base}/branches/main/protection`),
     verifyProtectedEnvironment(github, 'production'),
   ]);
-  if (branch.commit.sha !== sha) throw new Error('main moved; restart the release on its current exact commit');
-  if (branch.protected !== true || protection.enforce_admins?.enabled !== true ||
-      protection.required_pull_request_reviews?.required_approving_review_count < 1 ||
-      protection.required_pull_request_reviews?.dismiss_stale_reviews !== true ||
-      protection.required_status_checks?.strict !== true) {
-    throw new Error('main must enforce reviews, stale-review dismissal, strict required checks and administrator enforcement');
-  }
-  const requiredChecks = new Set([
-    ...(protection.required_status_checks?.contexts || []),
-    ...(protection.required_status_checks?.checks || []).map(check => check.context),
-  ]);
-  for (const check of [...REQUIRED_MAIN_CHECKS, CONNECTED_JOB]) {
-    if (!requiredChecks.has(check)) throw new Error(`main is missing required CI check: ${check}`);
-  }
+  verifyMainProtection(branch, protection, sha);
   const runs = await github(`${base}/actions/workflows/security-validation.yml/runs?branch=main&event=push&head_sha=${sha}&per_page=100`);
   const latest = runs.workflow_runs?.filter(run => run.head_sha === sha).sort((a, b) => b.id - a.id)[0];
   if (latest?.status !== 'completed' || latest.conclusion !== 'success') throw new Error('The latest complete main CI run has not succeeded on the exact release commit');
