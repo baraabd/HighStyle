@@ -19,7 +19,9 @@ test('a newer failed connected run cannot fall back to an older passing one', ()
 });
 test('production verification requires connected acceptance without replacing hosted payment gates', async () => {
   const source = await readFile(new URL('../check-production-gates.mjs', import.meta.url), 'utf8');
-  assert.match(source, /REQUIRED_MAIN_CHECKS, CONNECTED_JOB/);
+  assert.match(source, /verifyMainProtection\(branch, protection, sha\)/);
+  const protection = await readFile(new URL('../main-protection.mjs', import.meta.url), 'utf8');
+  assert.match(protection, /REQUIRED_MAIN_CHECKS, CONNECTED_JOB/);
   assert.match(source, /verifyConnectedJobs\(await github/);
   assert.ok(source.indexOf('verifyConnectedJobs(await github') < source.indexOf('const accepted = await github'));
   assert.match(source, /acceptedCommit.tree\?\.sha !== sourceTree/);
