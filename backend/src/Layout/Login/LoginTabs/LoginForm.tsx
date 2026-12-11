@@ -12,7 +12,7 @@ import {
   Label,
 } from "reactstrap";
 import { LOGIN_USER } from "@/GraphQL/Mutations/authMutations";
-import { useMutation } from "@apollo/client";
+import { useApolloClient, useMutation } from "@apollo/client";
 import { loginSchema } from "../../../utils/validation";
 
 const LoginForm = () => {
@@ -34,6 +34,7 @@ const LoginForm = () => {
 
   const { email, password } = formValues;
   const router = useRouter();
+  const client = useApolloClient();
 
   const handleUserValue = (event: ChangeEvent<HTMLInputElement>) => {
     setFormValues({ ...formValues, [event.target.name]: event.target.value });
@@ -54,6 +55,7 @@ const LoginForm = () => {
         },
       });
 
+      await client.clearStore();
       const moduleWisePermissions = data.login.user.permissions.reduce(
         (acc: any, permission: any) => {
           const { module } = permission;

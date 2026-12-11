@@ -5,6 +5,10 @@ const { pagination } = require("../Security/access");
 function listingOptions(args = {}, physical = false) {
   const { page, limit, skip } = pagination(args.pagination?.page ?? 1, args.pagination?.limit ?? 10);
   const query = {};
+  if (args.status != null) {
+    if (!["Available", "Unavailable"].includes(args.status)) throw new CustomError("Invalid product status", 400);
+    query.status = args.status;
+  }
   if (args.search != null) {
     if (typeof args.search !== "string" || args.search.length > 120) throw new CustomError("Search must contain at most 120 characters", 400);
     const term = args.search.trim();
@@ -29,8 +33,9 @@ function listingOptions(args = {}, physical = false) {
   return { query, sort, page, limit, skip };
 }
 
-async function listCatalog(Model, args, physical = false, verifiedCompany = null) {
+async function listCatalog(Model, args, physical = false, verifiedCompany = null, publishedOnly = false) {
   const { query, sort, page, limit, skip } = listingOptions(args, physical);
+  if (publishedOnly) query.status = "Available";
   if (verifiedCompany !== null) query.company = verifiedCompany; // server-owned only
   const result = await Model.aggregate([
     { $match: query },

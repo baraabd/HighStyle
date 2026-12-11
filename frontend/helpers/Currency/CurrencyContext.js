@@ -4,8 +4,8 @@ export const Context = createContext({});
 
 export const Provider = (props) => {
   const [selectedCurr, selectedCurrency] = useState({
-    currency: "Kroner",
-    symbol: "SEK",
+    currency: "USD",
+    symbol: "USD",
     value: 1,
   });
 

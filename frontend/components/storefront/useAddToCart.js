@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { toast } from "react-toastify";
 import { CREATE_ADD_TO_CART } from "../../GraphQL/Mutations/cartMutations";
 import { availableUnits } from "./commerce.mjs";
-import { refreshCart } from "./useCustomer";
+import useCustomer, { refreshCart } from "./useCustomer";
 import useStoreText from "./useStoreText";
 
 export default function useAddToCart() {
@@ -13,12 +13,11 @@ export default function useAddToCart() {
   const [error, setError] = useState("");
   const pending = useRef(false);
   const router = useRouter();
+  const { customer, ready } = useCustomer();
   const { text, locale } = useStoreText();
   const add = async (product, { quantity = 1, color = "", size = "", checkout = false, kind = "physical" } = {}) => {
-    if (pending.current) return false;
+    if (pending.current || !ready) return false;
     setError("");
-    let customer;
-    try { customer = JSON.parse(window.localStorage.getItem("customerDetail") || "null"); } catch (_) {}
     if (!customer?.id) {
       toast.info(text("signInToAdd"));
       router.push({ pathname: `/${locale}/page/account/login`, query: { returnTo: `/${locale}/product-details/${product.id}` } });

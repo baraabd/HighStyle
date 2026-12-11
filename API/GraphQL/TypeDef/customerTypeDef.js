@@ -30,6 +30,8 @@ const customerTypeDef = gql`
     message: String!
   }
 
+  type Query { currentCustomer: Customer! }
+
   type Mutation {
     loginCustomer(email: String!, password: String!): CustomerAuthPayload!
     createCustomer(input: CustomerInput!, password: String!): CustomerResponse!

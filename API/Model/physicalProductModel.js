@@ -8,8 +8,8 @@ const physicalProductSchema = new Schema(
     category: { type: Schema.Types.ObjectId, ref: "Category" },
     subcategory: { type: Schema.Types.ObjectId, ref: "Subcategory" },
     SKU: { type: String, required: true, unique: true },
-    price: { type: Number, required: true },
-    discount: { type: Number, default: 0 },
+    price: { type: Number, required: true, min: 0, max: 1000000, validate: Number.isFinite },
+    discount: { type: Number, default: 0, min: 0, max: 100, validate: Number.isFinite },
     // On-hand stock includes units held by an unfinished checkout.
     stockQuantity: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
     reservedQuantity: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },

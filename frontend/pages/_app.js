@@ -13,15 +13,16 @@ import { CompareContextProvider } from "../helpers/Compare/CompareContext";
 import { CurrencyContextProvider } from "../helpers/Currency/CurrencyContext";
 import { ApolloProvider } from "@apollo/client";
 import client from "../lib/apolloClient";
+import { CustomerSessionProvider } from "../components/storefront/useCustomer";
 import { LanguageProvider } from "../context/LanguageContext";
 import "../i18n";
 
 export default function MyApp({ Component, pageProps }) {
   return <ApolloProvider client={client}>
     <Head><meta name="viewport" content="width=device-width, initial-scale=1" /><title>HighStyle | Fashion & lifestyle</title><link rel="icon" href="/assets/images/favicon/1.png" /></Head>
-    <LanguageProvider><SettingProvider><CompareContextProvider><CurrencyContextProvider><CartContextProvider><WishlistContextProvider><FilterProvider>
+    <CustomerSessionProvider><LanguageProvider><SettingProvider><CompareContextProvider><CurrencyContextProvider><CartContextProvider><WishlistContextProvider><FilterProvider>
       <div id="top" className="hs-site"><Component {...pageProps} /></div>
       <ToastContainer position="bottom-center" autoClose={3000} hideProgressBar closeOnClick theme="light" />
-    </FilterProvider></WishlistContextProvider></CartContextProvider></CurrencyContextProvider></CompareContextProvider></SettingProvider></LanguageProvider>
+    </FilterProvider></WishlistContextProvider></CartContextProvider></CurrencyContextProvider></CompareContextProvider></SettingProvider></LanguageProvider></CustomerSessionProvider>
   </ApolloProvider>;
 }

@@ -12,12 +12,12 @@ import Pagination from "@/CommonComponents/Pagination";
 
 const ProductListDigital = () => {
   const [statusFilter, setStatusFilter] = useState<string>('');
-  const [isDeleteId, setIsDeleteId] = useState<number | undefined>(undefined);
+  const [isDeleteId, setIsDeleteId] = useState<string | undefined>(undefined);
   const [modalOpen, setModalOpen] = useState(false);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(0);
 
-  const { data: allProductData, refetch, loading } = useQuery(GET_DIGITAL_PRODUCT);
+  const { data: allProductData, refetch, loading } = useQuery(GET_DIGITAL_PRODUCT, { variables: { pagination: { page: page + 1, limit: rowsPerPage }, status: statusFilter || null }, fetchPolicy: "network-only" });
   const [deleteDigitalProduct] = useMutation(DELETE_DIGITAL_PRODUCT);
 
   const formatedDate = (timestamp: number): string => {
@@ -32,6 +32,7 @@ const ProductListDigital = () => {
   const { t } = useTranslation(i18LangStatus);
 
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setPage(0);
     setStatusFilter(e.target.value);
   };
 
@@ -59,11 +60,11 @@ const ProductListDigital = () => {
   };
 
   const toggleModal = () => setModalOpen(!modalOpen);
-  const lang = localStorage.getItem("i18nextLng")
+  const lang = i18LangStatus;
 
   const handlePageChange = (page: any) => {
     setPage(page)
-    refetch({ page });
+
   };
 
   const handleRowsPerPageChange = ((event: any) => {
@@ -118,7 +119,7 @@ const ProductListDigital = () => {
                   <tr key={item.id}>
                     <td className="d-flex gap-2">
                       <img
-                        src={item.images && item.images.length > 0 ? process.env.NEXT_PUBLIC_API_URL + item.images[0] : '/assets/images/download.png'}
+                        src={item.images && item.images.length > 0 ? item.images[0] : '/assets/images/download.png'}
                         alt="no image"
                         style={{ width: "50px", height: "50px" }}
                       />
@@ -130,7 +131,7 @@ const ProductListDigital = () => {
                     <td className="align-middle">{item.price.toFixed(2)}</td>
                     <td className="align-middle"><span className="badge text-bg-success">{item?.status}</span></td>
                     <td className="align-middle">{item.fileFormat}</td>
-                    <td className="align-middle">{item.compatibility.toString()}</td>
+                    <td className="align-middle">{(item.compatibility || []).join(", ")}</td>
                     <td className="align-middle">{formatedDate(parseInt(item.createdAt))}</td>
                     <td className="align-middle">
                       <div style={{ display: "flex", justifyContent: "start", gap: "10px" }}>
@@ -153,7 +154,7 @@ const ProductListDigital = () => {
       )}
 
       <Pagination
-        count={filteredProducts?.length}
+        count={allProductData?.digitalProducts?.total || 0}
         rowsPerPage={rowsPerPage}
         page={page}
         onPageChange={handlePageChange}

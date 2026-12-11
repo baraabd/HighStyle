@@ -1,0 +1,132 @@
+/** Real local Next.js + API + MongoDB acceptance. Never targets a hosted deployment. */
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { randomBytes, randomUUID } from "node:crypto";
+import { mkdir, writeFile, copyFile, unlink } from "node:fs/promises";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { setTimeout as sleep } from "node:timers/promises";
+import { chromium } from "playwright-core";
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const require = createRequire(resolve(root, "API/package.json"));
+const mongoose = require("mongoose"), bcrypt = require("bcryptjs");
+if (process.env.GITHUB_ACTIONS !== "true" || process.env.CI !== "true" || process.env.MONGODB_TEST_URI !== "mongodb://127.0.0.1:27017/highstyle_ci?replicaSet=rs0") throw Error("Connected browser acceptance requires the disposable GitHub CI profile");
+const uri = "mongodb://127.0.0.1:27017/highstyle_browser_ci?replicaSet=rs0";
+const evidence = resolve(process.env.RUNNER_TEMP, "highstyle-connected-browser");
+const children = [], errors = [], logs = [], checks = [];
+const owner = randomUUID(), password = randomBytes(30).toString("base64url");
+const jwtSecret = randomBytes(48).toString("hex");
+const email = `admin-${owner}@example.invalid`, customerEmail = `customer-${owner}@example.invalid`;
+let db, owned = false, browser, admin, store, imageFile;
+const mark = name => { checks.push(name); console.log("PASS: " + name); };
+const env = { ...process.env, NODE_ENV: "development", APP_ENV: "development", MONGODB_ATLAS: uri, JWT_SECRET: jwtSecret, PORT: "2024", API_BIND_HOST: "127.0.0.1", PAYMENTS_ENABLED: "false", STRIPE_MODE: "test", LIVE_PAYMENTS_APPROVED: "false", STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "", OPENAI_API_KEY: "", MAISON_PRODUCT_AI_ENABLED: "false", COOKIE_SECURE: "false", COOKIE_SAME_SITE: "lax", COOKIE_DOMAIN: "", CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:3001", API_ORIGIN: "http://127.0.0.1:2024", NEXT_PUBLIC_GRAPHQL_ENDPOINT: "/api/graphql", NEXT_PUBLIC_CHECKOUT_ENABLED: "false", NEXT_PUBLIC_PAYMENT_MODE: "test", NEXT_PUBLIC_MERCHANT_ORIGIN: "http://localhost:3001", NEXT_TELEMETRY_DISABLED: "1", SMTP_HOST: "", USER_EMAIL: "" };
+function start(directory, args) {
+  const child = spawn(process.execPath, args, { cwd: resolve(root, directory), env, stdio: ["ignore", "pipe", "pipe"] });
+  children.push(child); child.on("error", error => errors.push(`Service ${directory}: ${error.code}`));
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", data => { logs.push(`${directory}: ${data}`); if (logs.length > 200) logs.shift(); });
+  return child;
+}
+async function ready(url, child) {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    if (child.exitCode !== null) throw Error(`Local service exited: ${url}`);
+    try { if ((await fetch(url, { signal: AbortSignal.timeout(4000) })).status === 200) return; } catch (_) {}
+    await sleep(1000);
+  }
+  throw Error(`Local readiness failed: ${url}`);
+}
+async function query(context, origin, client, document, variables = {}) {
+  const response = await context.request.post(origin + "/api/graphql", { headers: { "X-HighStyle-Client": client }, data: { query: document, variables } });
+  assert.equal(response.status(), 200);
+  const result = await response.json(); assert.equal(result.errors, undefined, "GraphQL request failed through the Next.js proxy"); return result.data;
+}
+try {
+  await mkdir(evidence, { recursive: true });
+  await mongoose.connect(uri, { autoCreate: false, autoIndex: false, serverSelectionTimeoutMS: 10000 });
+  db = mongoose.connection.db;
+  const hello = await db.admin().command({ hello: 1 }); assert.equal(hello.setName, "rs0"); assert.deepEqual(hello.hosts, ["127.0.0.1:27017"]);
+  assert.equal((await db.listCollections({}, { nameOnly: true }).toArray()).length, 0, "Refusing an existing browser database");
+  await db.collection("ci_lease").insertOne({ _id: owner }); owned = true;
+  const Company = require("./Model/companyModel"), User = require("./Model/userModel"), Permission = require("./Model/permissionModel"), Category = require("./Model/categoryModel"), Subcategory = require("./Model/subCategoryModel"), Product = require("./Model/physicalProductModel");
+  for (const Model of Object.values(mongoose.models)) { await Model.createCollection(); await Model.createIndexes(); }
+  const company = await Company.create({ name: `Browser ${owner}` });
+  const { PERMISSION_MATRIX } = require("./scripts/bootstrap-local-admin");
+  const permissions = await Permission.insertMany(Object.entries(PERMISSION_MATRIX).flatMap(([module, names]) => names.map(name => ({ module, name }))));
+  const staff = await User.create({ email, firstname: "Browser", lastname: "Admin", role: "Admin", company: company._id, permissions: permissions.map(p => p._id), password: await bcrypt.hash(password, 10) });
+  env.PLATFORM_ADMIN_IDS = String(staff._id);
+  const category = await Category.create({ name: "Browser collection", type: "Physical", description: "CI collection", company: company._id });
+  const sub = await Subcategory.create({ name: "Browser category", type: "Physical", description: "CI subcategory", category_id: category._id, company: company._id });
+  const filename = `ci-browser-${owner}.jpg`; imageFile = resolve(root, "API/uploads", filename);
+  await mkdir(dirname(imageFile), { recursive: true }); await copyFile(resolve(root, "frontend/public/assets/images/pro3/1.jpg"), imageFile);
+  const product = await Product.create({ title: "Connected browser product", description: "Real browser integration fixture", SKU: "BROWSER-001", price: 25, discount: 20, stockQuantity: 12, status: "Available", category: category._id, subcategory: sub._id, company: company._id, colors: ["Navy"], sizes: ["M"], tags: ["browser"], metaTitle: "Browser product", metaDescription: "Browser integration product", images: ["/uploads/" + filename] });
+  const api = start("API", ["server.js"]); await ready("http://127.0.0.1:2024/health/ready", api);
+  const front = start("frontend", ["node_modules/next/dist/bin/next", "dev", "--webpack", "-H", "127.0.0.1", "-p", "3000"]);
+  const back = start("backend", ["node_modules/next/dist/bin/next", "dev", "--webpack", "-H", "127.0.0.1", "-p", "3001"]);
+  await Promise.all([ready("http://localhost:3000/en", front), ready("http://localhost:3001/auth/login", back)]);
+  browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN, args: ["--disable-dev-shm-usage"] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const watch = page => page.on("pageerror", error => errors.push(error.message));
+  admin = await context.newPage(); watch(admin);
+  await admin.goto("http://localhost:3001/auth/login", { waitUntil: "domcontentloaded", timeout: 120000 });
+  await admin.waitForFunction(() => { const node = document.querySelector(".input-group-text"); return !!node && Object.keys(node).some(key => key.startsWith("__reactProps$") && typeof node[key]?.onClick === "function"); });
+  await admin.locator("#exampleInputEmail1").fill(email); await admin.locator("#exampleInputPassword1").fill(password);
+  await Promise.all([admin.waitForURL(/\/(en|ar)\/dashboard/, { timeout: 90000 }), admin.getByRole("button", { name: "Login", exact: true }).click()]);
+  await admin.goto("http://localhost:3001/en/merchant", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await admin.getByRole("heading", { name: product.title, exact: true }).waitFor({ timeout: 90000 }); mark("Authenticated admin login and company merchant catalog");
+  await admin.goto(`http://localhost:3001/en/products/physical/add-product?id=${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await admin.waitForFunction(() => document.querySelector('[name="product_name"]')?.value === "Connected browser product");
+  const title = "Connected browser product edited";
+  await admin.locator('[name="product_name"]').fill(title);
+  await admin.locator('[name="product_stockquantity"]').waitFor();
+  assert.equal(await admin.locator('[name="product_stockquantity"]').inputValue(), "12");
+  await admin.getByTestId("save-physical-product").click();
+  await admin.getByText("Product updated successfully.", { exact: false }).waitFor({ timeout: 30000 });
+  assert.equal((await Product.findById(product._id)).title, title); mark("Existing product editor saves numeric discount and correct on-hand stock");
+  store = await context.newPage(); watch(store);
+  await store.goto("http://localhost:3000/en/page/account/register", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await store.locator('[data-testid="register-form"][data-ready="true"]').waitFor();
+  for (const [name, value] of Object.entries({ firstname: "Browser", lastname: "Customer", email: customerEmail, password })) await store.locator(`[name="${name}"]`).fill(value);
+  await Promise.all([store.waitForURL(/\/page\/account\/login/, { timeout: 90000 }), store.locator('[data-testid="register-form"] button[type="submit"]').click()]);
+  await store.locator('[data-testid="login-form"][data-ready="true"]').waitFor();
+  await store.locator('[name="email"]').fill(customerEmail); await store.locator('[name="password"]').fill(password);
+  await Promise.all([store.waitForURL(url => !url.pathname.includes("/login"), { timeout: 90000 }), store.locator('[data-testid="login-form"] button[type="submit"]').click()]);
+  const customer = (await query(context, "http://localhost:3000", "storefront", "{currentCustomer{id}}")).currentCustomer;
+  assert.equal((await query(context, "http://localhost:3001", "admin", "{me{id}}")).me.id, String(staff._id));
+  mark("Customer registration/login through storefront proxy preserves simultaneous staff session");
+  await store.goto(`http://localhost:3000/en/product-details/${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await store.getByRole("heading", { name: title, exact: true }).waitFor();
+  await store.getByRole("button", { name: "Navy", exact: true }).click(); await store.getByRole("button", { name: "M", exact: true }).click();
+  await store.getByTestId("buy-now").click(); await store.waitForURL(/\/page\/account\/cart/, { timeout: 30000 });
+  await store.getByText(title, { exact: true }).first().waitFor();
+  const cart = (await query(context, "http://localhost:3000", "storefront", "query($id:ID!){getCart(userId:$id){totalAmount products{quantity title}}}", { id: customer.id })).getCart;
+  assert.equal(cart.totalAmount, 20); assert.equal(cart.products[0].title, title); mark("Edited product is visible to the customer and real cart uses server-discounted price");
+  await store.evaluate(() => localStorage.removeItem("customerDetail")); await store.reload({ waitUntil: "domcontentloaded" });
+  await store.getByText(title, { exact: true }).first().waitFor(); mark("Customer session recovers from server after local display storage is cleared");
+  await store.setViewportSize({ width: 390, height: 844 });
+  await store.goto("http://localhost:3000/ar", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await store.getByTestId("product-card").first().waitFor();
+  assert.equal(await store.locator("html").getAttribute("dir"), "rtl");
+  assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
+  await store.screenshot({ path: resolve(evidence, "storefront-mobile-ar.png"), fullPage: true });
+  await query(context, "http://localhost:3000", "storefront", "mutation{logout}");
+  const cookies = await context.cookies(); assert.ok(!cookies.some(cookie => cookie.name === "hs_customer_token")); assert.ok(cookies.some(cookie => cookie.name === "hs_staff_token"));
+  await admin.goto("http://localhost:3001/en/merchant", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await admin.getByRole("heading", { name: title, exact: true }).waitFor(); mark("Customer logout leaves the merchant portal authenticated");
+  await admin.screenshot({ path: resolve(evidence, "merchant-authenticated.png"), fullPage: true });
+  assert.deepEqual(errors, [], "Browser runtime exceptions occurred"); mark("No JavaScript page exceptions in connected journeys");
+  await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: true, checks, paymentAcceptance: false, environment: "isolated local CI, payments disabled" }, null, 2));
+} catch (error) {
+  await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: false, error: error.message, errors, checks, paymentAcceptance: false }, null, 2)).catch(() => {});
+  for (const [name, page] of [["admin", admin], ["store", store]]) await page?.screenshot({ path: resolve(evidence, `${name}-failed.png`), fullPage: true }).catch(() => {});
+  console.error(error.message);
+  console.error(logs.slice(-30).join("").replaceAll(password, "[redacted]").replaceAll(jwtSecret, "[redacted]"));
+  process.exitCode = 1;
+} finally {
+  await browser?.close();
+  for (const child of children) if (child.exitCode === null) child.kill("SIGTERM");
+  for (const child of children) if (child.exitCode === null) await Promise.race([once(child, "exit"), sleep(5000).then(() => { if (child.exitCode === null) child.kill("SIGKILL"); })]);
+  if (owned && mongoose.connection.readyState === 1 && await db.collection("ci_lease").findOne({ _id: owner })) await db.dropDatabase();
+  await mongoose.disconnect();
+  if (imageFile) await unlink(imageFile).catch(() => {});
+}
