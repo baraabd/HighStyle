@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdir, writeFile, copyFile, unlink } from "node:fs/promises";
+import { mkdir, writeFile, copyFile, unlink, readFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -66,6 +66,14 @@ try {
   await Promise.all([ready("http://localhost:3000/en", front), ready("http://localhost:3001/auth/login", back)]);
   browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN, args: ["--disable-dev-shm-usage"] });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const expectedPhoto = await readFile(imageFile);
+  for (const origin of ["http://localhost:3000", "http://localhost:3001"]) {
+    const response = await context.request.get(origin + "/uploads/" + filename, { maxRedirects: 0 });
+    assert.equal(response.status(), 200, "Product image must not redirect to a locale or login page");
+    assert.match(response.headers()["content-type"] || "", /^image\/jpeg/);
+    assert.deepEqual(await response.body(), expectedPhoto, "Both applications must serve the original uploaded photo");
+  }
+  mark("Original uploaded photo is served byte-for-byte through both application proxies without redirects");
   const watch = page => page.on("pageerror", error => errors.push(error.message));
   admin = await context.newPage(); watch(admin);
   await admin.goto("http://localhost:3001/auth/login", { waitUntil: "domcontentloaded", timeout: 120000 });
@@ -106,6 +114,12 @@ try {
   await store.setViewportSize({ width: 390, height: 844 });
   await store.goto("http://localhost:3000/ar", { waitUntil: "domcontentloaded", timeout: 90000 });
   await store.getByTestId("product-card").first().waitFor();
+  await store.getByTestId("product-card").first().locator("img").scrollIntoViewIfNeeded();
+  await store.waitForFunction(expected => {
+    const image = document.querySelector('[data-testid="product-card"] img');
+    return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 100 && new URL(image.currentSrc).pathname === expected;
+  }, "/uploads/" + filename);
+  mark("Mobile product image actually decodes from the uploaded file, not the fallback placeholder");
   assert.equal(await store.locator("html").getAttribute("dir"), "rtl");
   assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
   await store.screenshot({ path: resolve(evidence, "storefront-mobile-ar.png"), fullPage: true });
