@@ -1,20 +1,48 @@
 # HighStyle
 
-This repository contains the HighStyle storefront (`frontend`), Next.js
-administration app (`backend`), and GraphQL/MongoDB API (`API`). Each application
-has its own `package.json` and installation requirements.
+HighStyle contains the storefront (`frontend`), Next.js administration app
+(`backend`), and GraphQL/MongoDB API (`API`).
 
-**Windows / VS Code local development:** See
-[`docs/LOCAL_WINDOWS_DEVELOPMENT.md`](docs/LOCAL_WINDOWS_DEVELOPMENT.md) for the
-correct branch, locked installations, isolated MongoDB, environment setup and
-commands to start all three servers. Once the API, store, and admin are running,\nuse `npm run smoke:local` for read-only GraphQL proxy and access-denial checks.
+## Current mode: local development and testing
 
-The actively validated development source lives on
-`migration/highstyle-staging-20261202`. The `main` branch is an older snapshot.
-The migration pull request remains **draft** pending hosted payment acceptance,
-independent review and protected release readiness. Do not enable live payments
-or merge the migration to `main` on the strength of local boot checks alone.
+Automatic CI/CD is paused. All six retained GitHub workflows require manual
+dispatch; none run on pushes or pull requests in this development source.
+Do not dispatch cloud workflows or publish to Vercel/Railway during this phase.
 
-For a stale Windows login/error log, after fetching the development branch and starting the services run `npm run doctor:local` to check Git revision, installed toast dependency and API readiness without exposing secrets.
+Use `migration/highstyle-staging-20261202`, the branch of PR #1. `main` remains
+an older snapshot; these changes do not merge the PR or authorize a release.
+Review and acceptance for this phase are based on local test/build evidence.
+Hosted payment acceptance remains a future release requirement, not a prerequisite
+for working locally.
 
-**First local admin:** When your isolated `highstyle_dev` user collection has no admin, see the one-time, password-prompted `API/scripts/bootstrap-local-admin.js` workflow in the Windows guide. No default administrator credentials are bundled.
+See [the current local-only workflow](docs/LOCAL_ONLY_WORKFLOW.md) for the scope,
+verification commands, deferred release requirements and cloud pause settings.
+The [Windows development guide](docs/LOCAL_WINDOWS_DEVELOPMENT.md) remains the
+reference for MongoDB, environment setup and admin provisioning; the current
+local-only workflow supersedes its historical cloud-CI/merge policy statements.
+
+From the repository root, after installing each application's locked dependencies:
+
+```powershell
+npm.cmd run setup:local
+npm.cmd run verify:local:tests
+npm.cmd run verify:local
+```
+
+`verify:local:tests` runs policy, local tooling, API, storefront and release-guard
+tests. `verify:local` also builds both Next.js applications locally; it does not
+deploy them. Database-dependent tests report skips unless an isolated test
+replica set is explicitly configured. A local pass is not production certification.
+
+With the local development MongoDB running, use `npm.cmd run dev:local`.
+In another terminal use `npm.cmd run smoke:local` for read-only connectivity and
+access-denial checks, or `npm.cmd run doctor:local` for startup diagnostics.
+On macOS/Linux use `npm` in place of `npm.cmd`.
+
+`setup:local` creates missing local environment files without overwriting existing
+ones. Keep payments disabled and credentials out of Git. No staging, Railway,
+Vercel or real Stripe credentials are needed for ordinary local verification.
+
+For the first local administrator, follow the password-prompted
+`API/scripts/bootstrap-local-admin.js` procedure in the Windows guide.
+No default administrator password is bundled.
