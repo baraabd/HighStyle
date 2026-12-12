@@ -18,13 +18,13 @@ const ProductList = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(0);
 
-  const { data: allProductData, refetch, loading } = useQuery(GET_PHYSICAL_PRODUCT);
+  const { data: allProductData, refetch, loading } = useQuery(GET_PHYSICAL_PRODUCT, { variables: { pagination: { page: page + 1, limit: rowsPerPage }, status: statusFilter || null }, fetchPolicy: "network-only" });
   const [deletePhysicalProduct] = useMutation(DELETE_PHYSICAL_PRODUCT)
 
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
   const toggleModal = () => setModalOpen(!modalOpen);
-  const lang = localStorage.getItem("i18nextLng")
+  const lang = i18LangStatus;
 
   const formatedDate = (timestamp: number): string => {
     const date = new Date(timestamp);
@@ -35,6 +35,7 @@ const ProductList = () => {
   };
 
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setPage(0);
     setStatusFilter(e.target.value);
   };
 
@@ -60,7 +61,7 @@ const ProductList = () => {
 
   const handlePageChange = (page: any) => {
     setPage(page)
-    refetch({ page });
+
   };
 
   const handleRowsPerPageChange = ((event: any) => {
@@ -118,7 +119,7 @@ const ProductList = () => {
                     <td className="d-flex gap-2">
                       <img
                         src={item.images && item.images.length > 0
-                          ? process.env.NEXT_PUBLIC_API_URL + item.images[0]
+                          ? (item.images[0].startsWith("/uploads/") || item.images[0].startsWith("/assets/") || /^https?:\/\//.test(item.images[0]) ? item.images[0] : '/assets/images/download.png')
                           : '/assets/images/download.png'}
                         alt={t("pysical.product_list.noImage")}
                         style={{ width: '50px', height: '50px' }}
@@ -136,7 +137,7 @@ const ProductList = () => {
                         {item?.status}
                       </span>
                     </td>
-                    <td className="align-middle">{item.colors.toString()}</td>
+                    <td className="align-middle">{item.colors?.join(", ") || "—"}</td>
                     <td className="align-middle">{item.sizes !== null ? item.sizes.toString() : '-'}</td>
                     <td className="align-middle">{item.category?.name}</td>
                     <td className="align-middle">{formatedDate(parseInt(item.createdAt))}</td>
@@ -164,7 +165,7 @@ const ProductList = () => {
       )}
 
       <Pagination
-        count={filteredProducts?.length}
+        count={allProductData?.physicalProducts?.total || 0}
         rowsPerPage={rowsPerPage}
         page={page}
         onPageChange={handlePageChange}

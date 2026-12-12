@@ -35,6 +35,8 @@ export const MENUITEMS: any = [
         type: "sub",
         active: false,
         children: [
+          { path: "/merchant-studio", title: "Catalog Studio", type: "link" },
+          { path: "/merchant", title: "Merchant portal", type: "link" },
           {
             path: "/products/physical/category",
             title: "Category",

@@ -1,36 +1,15 @@
-import { Unlock, User } from "react-feather";
-import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
-import { Card, CardBody, Col } from "reactstrap";
 import LoginForm from "./LoginForm";
-import RegisterForm from "./RegisterForm";
 
-const LoginTabs = () => {
+export default function LoginTabs() {
   return (
-    <Col md="7" className="p-0 card-right">
-      <Card className="tab2-card">
-        <CardBody>
-          <Tabs>
-            <TabList className="nav nav-tabs tab-coupon">
-              <Tab className="nav-link">
-                <User />
-                Login
-              </Tab>
-              <Tab className="nav-link">
-                <Unlock />
-                Register
-              </Tab>
-            </TabList>
-            <TabPanel>
-              <LoginForm />
-            </TabPanel>
-            <TabPanel>
-              <RegisterForm />
-            </TabPanel>
-          </Tabs>
-        </CardBody>
-      </Card>
-    </Col>
+    <section className="md-auth-form-panel" aria-labelledby="highstyle-login-title">
+      <div className="md-auth-form-heading">
+        <span className="md-auth-form-kicker">ACCESS / ADMINISTRATION</span>
+        <h1 id="highstyle-login-title">Welcome to HighStyle.</h1>
+        <p>Sign in to your administration and merchant workspace.</p>
+      </div>
+      <LoginForm />
+      <p className="md-auth-staff-note">Staff accounts must be provisioned by an authorized administrator.</p>
+    </section>
   );
-};
-
-export default LoginTabs;
+}

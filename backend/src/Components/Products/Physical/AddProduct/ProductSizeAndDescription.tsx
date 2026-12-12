@@ -45,6 +45,16 @@ const ProductSizeAndDescription: React.FC<ProductSizeAndDescriptionProps> = ({
     }));
   };
 
+
+  const AVAILABLE_SIZES = ["XXS","XS","S","M","L","XL","XXL","3XL","4XL","ONE SIZE"];
+  const selectedSizes = (formData.product_size || "").split(",").map(value => value.trim()).filter(Boolean);
+  const toggleSize = (size: string) => {
+    setFormData(previous => {
+      const current = (previous.product_size || "").split(",").map(value => value.trim()).filter(Boolean);
+      return { ...previous, product_size: (current.includes(size) ? current.filter(value => value !== size) : [...current, size]).join(", ") };
+    });
+  };
+
   return (
     <Form>
       <FormGroup className="mb-3">
@@ -53,12 +63,18 @@ const ProductSizeAndDescription: React.FC<ProductSizeAndDescriptionProps> = ({
             <Label className="fw-bold mb-0">{t("physical.addProduct.selectSize")} :</Label>
           </Col>
           <Col xl="8" sm="7">
-            <Input
-              className="form-control digits"
-              id="exampleFormControlSelect1"
-              onChange={handleSizeChange}
-              value={formData.product_size}
-            />
+            <div className="md-size-chooser" role="group" aria-label={t("physical.addProduct.selectSize")}>
+              {AVAILABLE_SIZES.map(size => <button key={size} type="button"
+                aria-pressed={selectedSizes.includes(size)}
+                onClick={() => toggleSize(size)}>{size}</button>)}
+            </div>
+            <p className="md-size-chooser-note">{i18LangStatus === "ar"
+              ? "يمكنك اختيار أكثر من مقاس. المخزون الحالي إجمالي للمنتج؛ مخزون كل مقاس يحتاج ترحيلًا منفصلًا."
+              : "Select multiple sizes. Stock is currently tracked per product; per-size stock requires a separate data migration."}</p>
+            <Input className="form-control digits" id="exampleFormControlSelect1"
+              aria-label={t("physical.addProduct.selectSize")}
+              placeholder="XS, S, M, L, XL"
+              onChange={handleSizeChange} value={formData.product_size} />
             {errors?.product_size && <div className="errorMsg">{errors?.product_size}</div>}
           </Col>
         </Row>

@@ -1,80 +1,8 @@
-import React, { Fragment } from "react";
-import Slider from "react-slick";
-import Link from "next/link";
-import { gql } from "@apollo/client";
-import { useQuery } from "@apollo/client";
-import { Slider3 } from "../../../services/script";
-import { Media, Container, Row, Col } from "reactstrap";
+import React from "react";
 import LocalLink from "../../LocalLink";
-import { useTranslation } from "react-i18next";
-
-const GET_PRODUCTS = gql`
-  query blog($type: String!) {
-    blog(type: $type) {
-      img
-      link
-      title
-      desc
-      date
-    }
-  }
-`;
-
-const BlogSection = ({ type, sectionClass, title, inner, hrClass }) => {
-  var { data } = useQuery(GET_PRODUCTS, {
-    variables: {
-      type: type,
-    },
-  });
-
-  const { t } = useTranslation();
-
-  return (
-    <Fragment>
-      <section className={sectionClass}>
-        <Container>
-          <Row>
-            <Col md="12">
-              <div className={title}>
-                <h4>{t("landing_page.our_collection")}</h4>
-                <h2 className={inner}>{t("landing_page.special_products")}</h2>
-                {hrClass ? (
-                  <hr role="tournament6"></hr>
-                ) : (
-                  <div className="line">
-                    <span></span>
-                  </div>
-                )}
-              </div>
-              <Slider
-                {...Slider3}
-                className="slide-3 no-arrow slick-default-margin"
-              >
-                {data &&
-                  data.blog.map((item, index) => (
-                    <Col md="12" key={index}>
-                      <LocalLink href={`/blogs/blog_detail`}>
-                        <div className="classic-effect">
-                          <Media src={item.img} className="img-fluid" alt="" />
-                          <span></span>
-                        </div>
-                      </LocalLink>
-                      <div className="blog-details">
-                        <h4>{item.title}</h4>
-                        <LocalLink href={`/blogs/blog_detail`}>
-                          <p>{item.desc} </p>
-                        </LocalLink>
-                        <hr className="style1" />
-                        <h6>by: {item.date}</h6>
-                      </div>
-                    </Col>
-                  ))}
-              </Slider>
-            </Col>
-          </Row>
-        </Container>
-      </section>
-    </Fragment>
-  );
-};
-export default BlogSection;
+// Editorial entries must be supplied by a real content source, not a fictional API.
+export default function BlogSection({ articles = [], sectionClass = "hs-container" }) {
+  return <section className={sectionClass} aria-label="HighStyle journal"><h2>HighStyle Journal</h2>
+    {articles.length === 0 ? <p>لا توجد مقالات منشورة حاليًا. No articles have been published.</p> : articles.filter(article => typeof article.href === "string" && /^\/(?!\/)/.test(article.href) && !article.href.includes("\\")).map(article => <article key={article.href}><h3><LocalLink href={article.href}>{article.title}</LocalLink></h3><p>{article.description}</p></article>)}
+  </section>;
+}

@@ -8,8 +8,8 @@ const digitalProductSchema = new Schema(
     category: { type: Schema.Types.ObjectId, ref: "Category" },
     subcategory: { type: Schema.Types.ObjectId, ref: "Subcategory" },
     SKU: { type: String, required: true, unique: true },
-    price: { type: Number, required: true },
-    discount: { type: Number, default: 0 },
+    price: { type: Number, required: true, min: 0, max: 1000000, validate: Number.isFinite },
+    discount: { type: Number, default: 0, min: 0, max: 100, validate: Number.isFinite },
     licenseType: {
       type: String,
       enum: ["single_use", "multi_use", "lifetime"],
@@ -25,7 +25,7 @@ const digitalProductSchema = new Schema(
     status: {
       type: String,
       enum: ["Available", "Unavailable"],
-      default: "active",
+      default: "Unavailable",
     },
     images: {
       type: [String],
@@ -40,7 +40,7 @@ const digitalProductSchema = new Schema(
       required: true,
     },
   },
-  { timestamps: true }
+  { timestamps: true, optimisticConcurrency: true }
 );
 
 const DigitalProduct = mongoose.model("DigitalProduct", digitalProductSchema);
