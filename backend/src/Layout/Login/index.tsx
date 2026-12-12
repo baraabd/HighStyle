@@ -1,25 +1,14 @@
-import { Fragment } from "react";
-import { Container, Row } from "reactstrap";
 import LoginTabs from "./LoginTabs";
 import LoginSlider from "./LoginSlider";
 
-const Login = () => {
-  const arr = [1, 2, 3];
-
+export default function Login() {
   return (
-    <Fragment>
-      <div className="page-wrapper">
-        <div className="authentication-box">
-          <Container>
-            <Row>
-              <LoginSlider />
-              <LoginTabs />
-            </Row>
-          </Container>
-        </div>
+    <main className="md-auth-shell md-auth-2027">
+      <div className="md-auth-layout">
+        <LoginSlider />
+        <LoginTabs />
       </div>
-    </Fragment>
+      <footer className="md-auth-footer"><span>HIGHSTYLE — PRIVATE WORKSPACE</span><span>Administration · Merchant Studio</span></footer>
+    </main>
   );
-};
-
-export default Login;
+}

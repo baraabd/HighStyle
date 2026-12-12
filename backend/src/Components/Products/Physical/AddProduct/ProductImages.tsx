@@ -21,7 +21,7 @@ const ProductImages: React.FC<ProductImagesProps> = ({ formData, setFormData, er
   useEffect(() => {
     const processedImages = formData.product_images.map((image, index) => {
       if (typeof image === "string") {
-        return image.startsWith('http') ? image : process.env.NEXT_PUBLIC_API_URL + image;
+        return image.startsWith('/uploads/') || image.startsWith('/assets/') || /^https:\/\//.test(image) ? image : null;
       }
       return image instanceof File ? URL.createObjectURL(image) : null;
     });

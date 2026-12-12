@@ -22,6 +22,7 @@ const dashboardResolver = require("./dashboardResolver");
 const resolver = {
   Query: {
     ...userResolver.Query,
+    ...customerResolver.Query,
     ...categorySubcategoryResolver.Query,
     ...couponResolver.Query,
     ...productResolvers.Query,
@@ -72,4 +73,4 @@ const resolver = {
   },
 };
 
-module.exports = resolver;
+module.exports = require("../../Security/resolverPolicy").secureResolvers(resolver);

@@ -9,12 +9,10 @@ import {
   FormGroup,
   Input,
   InputGroup,
-  InputGroupText,
   Label,
 } from "reactstrap";
-import SocialMediaIcons from "./SocialMediaIcons";
 import { LOGIN_USER } from "@/GraphQL/Mutations/authMutations";
-import { useMutation } from "@apollo/client";
+import { useApolloClient, useMutation } from "@apollo/client";
 import { loginSchema } from "../../../utils/validation";
 
 const LoginForm = () => {
@@ -36,6 +34,7 @@ const LoginForm = () => {
 
   const { email, password } = formValues;
   const router = useRouter();
+  const client = useApolloClient();
 
   const handleUserValue = (event: ChangeEvent<HTMLInputElement>) => {
     setFormValues({ ...formValues, [event.target.name]: event.target.value });
@@ -56,6 +55,7 @@ const LoginForm = () => {
         },
       });
 
+      await client.clearStore();
       const moduleWisePermissions = data.login.user.permissions.reduce(
         (acc: any, permission: any) => {
           const { module } = permission;
@@ -98,7 +98,7 @@ const LoginForm = () => {
   return (
     <Form
       className="form-horizontal auth-form"
-      autoComplete="off"
+      autoComplete="on"
       onSubmit={formSubmitHandle}
     >
       <FormGroup>
@@ -111,6 +111,7 @@ const LoginForm = () => {
           value={email}
           placeholder="Email"
           id="exampleInputEmail1"
+          autoComplete="username"
         />
         {errors.email && <div className="errorMsg">{errors.email}</div>}
       </FormGroup>
@@ -126,10 +127,11 @@ const LoginForm = () => {
             value={password}
             placeholder="Password"
             id="exampleInputPassword1"
+            autoComplete="current-password"
           />
-          <InputGroupText onClick={() => setShowPassword(!showPassword)}>
+          <button type="button" className="input-group-text md-auth-password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
             {showPassword ? <Eye /> : <EyeOff />}
-          </InputGroupText>
+          </button>
         </InputGroup>
         {errors.password && <div className="errorMsg">{errors.password}</div>}
       </FormGroup>
@@ -144,11 +146,7 @@ const LoginForm = () => {
               onChange={() => setRememberMe(!rememberMe)}
             />
             Remember Me
-            <span className="pull-right">
-              <Button color="transparent" className="forgot-pass p-0">
-                Lost your password?
-              </Button>
-            </span>
+
           </Label>
         </div>
       </div>
@@ -159,10 +157,7 @@ const LoginForm = () => {
         </Button>
       </div>
 
-      <div className="form-footer">
-        <span>Or log in with social platforms</span>
-        <SocialMediaIcons />
-      </div>
+
     </Form>
   );
 };

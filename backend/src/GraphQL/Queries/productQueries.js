@@ -1,8 +1,8 @@
 import { gql } from "@apollo/client";
 
 export const GET_PHYSICAL_PRODUCT = gql`
-  query PhysicalProducts {
-    physicalProducts {
+  query PhysicalProducts($pagination: PaginationInput, $status: ProductStatus) {
+    physicalProducts: merchantPhysicalProducts(pagination: $pagination, status: $status) {
       products {
         id
         title
@@ -43,8 +43,8 @@ export const GET_PHYSICAL_PRODUCT = gql`
 `;
 
 export const GET_DIGITAL_PRODUCT = gql`
-  query Query {
-    digitalProducts {
+  query AdminDigitalProducts($pagination: PaginationInput, $status: ProductStatus) {
+    digitalProducts: merchantDigitalProducts(pagination: $pagination, status: $status) {
       products {
         id
         title
@@ -88,7 +88,7 @@ export const GET_DIGITAL_PRODUCT = gql`
 
 export const PHYSICAL_PRODUCT_BY_ID = gql`
   query PhysicalProduct($physicalProductId: ID!) {
-    physicalProduct(id: $physicalProductId) {
+    physicalProduct: merchantPhysicalProduct(id: $physicalProductId) {
       id
       title
       description
@@ -125,7 +125,7 @@ export const PHYSICAL_PRODUCT_BY_ID = gql`
 
 export const DIGITAL_PRODUCT_BY_ID = gql`
   query DigitalProduct($digitalProductId: ID!) {
-    digitalProduct(id: $digitalProductId) {
+    digitalProduct: merchantDigitalProduct(id: $digitalProductId) {
       id
       title
       description

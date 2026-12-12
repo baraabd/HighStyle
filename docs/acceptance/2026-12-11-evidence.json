@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "kind": "partial-execution",
+  "decision": "NO-GO",
+  "date": "2026-12-11",
+  "repository": "baraabd/HighStyle",
+  "baseCommit": "e7998c33048580c4adf02239101609cdee12178b",
+  "verifiedBaseTree": "b5a569750045cddbde6b3015dc31698b7007ba72",
+  "main": {
+    "commit": "daa2c570aa864f153ed0ecd93ceb8efa0ab61b52",
+    "protected": false,
+    "rulesets": [],
+    "protectionReadHttpStatus": 403
+  },
+  "localTests": {
+    "api": {
+      "pass": 134,
+      "fail": 0,
+      "skip": 0
+    },
+    "release": {
+      "pass": 76,
+      "fail": 0,
+      "skip": 0
+    },
+    "frontend": {
+      "pass": 17,
+      "fail": 0,
+      "skip": 0
+    },
+    "localSetup": {
+      "pass": 40,
+      "fail": 0,
+      "skip": 0
+    }
+  },
+  "operations": {
+    "outcome": "passed-local-only",
+    "startedAt": "2026-12-11T21:08:47.815Z",
+    "finishedAt": "2026-12-11T21:09:20.800Z",
+    "sourceDigest": "41a0cb6ed3c1e6071d113166536cacc5aea49531bdff4a8cadcafeeb8e40d063",
+    "archiveSha256": "31e3f79c9dce3184bb7d5141f9435e2009d4694f0c6a67bb15fee07067c4cd66",
+    "restoreSeconds": 0.47224502300000004,
+    "businessAndBsonDocuments": 62,
+    "bsonHashesAndIndexesMatch": true,
+    "uniqueIndexEnforced": true,
+    "imageBytesMatch": true,
+    "ownershipLeaseExcludedFromRestore": true,
+    "sourceMutationExcluded": true,
+    "requests": 960,
+    "loadSeconds": 29.999351887,
+    "maxConcurrency": 8,
+    "arrivalRate": 32,
+    "catalogReads": 720,
+    "readinessReads": 240,
+    "errors": 0,
+    "p50Ms": 4.3115319999997155,
+    "p95Ms": 9.682746999998926,
+    "p99Ms": 29.693521999997756,
+    "cleanupVerified": true,
+    "productionAccepted": false,
+    "hostedPaymentAccepted": false
+  },
+  "browser": {
+    "accepted": false,
+    "reason": "net::ERR_BLOCKED_BY_ADMINISTRATOR",
+    "policyBypassAttempted": false
+  },
+  "railway": {
+    "services": 6,
+    "offline": 6,
+    "activeDeployments": 0,
+    "inspectedBackupCounts": {
+      "MongoDB-1": 0,
+      "highstyle-api": 0
+    },
+    "manualBackup": "blocked: Pro workspace required; nothing changed",
+    "webhookSecretNamePresent": true,
+    "webhookSecretValidated": false
+  },
+  "stripe": {
+    "context": "test",
+    "webhookEnabled": true,
+    "livemode": false,
+    "hostedPaymentAccepted": false,
+    "realMoneyTransactions": 0
+  },
+  "productionRollback": "not-executed",
+  "independentApproval": false,
+  "productionDeployed": false,
+  "mainMerged": false
+}

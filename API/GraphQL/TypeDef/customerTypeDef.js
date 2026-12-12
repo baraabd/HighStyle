@@ -1,4 +1,4 @@
-const { gql } = require("apollo-server-express");
+const gql = require("graphql-tag");
 
 const customerTypeDef = gql`
   input CustomerInput {
@@ -29,6 +29,8 @@ const customerTypeDef = gql`
   type MessageResponse {
     message: String!
   }
+
+  type Query { currentCustomer: Customer! }
 
   type Mutation {
     loginCustomer(email: String!, password: String!): CustomerAuthPayload!

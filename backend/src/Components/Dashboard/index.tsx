@@ -25,6 +25,11 @@ const DashboardContainer = () => {
   return (
     <Fragment>
       <CommonBreadcrumb title={t("Dashboard")} parent={t("Dashboard")} />
+      <section className="md-admin-intro" aria-label={t("Dashboard")}>
+        <small>HIGHSTYLE / OPERATIONS EDIT</small>
+        <h2>{i18LangStatus === "ar" ? "لوحة إدارة هاي ستايل" : "HighStyle Management"}</h2>
+        <p>{i18LangStatus === "ar" ? "متابعة الكتالوج والطلبات والتجار عبر البيانات الفعلية للمنصة." : "Catalog, order and vendor oversight powered by the existing HighStyle data."}</p>
+      </section>
       <Container fluid>
         <Row>
           <TopDashboardCards />

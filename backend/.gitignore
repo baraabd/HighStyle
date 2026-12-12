@@ -1,12 +1,9 @@
-# Ignore all node_modules folders
+# Ignore installed dependencies and generated output.
 node_modules
-
-# Ignore all .next folders
 .next
-
 uploads
 
+# Never commit developer credentials or machine-specific environment files.
 .env
-
-
-
+.env.*
+!.env.example

@@ -3,11 +3,10 @@ import { MENUITEMS } from "@/Data/Sidebar";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 import Link from "next/link";
-import Cookies from "js-cookie";
 import { Fragment, useEffect, useState } from "react";
 import UserPanel from "./UserPanel";
 import { LOGOUT_USER } from "@/GraphQL/Mutations/authMutations";
-import { useMutation } from "@apollo/client";
+import { useApolloClient, useMutation } from "@apollo/client";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 
@@ -25,19 +24,21 @@ const Sidebar = () => {
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { sidebar } = useAppSelector((store) => store.LayoutReducer);
   const { t } = useTranslation(i18LangStatus);
-  const [mainmenu, setMainMenu] = useState<any>(MENUITEMS);
-  const [isChange, setIsChange] = useState(false);
+  const [mainmenu, setMainMenu] = useState<any>([]);
   const router = useRouter();
+  const client = useApolloClient();
   const [logoutMutation] = useMutation(LOGOUT_USER);
   const userDetail = localStorage.getItem('userDetail') || '{}';
 
-  const { permissions } = JSON.parse(userDetail);
+  let permissions: Record<string, unknown> = {};
+  try { permissions = JSON.parse(userDetail).permissions || {}; } catch (_) {}
 
   const handleLogOut = async () => {
     try {
       const { data } = await logoutMutation();
       if (data.logout) {
-        Cookies.remove("token");
+        localStorage.removeItem("userDetail");
+        await client.clearStore();
         router.replace("/auth/login");
       }
     } catch (error) {
@@ -46,65 +47,19 @@ const Sidebar = () => {
     }
   };
 
+  // Server-verified display permissions are ready before the menu mounts.
   useEffect(() => {
-    const currentUrl = window.location.pathname;
-    const permissionModules = Object.keys(permissions);
-    const data = mainmenu.filter((items: MenuItem) => {
-      return permissionModules.includes(items.title);
-    })
-    data.map((items: MenuItem) => {
-      mainMenu.filter((Items: MenuItem) => {
-        if (Items.path === currentUrl) setNavActive(Items);
-        if (!Items.children) return false;
-        Items.children.filter((subItems) => {
-          if (subItems.path === currentUrl) setNavActive(subItems);
-          if (!subItems.children) return false;
-          subItems.children.filter((subSubItems) => {
-            if (subSubItems.path === currentUrl) {
-              setNavActive(subSubItems);
-              return true;
-            } else {
-              return false;
-            }
-          });
-          return subItems;
-        });
-        return Items;
-      });
-      return items;
-    });
-    return () => {
-      setMainMenu(data);
+    const modules = Object.keys(permissions);
+    const current = window.location.pathname.replace(/^\/(ar|en|sv|es|fr|pt)(?=\/)/, "");
+    const copy = (item: MenuItem): MenuItem => {
+      const children = item.children?.map(copy);
+      return { ...item, children, active: item.path === current || Boolean(children?.some(child => child.active)) };
     };
-  }, [isChange]);
-
-  const setNavActive = (item: MenuItem) => {
-    setIsChange(!isChange);
-    MENUITEMS.filter((menuItem: MenuItem) => {
-      if (menuItem !== item) menuItem.active = false;
-      if (menuItem.children && menuItem.children.includes(item))
-        menuItem.active = true;
-      if (menuItem.children) {
-        menuItem.children.filter((submenuItems) => {
-          if (submenuItems !== item) {
-            submenuItems.active = false;
-          }
-          if (submenuItems.children) {
-            submenuItems.children.map(
-              (childItem) => (childItem.active = false)
-            );
-            if (submenuItems.children.includes(item)) {
-              submenuItems.active = true;
-              menuItem.active = true;
-            }
-          }
-          return false;
-        });
-      }
-      return false;
-    });
-    item.active = !item.active;
-    setMainMenu(MENUITEMS);
+    setMainMenu(MENUITEMS.filter((item: MenuItem) => modules.includes(item.title)).map(copy));
+  }, [userDetail, i18LangStatus]);
+  const setNavActive = (selected: MenuItem) => {
+    const toggle = (item: MenuItem): MenuItem => ({ ...item, active: item === selected ? !item.active : item.active, children: item.children?.map(toggle) });
+    setMainMenu((items: MenuItem[]) => items.map(toggle));
   };
 
   const mainMenu = mainmenu.map((menuItem: MenuItem, i: number) => (
@@ -249,7 +204,7 @@ const Sidebar = () => {
     <Fragment>
       <div className={`page-sidebar ${sidebar && "open"}`}>
         <div className="main-header-left d-none d-lg-block">
-          <div className="logo-wrapper">
+          <div className="logo-wrapper md-logo-wrapper"><span className="md-admin-logo" aria-label="HighStyle"><span className="md-brand-mark" aria-hidden="true">HS</span><span className="md-brand-type">HighStyle<small>MERCHANT / ADMIN</small></span></span>
             <Link href={`/${i18LangStatus}/dashboard`}>
               <img
                 className="blur-up lazyloaded"

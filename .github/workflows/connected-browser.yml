@@ -1,0 +1,61 @@
+name: Connected application acceptance
+# Local-only development: automatic cloud execution is paused.
+# Retained for a future, explicitly authorized return to hosted validation.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: connected-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  connected-browser:
+    name: Connected storefront admin and API browser journeys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      MONGODB_TEST_URI: mongodb://127.0.0.1:27017/highstyle_ci?replicaSet=rs0
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install original locked applications
+        run: |
+          npm ci --ignore-scripts --prefix API
+          npm ci --legacy-peer-deps --prefix frontend
+          npm ci --legacy-peer-deps --prefix backend
+          npm install --no-save --ignore-scripts --package-lock=false playwright-core@1.65.2
+      - name: Start isolated database and select installed browser
+        run: |
+          set -euo pipefail
+          echo "CHROME_BIN=$(command -v google-chrome || command -v chromium || command -v chromium-browser)" >> "$GITHUB_ENV"
+          docker run --detach --name highstyle-connected-ci --publish 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for attempt in $(seq 1 60); do
+            if docker exec highstyle-connected-ci mongosh --quiet --eval 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec highstyle-connected-ci mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 60); do
+            if docker exec highstyle-connected-ci mongosh --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Exercise real connected applications with payments disabled
+        run: node scripts/check-connected-browser.mjs
+      - name: Retain redacted screenshots and acceptance results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: connected-browser-${{ github.sha }}
+          path: ${{ runner.temp }}/highstyle-connected-browser
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Stop disposable database
+        if: always()
+        run: docker rm --force highstyle-connected-ci || true
