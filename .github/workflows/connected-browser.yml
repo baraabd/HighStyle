@@ -1,9 +1,8 @@
 name: Connected application acceptance
+# Local-only development: automatic cloud execution is paused.
+# Retained for a future, explicitly authorized return to hosted validation.
 on:
-  pull_request:
-    branches: [main, migration/highstyle-staging-20261202]
-  push:
-    branches: [main, migration/highstyle-staging-20261202]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
