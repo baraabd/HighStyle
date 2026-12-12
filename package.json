@@ -18,6 +18,11 @@
     "check:local-start": "node scripts/dev-local.mjs --check",
     "demo:local": "node API/scripts/seed-local-demo.js",
     "test:demo": "node --test API/test/local-demo-fixtures.test.js",
-    "test:readiness": "node --test API/test/listen-address.test.js API/test/local-demo-ci.test.js API/test/local-demo-fixtures.test.js API/test/local-demo.integration.test.js"
+    "test:readiness": "node --test API/test/listen-address.test.js API/test/local-demo-ci.test.js API/test/local-demo-fixtures.test.js API/test/local-demo.integration.test.js",
+    "test:policy": "node --test scripts/local-only-policy.test.mjs",
+    "test:store": "npm test --prefix frontend",
+    "test:release": "node --test scripts/release/test/*.test.mjs",
+    "verify:local:tests": "npm run test:policy && npm run test:local && npm run test:api && npm run test:store && npm run test:release",
+    "verify:local": "npm run verify:local:tests && npm run build:admin && npm run build:store"
   }
 }
