@@ -39,3 +39,19 @@ test("admin login uses the complete HighStyle Maison panel without Multikart pla
  assert.doesNotMatch(form,/SocialMediaIcons|Or log in with social platforms/);
  assert.match(theme,/\.md-auth-2027 \.md-auth-brand\{[^}]*background:#0E0E0E/);
 });
+
+test("admin production build does not download Google Fonts", () => {
+ const layout=read("../src/app/layout.tsx");
+ assert.doesNotMatch(layout,/from\s+["']next\/font\/google["']/);
+ assert.doesNotMatch(layout,/Inter\(\s*\{/);
+});
+
+test("browser font loading preserves Inter, Maison typography and an offline fallback", () => {
+ const layout=read("../src/app/layout.tsx");
+ assert.match(layout,/family=Inter:wght@100\.\.900/);
+ assert.match(layout,/fontFamily:\s*"'Inter', Arial, sans-serif"/);
+ for (const family of ["Cairo", "Tajawal", "Cormorant+Garamond", "DM+Sans"]) {
+  assert.ok(layout.includes(`family=${family}:`));
+ }
+ assert.match(layout,/display=swap/);
+});
