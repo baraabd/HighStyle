@@ -1,10 +1,8 @@
 name: Archive original HighStyle 55-commit Git history
 
+# Local-only development: automatic cloud execution is paused.
+# Retained for a future, explicitly authorized history recovery operation.
 on:
-  push:
-    branches: [migration/highstyle-staging-20261202]
-    paths:
-      - '.github/workflows/import-legacy-history.yml'
   workflow_dispatch:
 
 permissions:
