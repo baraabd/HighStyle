@@ -1,5 +1,7 @@
 name: Hosted staging acceptance
 
+# Local-only development: no push-triggered provider access or cloud costs.
+# Retained gates are required again before a future hosted release, not for local work.
 on:
   workflow_dispatch:
     inputs:
@@ -13,8 +15,6 @@ on:
         default: full
         type: choice
         options: [full, browser-smoke]
-  push:
-    branches: [migration/highstyle-staging-20261202]
 
 permissions:
   contents: read
