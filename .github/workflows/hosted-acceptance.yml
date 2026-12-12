@@ -29,8 +29,7 @@ jobs:
     name: Verify hosted test checkout and browsers
     if: >-
       github.repository == 'baraabd/HighStyle' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migration/highstyle-staging-20261202') &&
-      (github.event_name == 'workflow_dispatch' || vars.HIGHSTYLE_HOSTED_ACCEPTANCE_ENABLED == 'true')
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migration/highstyle-staging-20261202')
     # Playwright 1.65.1 browser dependencies require the Ubuntu 24.04 package set.
     # ubuntu-latest moved to Ubuntu 26.04, where libavif16 is unavailable.
     runs-on: ubuntu-24.04
@@ -57,6 +56,49 @@ jobs:
           node-version: '22'
           # Secret-bearing acceptance jobs must not restore dependency caches.
           package-manager-cache: false
+      # Environment-scoped vars are unavailable in jobs.<job_id>.if. Check the
+      # opt-in after staging is initialized, and fail explicitly instead of skip.
+      # Only presence booleans, never secret values, enter this diagnostic step.
+      - name: Validate protected staging acceptance configuration
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          const env = process.env;
+          const errors = [];
+          if (!['push', 'workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)) {
+            errors.push('Unsupported hosted acceptance trigger.');
+          }
+          if (env.GITHUB_EVENT_NAME !== 'workflow_dispatch' && env.HOSTED_ACCEPTANCE_ENABLED !== 'true') {
+            errors.push('Set HIGHSTYLE_HOSTED_ACCEPTANCE_ENABLED=true in repository or staging variables after configuring protected test acceptance, or dispatch the reviewed workflow manually.');
+          }
+          if (!['full', 'browser-smoke'].includes(env.ACCEPTANCE_MODE)) {
+            errors.push('ACCEPTANCE_MODE must be full or browser-smoke.');
+          }
+          const variables = ['STAGING_API_ORIGIN', 'STAGING_STOREFRONT_ORIGIN'];
+          const secrets = ['RELEASE_GUARD_TOKEN'];
+          if (env.ACCEPTANCE_MODE === 'full') {
+            variables.push('STAGING_SMTP_API_ORIGIN');
+            secrets.push('STAGING_STRIPE_SECRET_KEY', 'STAGING_STRIPE_WEBHOOK_SECRET', 'STAGING_MONGODB_URI');
+          }
+          for (const name of variables) {
+            if (!env[name]?.trim()) errors.push(`Missing staging variable: ${name}.`);
+          }
+          for (const name of secrets) {
+            if (env[`HAS_${name}`] !== 'true') errors.push(`Missing protected staging secret: ${name}.`);
+          }
+          const summary = errors.length
+            ? '## Hosted acceptance blocked before provider access\n\n' + errors.map(error => `- ${error}`).join('\n') + '\n\nNo checkout acceptance or merge approval was produced.\n'
+            : '## Hosted acceptance configuration present\n\nProtection, exact source and genuine provider acceptance must still pass; this is not purchase evidence.\n';
+          if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
+          for (const error of errors) console.error(`::error title=Hosted acceptance configuration::${error}`);
+          if (errors.length) process.exitCode = 1;
+          NODE
+        env:
+          HOSTED_ACCEPTANCE_ENABLED: ${{ vars.HIGHSTYLE_HOSTED_ACCEPTANCE_ENABLED }}
+          HAS_RELEASE_GUARD_TOKEN: ${{ secrets.RELEASE_GUARD_TOKEN != '' }}
+          HAS_STAGING_STRIPE_SECRET_KEY: ${{ secrets.STAGING_STRIPE_SECRET_KEY != '' }}
+          HAS_STAGING_STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_STRIPE_WEBHOOK_SECRET != '' }}
+          HAS_STAGING_MONGODB_URI: ${{ secrets.STAGING_MONGODB_URI != '' }}
       - name: Verify exact reviewed commit and staging secret protection
         run: |
           node --input-type=module -e "import {requireSha} from './scripts/release/evidence.mjs'; import {githubClient,verifyProtectedEnvironment} from './scripts/release/github.mjs'; if(requireSha(process.env.RELEASE_SHA)!==process.env.GITHUB_SHA) throw new Error('Staging source differs from the workflow commit'); await verifyProtectedEnvironment(githubClient(), 'staging');"
