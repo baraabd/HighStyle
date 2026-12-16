@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "activeModels": [
+    {
+      "model": "Cart",
+      "path": "API/Model/cartModel.js"
+    },
+    {
+      "model": "Category",
+      "path": "API/Model/categoryModel.js"
+    },
+    {
+      "model": "ComingSoon",
+      "path": "API/Model/comingsoonModel.js"
+    },
+    {
+      "model": "Company",
+      "path": "API/Model/companyModel.js"
+    },
+    {
+      "model": "Coupon",
+      "path": "API/Model/couponModel.js"
+    },
+    {
+      "model": "Customer",
+      "path": "API/Model/customerModel.js"
+    },
+    {
+      "model": "DigitalProduct",
+      "path": "API/Model/digitalProductModel.js"
+    },
+    {
+      "model": "Favourite",
+      "path": "API/Model/favouriteModel.js"
+    },
+    {
+      "model": "Media",
+      "path": "API/Model/mediaModel.js"
+    },
+    {
+      "model": "Menu",
+      "path": "API/Model/menuModel.js"
+    },
+    {
+      "model": "Notification",
+      "path": "API/Model/notificationModel.js"
+    },
+    {
+      "model": "Order",
+      "path": "API/Model/orderModel.js"
+    },
+    {
+      "model": "Page",
+      "path": "API/Model/pageModel.js"
+    },
+    {
+      "model": "PaymentEvent",
+      "path": "API/Model/paymentEventModel.js"
+    },
+    {
+      "model": "Permission",
+      "path": "API/Model/permissionModel.js"
+    },
+    {
+      "model": "PhysicalProduct",
+      "path": "API/Model/physicalProductModel.js"
+    },
+    {
+      "model": "ReceiptOutbox",
+      "path": "API/Model/receiptOutboxModel.js"
+    },
+    {
+      "model": "Review",
+      "path": "API/Model/reviewModel.js"
+    },
+    {
+      "model": "SubCategory",
+      "path": "API/Model/subCategoryModel.js"
+    },
+    {
+      "model": "Transaction",
+      "path": "API/Model/transactionModel.js"
+    },
+    {
+      "model": "User",
+      "path": "API/Model/userModel.js"
+    },
+    {
+      "model": "Vendor",
+      "path": "API/Model/vendorModel.js"
+    }
+  ],
+  "domainOwners": {
+    "Product": [
+      "PhysicalProduct",
+      "DigitalProduct"
+    ],
+    "Payment": [
+      "Transaction"
+    ],
+    "PaymentReplay": [
+      "PaymentEvent"
+    ],
+    "Order": [
+      "Order"
+    ],
+    "Cart": [
+      "Cart"
+    ],
+    "Notifications": [
+      "Notification",
+      "ReceiptOutbox"
+    ]
+  },
+  "plannedIndependentEntities": [
+    "Variant",
+    "Shipment",
+    "ReturnRequest",
+    "SyncRun"
+  ],
+  "prohibitedShadowModels": [
+    "Product",
+    "Payment",
+    "SupplierProduct",
+    "OrderWrapper"
+  ],
+  "legacySchemaRoot": "API/src",
+  "activeSchemaRoot": "API/GraphQL"
+}

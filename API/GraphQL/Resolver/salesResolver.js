@@ -16,7 +16,7 @@ function transactionView(transaction) {
   return { ...row, id: String(row._id), order: row.order ? orderView(row.order) : null };
 }
 const customerFields = "firstname lastname email";
-const transition = { PENDING: ["SHIPPED", "CANCELED"], SHIPPED: ["DELIVERED"], DELIVERED: ["COMPLETED"], COMPLETED: [], CANCELED: [] };
+const { canTransitionOrder } = require("../../Domain/commerceContracts");
 const disabled = async () => { throw new CustomError("Financial state changes require the payment workflow", 403); };
 
 // Every operation in this module is protected by resolverPolicy at the schema boundary.
@@ -45,7 +45,7 @@ module.exports = {
       const order = await Order.findById(objectId(orderId));
       if (!order) throw new CustomError("Order not found", 404);
       if (paymentStatus !== order.paymentStatus) throw new CustomError("Payment status cannot be changed manually", 403);
-      if (orderStatus !== order.orderStatus && !transition[order.orderStatus]?.includes(orderStatus)) throw new CustomError("Invalid fulfillment transition", 409);
+      if (!canTransitionOrder(order.orderStatus, orderStatus)) throw new CustomError("Invalid fulfillment transition", 409);
       if (orderStatus === "SHIPPED" && !["PAID", "CASH_ON_DELIVERY"].includes(order.paymentStatus)) throw new CustomError("Payment is required before shipment", 409);
       if (orderStatus === "CANCELED" && ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus)) throw new CustomError("Reconcile/refund the payment before cancellation", 409);
       if (orderStatus === "CANCELED" && order.inventoryStatus === "RESERVED") throw new CustomError("Cancel the Stripe checkout through the reservation workflow before changing fulfillment", 409);
