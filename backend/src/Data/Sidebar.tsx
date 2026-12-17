@@ -46,7 +46,6 @@ export const MENUITEMS: MenuItem[] = [
         type: "sub",
         active: false,
         children: [
-          { path: "/merchant-studio", title: "Catalog Studio", type: "link" },
           { path: "/merchant", title: "Merchant portal", type: "link" },
           {
             path: "/products/physical/category",
@@ -71,7 +70,7 @@ export const MENUITEMS: MenuItem[] = [
         ],
       },
       {
-        title: "digital",
+        title: "Digital",
         type: "sub",
         active: false,
         children: [

@@ -1,12 +1,12 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useApolloClient, useQuery } from "@apollo/client";
 import { RefreshCw, RotateCcw, Truck } from "react-feather";
 import { isAccessDenied, GET_USER } from "@/GraphQL/Queries/userQueries";
-import { needsReview } from "./actions";
+import { needsReview, shippingDeadline } from "./actions";
 import { label, money, time, type Translate } from "./format";
-import { mutations, OPERATIONS, type Execute, type Journey, type Operations, type SyncRun } from "./operations";
+import { mutations, OPERATIONS, type Execute, type Journey, type SyncRun } from "./operations";
 import Fulfillment from "./Fulfillment";
 import ReturnReview from "./ReturnReview";
 import styles from "./gulf.module.css";
@@ -44,12 +44,12 @@ function Catalog({ runs, locale, t, execute }: Language & { runs: SyncRun[]; exe
 
 function Details({ order, locale, t, execute }: Language & { order: Journey; execute: Execute }) {
   const { returnRequest, orderId, paymentStatus } = order;
-  return <article className={styles.details} id="gulf-details">
+  return <article className={styles.details} id="gulf-details" aria-labelledby="gulf-reference" tabIndex={-1}>
     <div className={styles.toolbar}>
       <h2>{order.title} × {order.quantity}</h2>
       <bdi>{time(order.createdAt, locale)}</bdi>
     </div>
-    <p>{t("الطلب", "Order")} <bdi>{orderId}</bdi></p>
+    <p id="gulf-reference">{t("الطلب", "Order")} <bdi>{orderId}</bdi></p>
     <dl className={styles.facts}>
       <div><dt>{t("مرجع المتجر", "Merchant reference")}</dt><dd>{order.bgOrderId}</dd></div>
       <div><dt>{t("الوجهة", "Destination")}</dt><dd>{order.country} · {label(order.orderStatus, t)}</dd></div>
@@ -76,9 +76,17 @@ type Filter = "all" | "attention" | "returns";
 function Worklist({ orders, locale, t, execute }: Language & { orders: Journey[]; execute: Execute }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [orderId, setOrderId] = useState("");
+  const [, refreshClock] = useState(0);
+  const now = Date.now();
+  const nextExpiry = Math.min(...orders.map(order => shippingDeadline(order.returnRequest)).filter(time => time > now));
+  useEffect(() => {
+    if (!Number.isFinite(nextExpiry)) return;
+    const timer = window.setTimeout(() => refreshClock(Date.now()), Math.max(0, nextExpiry - Date.now() + 1));
+    return () => window.clearTimeout(timer);
+  }, [nextExpiry]);
   const lists = {
     all: orders,
-    attention: orders.filter(needsReview),
+    attention: orders.filter(order => needsReview(order, now)),
     returns: orders.filter(order => order.returnRequest),
   };
   const names: Record<Filter, string> = {
@@ -96,17 +104,18 @@ function Worklist({ orders, locale, t, execute }: Language & { orders: Journey[]
     </div>
     {selected ? <div className={styles.workspace}>
       <div className={styles.list}>
+        <a className="visually-hidden-focusable" href="#gulf-details">{t("انتقل إلى تفاصيل الطلب", "Skip to order details")}</a>
         {visible.map(order => <button key={order.orderId} type="button" aria-controls="gulf-details"
           aria-pressed={selected.orderId === order.orderId} onClick={() => setOrderId(order.orderId)}>
           <span><bdi>#{order.bgOrderId}</bdi> · {order.country}</span>
           <strong>{order.title}</strong>
           <span>{money(order, order.amountMinor, locale)} · {label(order.paymentStatus, t)}</span>
-          <span className={needsReview(order) ? styles.attention : styles.status}>
+          <span className={lists.attention.includes(order) ? styles.attention : styles.status}>
             {order.returnRequest ? <RotateCcw aria-hidden size={14} /> : <Truck aria-hidden size={14} />}
             {order.returnRequest ? t("إرجاع", "Return") + " · " + label(order.returnRequest.status, t) : label(order.dispatchStatus, t)}
             {order.reconciliationPending
               ? <> · {t("بانتظار مطابقة الدفع", "Payment reconciliation pending")}</>
-              : needsReview(order) && <> · {t("مراجعة", "Review")}</>}
+              : lists.attention.includes(order) && <> · {t("مراجعة", "Review")}</>}
           </span>
         </button>)}
       </div>
@@ -122,7 +131,7 @@ function Console({ locale, t }: Language) {
   const [status, setStatus] = useState<"saved" | "failed" | "uncertain" | null>(null);
   const lock = useRef(false);
   const client = useApolloClient();
-  const { data, error, loading, refetch } = useQuery<Operations>(OPERATIONS, {
+  const { data, error, loading, refetch } = useQuery(OPERATIONS, {
     variables: { page, limit }, fetchPolicy: "no-cache", notifyOnNetworkStatusChange: true,
   });
   const denied = error?.graphQLErrors.some(isAccessDenied);

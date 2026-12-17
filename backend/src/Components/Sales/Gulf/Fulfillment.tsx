@@ -94,7 +94,7 @@ export default function Fulfillment(props: Props) {
       <strong>{label(parcel.status, t)}</strong> · {time(parcel.updatedAt, locale)}
       <p><bdi>{parcel.carrier} / {parcel.trackingNumber}</bdi></p>
       {parcel.trackingUrl?.startsWith("https://") && <a target="_blank" rel="noopener noreferrer" href={parcel.trackingUrl}>
-        {t("تتبّع لدى الناقل", "Track with carrier")} ↗
+        {t("تتبّع لدى الناقل", "Track with carrier")} <bdi>{parcel.trackingNumber}</bdi> <span aria-hidden>↗</span>
       </a>}
     </div>)}
     <div className={styles.actions}>

@@ -74,8 +74,9 @@ export default function GulfCollection({ locale }: { locale: string }) {
         </> : <>
           {!items.length && <p role="status">{t("No more pieces for this destination.", "لا تتوفر قطع أخرى لهذه الوجهة.")}</p>}
           <div className={css.grid}>
-            {items.map(item => <button className={css.card} key={item.id} onClick={() => open(country, page, item.id)}>
-              <img src={imageSource(item.images[0])} alt="" width="420" height="525" loading="lazy" referrerPolicy="no-referrer" />
+            {items.map((item, index) => <button className={css.card} key={item.id} onClick={() => open(country, page, item.id)}>
+              <img src={imageSource(item.images[0])} alt="" width="420" height="525" referrerPolicy="no-referrer"
+                loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} />
               <bdi>{item.title}</bdi>
               <span>{[...item.colors, ...item.sizes].join(" · ")}</span>
               <strong><bdi>{formatMoney(item.unitMinor / item.scale, locale, item.currency)}</bdi></strong>

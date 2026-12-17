@@ -12,7 +12,7 @@ export function StaffAvatar({ staff, size }: StaffProps & { size: 50 | 60 }) {
   }
   const initials = [staff?.firstname, staff?.lastname]
     .map(name => Array.from(name?.trim() || "")[0]).join("").toUpperCase();
-  return <span aria-hidden="true" dir="auto" className="d-inline-flex rounded-circle align-items-center justify-content-center"
+  return <span dir="auto" className="d-inline-flex rounded-circle align-items-center justify-content-center"
     style={{ width: size, height: size, color: "#f5e9d5", background: "#362d22", fontWeight: 600, fontSize: 17 }}>
     {initials || "HS"}
   </span>;
