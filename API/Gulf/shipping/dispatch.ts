@@ -123,33 +123,37 @@ export class OrderDispatchService {
       ...filter, $or: [{ dispatchClaim: null }, { dispatchAfter: { $lte: new Date() } }],
     }, { $set: { dispatchClaim: claim, dispatchAfter: new Date(Date.now() + leaseMs) } });
     if (!lock) return false;
-    let verified = false;
+    const owner = { _id: order._id, dispatchClaim: claim };
+    const eligible = () => ({ ...filter, ...owner, dispatchAfter: { $gt: new Date() } });
     try {
       const target = methodId(order);
       const checkout = await this.client.getCheckout(id);
       const vendor = selectVendor(order, checkout);
       if (vendor.selected_method !== target) {
         requireCondition(checkout.editable, 'Supplier shipping method is locked');
+        requireCondition(await orders.exists(eligible()), 'Order no longer eligible for dispatch');
         const updated = await this.client.patchCheckout(id, order.bgVendorId, target);
         requireCondition(selectVendor(order, updated).selected_method === target, 'Supplier did not select the quoted method');
       }
-      verified = true;
-    } catch {
-      return false;
-    } finally {
-      await orders.updateOne({ _id: order._id, dispatchClaim: claim }, {
-        $push: logEntry(verified ? 'METHOD_SELECTED' : 'VERIFY_METHOD'),
-        $unset: { dispatchClaim: 1, dispatchAfter: 1, ...(verified ? { dispatchError: 1 } : {}) },
-        ...(!verified ? { $set: { dispatchError: 'VERIFY_METHOD' } } : {}),
+      const result = await orders.updateOne(eligible(), {
+        $push: logEntry('METHOD_SELECTED'),
+        $unset: { dispatchClaim: 1, dispatchAfter: 1, dispatchError: 1 },
       });
+      if (result.modifiedCount === 1) return true;
+    } catch {
+      // Preserve the external order ID even after an ambiguous PATCH.
     }
-    return true;
+    await orders.updateOne(owner, {
+      $push: logEntry('VERIFY_METHOD'), $set: { dispatchError: 'VERIFY_METHOD' },
+      $unset: { dispatchClaim: 1, dispatchAfter: 1 },
+    });
+    return false;
   }
 
   async uploadLabel(id: string, number: string, company: string, pdf: string): Promise<boolean> {
     assertEnabled();
     requireCondition(process.env.GULF_CUSTOM_LABELS_ENABLED === 'true', 'Custom labels disabled', 403);
-    const filter = { _id: localId(id), ...payable, dispatchStatus: 'SENT', dispatchError: null };
+    const filter = { _id: localId(id), ...payable, dispatchStatus: 'SENT', dispatchError: null, trackingNumber: null };
     const order = parsePurchase(await orders.findOne(filter).lean());
     const external = order.externalOrderId;
     requireCondition(external && order.ownLabel && order.carrier === company, 'Label does not match the order');
