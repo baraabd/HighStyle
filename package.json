@@ -7,6 +7,7 @@
   },
   "scripts": {
     "setup:local": "node --experimental-strip-types scripts/local-setup.ts",
+    "test:isolated": "node --experimental-strip-types scripts/acceptance/local-isolated.ts",
     "test:local": "node --experimental-strip-types --test scripts/local-setup.test.ts scripts/local-smoke.test.ts backend/test/toast-boundary.test.ts backend/test/toast-runtime.test.ts scripts/doctor-local.test.ts scripts/dev-local.test.ts backend/test/maison-editorial.test.ts API/dist/test/local-demo-fixtures.test.js API/dist/test/listen-address.test.js API/dist/test/local-demo-ci.test.js",
     "test:api": "npm test --prefix API",
     "build:store": "npm run build --prefix frontend",
@@ -25,6 +26,7 @@
     "test:release": "node --experimental-strip-types --test scripts/release/test/*.test.ts",
     "verify:local:tests": "npm run test:policy && npm run test:local && npm run test:api && npm run test:store && npm run test:release",
     "verify:local": "npm run typecheck && npm run verify:local:tests && npm run build:admin && npm run build:store",
+    "lint": "npm run check:typescript",
     "typecheck": "npm run check:typescript && tsc --noEmit && npm run typecheck --prefix API && npm run typecheck --prefix frontend && npm run typecheck --prefix backend",
     "build:api": "npm run build --prefix API",
     "pretest:local": "npm run build:api",

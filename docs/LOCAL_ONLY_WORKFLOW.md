@@ -47,12 +47,71 @@ use `npm.cmd run verify:local:tests` to run just the five test groups. Dependenc
 | `test:release` | Release/acceptance rejection-path tests, not a deployment. |
 | `verify:local:tests` | Policy, local tools, API, storefront and release tests. |
 | `verify:local` | Type checking, five test groups, admin tests and both web builds. |
+| `test:isolated` | Start a fresh owned replica set and run one of the local acceptance targets below. |
 
 A zero exit code does not imply that skipped tests ran. Record pass, failure and
 skip counts separately. Unit tests use test fixtures/mocks, not genuine hosted
 Stripe checkout or provider acceptance.
 
-### Optional real MongoDB integration
+### Isolated local acceptance with a fresh MongoDB process
+
+From a clean checkout, install the four lockfiles as above. MongoDB Server 7
+must be available as a local executable. Supply its absolute path. Leave
+`127.0.0.1:27017` free. Keep a separate development database on 27018.
+Do not start a development server or a second acceptance runner on the same ports.
+For example, in Windows PowerShell with the tools on PATH:
+
+```powershell
+$env:MONGOD_BIN = (Get-Command mongod.exe -ErrorAction Stop).Source
+npm.cmd run test:isolated -- test:readiness
+if ($LASTEXITCODE -ne 0) { throw "Local readiness failed." }
+npm.cmd run test:isolated -- verify:local
+```
+
+With a local Chrome or Chromium executable and the MongoDB Database Tools
+installed, run the combined check instead of the two commands above:
+
+```powershell
+$env:MONGOD_BIN = (Get-Command mongod.exe -ErrorAction Stop).Source
+$env:CHROME_BIN = (Get-Command chrome.exe -ErrorAction Stop).Source
+$env:MONGODUMP_BIN = (Get-Command mongodump.exe -ErrorAction Stop).Source
+$env:MONGORESTORE_BIN = (Get-Command mongorestore.exe -ErrorAction Stop).Source
+npm.cmd run test:isolated -- all
+```
+
+If a binary is installed outside PATH, set the corresponding variable to its
+full executable path. The browser uses ports 2024, 3000 and 3001.
+
+| Target | Runs on the disposable instance |
+| --- | --- |
+| `verify:local` (default) | Full local verification and builds, including all database suites. |
+| `test:api` | API suite only, including the actual local demo CLI. |
+| `test:readiness` | Focused demo CLI, fixture, network and isolation checks. |
+| `connected-browser` | API build followed by connected admin, merchant and storefront Chromium checks. |
+| `operations` | API build followed by synthetic database and file restoration plus a bounded loopback load test. |
+| `all` | Full local verification, then connected Chromium, then operations. Stops on failure. |
+
+The runner never sets `CI` or `GITHUB_ACTIONS`. It rejects active CI flags.
+It starts its own loopback-only process on a new temporary directory and
+checks the PID, private run marker, database path, binding and replica set
+before initiating the replica set. The demo and browser repeat these checks
+before taking a lease and before cleanup. Both refuse a nonempty target.
+The demo CLI's fixed database name `highstyle_dev` is used exclusively within
+that disposable server in this profile. Existing servers are never adopted or
+stopped. The launcher removes its own temporary directory after the process
+exits. It retains browser evidence in `test-results/highstyle-connected-browser/`
+and the restoration report in `test-results/isolated-recovery.json`. These
+outputs are local-only and do not authorize deployment or real payments.
+
+Child processes receive only selected system and tool paths and a fresh test
+configuration. Payments, SMTP, AI, supplier credentials and automated Gulf
+jobs are disabled. The Gulf user interface is included for build coverage.
+Package execution uses npm offline mode. The browser and recovery stages
+preload a Node TCP guard to block remote hosts, including the Next development
+server's registry version check. Browser requests are limited to the two
+local application origins. This guard is scoped to the isolated runner.
+
+### Optional manually managed MongoDB integration
 
 Use only a disposable local MongoDB replica set named `rs0`, listening on
 `127.0.0.1:27017`, with database `highstyle_ci`. Never point these commands at
@@ -75,10 +134,10 @@ try {
 }
 ```
 
-The existing local-demo CLI integration case additionally requires the disposable
-GitHub Actions profile and remains skipped in an ordinary local run. Do not
-pretend to be GitHub Actions or weaken its database ownership checks to remove
-that skip. It needs a separately reviewed local harness before local execution.
+This manually managed profile skips the local demo CLI integration and
+does not authorize browser acceptance. Only the verified local launcher
+and the existing disposable GitHub Actions profile are eligible. Do not
+set CI flags manually or reuse a developer database.
 
 ## Start the applications
 
