@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import path from "node:path";
 import fs from "node:fs";
@@ -28,6 +29,13 @@ test("all current Mongoose registrations retain unique owners, collections and i
   }
   assert.deepEqual([...names].sort(), mongoose.modelNames().sort());
   assert.equal(names.size, 25);
+  for (const [domain, owners] of Object.entries(ownership.domainOwners)) {
+    assert.ok(owners.length && owners.length === new Set(owners).size, domain);
+    for (const owner of owners) assert.ok(names.has(owner), domain + " has an unregistered owner " + owner);
+  }
+  assert.deepEqual(ownership.domainOwners.Variant, ["PhysicalProduct"]);
+  assert.deepEqual(ownership.domainOwners.Payment, ["Transaction"]);
+  for (const prohibited of ownership.prohibitedShadowModels) assert.equal(names.has(prohibited), false, prohibited);
   const visited = new Set<mongoose.Schema>();
   function verifyReferences(schema: mongoose.Schema, parent: string) {
     if (visited.has(schema)) return;
@@ -79,7 +87,12 @@ test("the executable GraphQL schema preserves every legacy field, input and defa
   });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
-  assert.equal(printSchema(lexicographicSortSchema(after)), printSchema(lexicographicSortSchema(before)));
+  const publicSchema = printSchema(lexicographicSortSchema(after));
+  assert.equal(publicSchema, printSchema(lexicographicSortSchema(before)));
+  // Legacy reconstruction imports the current Gulf extension. Independently pin its public surface too.
+  assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
+    "42af54cc11883de51483651155650ac16a90306abca0bca404b2aee91a5a702d",
+    "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
     assert.deepEqual(assertEnumType(after.getType(name)).getValues().map(value => value.name), [...values]);
   }

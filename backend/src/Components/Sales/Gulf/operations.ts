@@ -1,6 +1,7 @@
-import { gql } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import type { OrderJourney, Parcel, ReturnDetails } from "../../../../../shared/gulf";
 
-export const OPERATIONS = gql`
+export const OPERATIONS: TypedDocumentNode<Operations, { page: number; limit: number }> = gql`
   query GulfOperations($page: Int!, $limit: Int!) {
     gulfSyncRuns { id source status count errorCode createdAt updatedAt }
     gulfOperations(page: $page, limit: $limit) {
@@ -17,38 +18,19 @@ export const OPERATIONS = gql`
   }
 `;
 
-export type Shipment = {
-  carrier: string;
-  trackingNumber: string;
-  trackingUrl: string | null;
-  status: string;
-  updatedAt: string | null;
-};
+export type Shipment = Parcel & { updatedAt: string | null };
 
-export type ReturnRequest = {
-  status: string;
+export type ReturnRequest = ReturnDetails & {
   reason: string;
-  quantity: number;
   note: string | null;
   evidence: string[] | null;
-  rma: string | null;
-  address: string | null;
-  labelUrl: string | null;
-  deductionMinor: number | null;
-  refundMinor: number | null;
-  reviewNote: string | null;
-  carrier: string | null;
-  trackingNumber: string | null;
-  deadline: string;
   refundId: string | null;
 };
 
-export type Journey = {
-  orderId: string;
+export type Journey = OrderJourney<Shipment, ReturnRequest> & {
   bgOrderId: string | null;
   externalOrderId: string | null;
   createdAt: string;
-  paymentStatus: string;
   reconciliationPending: boolean | null;
   orderStatus: string;
   dispatchStatus: string;
@@ -67,14 +49,7 @@ export type Journey = {
   amountMinor: number;
   shippingMinor: number;
   refundedAmountMinor: number;
-  scale: number;
-  currency: string;
-  quantity: number;
   title: string;
-  deliveredAt: string | null;
-  returnDeadline: string | null;
-  shipments: Shipment[];
-  returnRequest: ReturnRequest | null;
 };
 
 export type SyncRun = {
