@@ -32,6 +32,10 @@ type Parcel = {
 export type Shipment = Parcel & { observation: number } &
   Partial<Record<(typeof stamps)[Status], Date>>;
 
+export function parcelKey(carrier: Carrier, trackingNumber: string) {
+  return carrier + ':' + trackingNumber;
+}
+
 export function parcels(order: Purchase, remote: SupplierOrder): Parcel[] {
   const parcels: Parcel[] = [];
   const seen = new Set<string>();
@@ -41,7 +45,7 @@ export function parcels(order: Purchase, remote: SupplierOrder): Parcel[] {
     const carrier = toCarrier(info.company);
     const status = stage.get(info.status);
     const trackingNumber = tracking.parse(info.number);
-    const key = carrier + ':' + trackingNumber;
+    const key = parcelKey(carrier, trackingNumber);
     requireCondition(status && !seen.has(key) && info.vendor_id === order.bgVendorId, 'Invalid parcel data');
     seen.add(key);
     requireCondition(info.line_items.every(item => matchesLine(order, item)), 'Parcel belongs to another order');
