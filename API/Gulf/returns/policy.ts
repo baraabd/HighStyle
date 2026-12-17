@@ -68,11 +68,7 @@ export function returnDeadline(deliveredAt: Date) {
   return new Date(deliveredAt.getTime() + 14 * 86_400_000);
 }
 
-function ensureOpen(deadline: Date, now: Date) {
-  if (!(deadline.getTime() > now.getTime())) fail("The 14-day return period has ended");
-}
-
-export function eligibility(order: Purchase, quantity: number, now: Date): Date {
+export function eligibility(order: Purchase, quantity: number, now: Date, expectedDeadline?: Date): Date {
   if (!order.bgOrderId || !order.externalOrderId || !order.deliveredAt ||
       !["DELIVERED", "COMPLETED"].includes(order.orderStatus) || order.deliveredAt > now) {
     fail("A confirmed delivery is required");
@@ -86,7 +82,10 @@ export function eligibility(order: Purchase, quantity: number, now: Date): Date 
     fail("Invalid return quantity", 400);
   }
   const deadline = returnDeadline(order.deliveredAt);
-  ensureOpen(deadline, now);
+  if (!(deadline > now)) fail("The 14-day return period has ended");
+  if (expectedDeadline && deadline.getTime() !== expectedDeadline.getTime()) {
+    fail("Return deadline does not match the confirmed delivery");
+  }
   return deadline;
 }
 
