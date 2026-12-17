@@ -172,7 +172,14 @@ body{background:var(--md-ivory)}
 @media(max-width:740px){.md-auth-2027{padding:18px;justify-content:flex-start}.md-auth-2027 .md-auth-layout{grid-template-columns:1fr}.md-auth-2027 .md-auth-brand{min-height:0;gap:23px;padding:25px}.md-auth-2027 .md-auth-display{font-size:38px;margin:10px 0 14px}.md-auth-2027 .md-auth-brand-bottom,.md-auth-2027 .md-auth-arabic{display:none}.md-auth-2027 .md-auth-brand-description{margin:0}.md-auth-2027 .md-auth-form-panel{padding:27px 24px}.md-auth-2027 .md-auth-form-heading h1{font-size:35px}}
 @media(prefers-reduced-motion:reduce){.md-auth-2027 *, .md-auth-2027 *::before,.md-auth-2027 *::after{transition:none!important;animation-duration:.01ms!important}}
 
-.md-admin-shell[data-gulf] .page-wrapper {
+.md-admin-shell {
+  .md-skip { inset-inline-start: 10px; }
+  .md-skip:focus { position: fixed; top: 8px; z-index: 9999; padding: 12px; background: #fff; color: #201f1b; }
+  .nav-menus .onhover-dropdown:focus-within .onhover-show-div { visibility: visible; opacity: 1; transform: none; }
+  .footer .footer-copyright bdi { color: #51493f; }
+}
+.md-admin-shell:is([data-gulf], [data-merchant]) .page-wrapper {
+  display: flow-root;
   .page-sidebar {
     inset-inline-start: 0;
     margin-inline: 0;
@@ -191,6 +198,11 @@ body{background:var(--md-ivory)}
   @media (max-width: 991px) {
     .page-sidebar, .page-sidebar.open, .page-main-header, .footer,
     .page-sidebar ~ .page-body { margin-inline: 0; }
+    .page-main-header .main-header-right .nav-right > ul.nav-menus {
+      transition: none;
+      flex-wrap: wrap;
+      padding-inline: 8px;
+    }
     .page-sidebar { visibility: hidden; transition: none; }
     .page-sidebar.open { visibility: visible; }
   }

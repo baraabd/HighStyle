@@ -25,7 +25,8 @@ export default function UserMenu({ staff }: StaffProps) {
   const { signOut, loading } = useSignOut();
   const { i18LangStatus } = useAppSelector(store => store.LangReducer);
   return <li className="onhover-dropdown">
-    <Link href={`/${i18LangStatus}/settings/profile`} aria-label={i18LangStatus === "ar" ? "الملف الشخصي" : "Profile"}>
+    <Link href={`/${i18LangStatus}/settings/profile`}>
+      <span className="visually-hidden">{i18LangStatus === "ar" ? "الملف الشخصي" : "Profile"}</span>
       <StaffAvatar staff={staff} size={50} />
     </Link>
     <ul className="profile-dropdown onhover-show-div p-20 profile-dropdown-hover">

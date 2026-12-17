@@ -26,6 +26,14 @@ const aliases = [
 ].map(([source, destination]) => ({ source: `/:lng/${source}`, destination: `/:lng/${destination}` }));
 
 const config: NextConfig = {
+  // Bind even absent public settings at build time. Otherwise the SSR header
+  // can read values added at startup that the compiled browser never received.
+  env: {
+    NEXT_PUBLIC_MERCHANT_ORIGIN: process.env.NEXT_PUBLIC_MERCHANT_ORIGIN ?? "",
+    NEXT_PUBLIC_PAYMENT_MODE: process.env.NEXT_PUBLIC_PAYMENT_MODE ?? "disabled",
+    NEXT_PUBLIC_GULF_ENABLED: process.env.NEXT_PUBLIC_GULF_ENABLED ?? "false",
+    NEXT_PUBLIC_CHECKOUT_ENABLED: process.env.NEXT_PUBLIC_CHECKOUT_ENABLED ?? "false",
+  },
   outputFileTracingRoot: path.resolve(typeof __dirname === "string" ? __dirname : process.cwd(), ".."),
   // Compile the dependency-free pricing rules shared with the API.
   experimental: { externalDir: true },

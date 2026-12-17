@@ -1,19 +1,25 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@apollo/client";
 import { REQUEST, SHIP, type Journey, type ReturnDetails } from "./operations";
 import { secureLink } from "../storefront/commerce";
-import type { Copy } from "./presentation";
+import { returnState, type Copy } from "./presentation";
 import css from "./gulf.module.css";
 
 type Props = { t: Copy; journey: Journey; refresh: () => Promise<unknown> };
 const express = ["DHL", "FEDEX", "UPS"] as const;
 const reasons = ["SIZE", "CHANGE", "DEFECT", "WRONG"] as const;
 
-function useSubmission(refresh: Props["refresh"]) {
+function useSubmission(journey: Journey, refresh: Props["refresh"]) {
   const submitted = useRef(false);
   const [state, setState] = useState<"idle" | "saving" | "failed" | "saved">("idle");
   async function send(save: () => Promise<unknown>) {
     if (submitted.current) return;
+    // A throttled background tab may still show the form at the deadline.
+    const current = returnState(journey, Date.now());
+    if (typeof current === "string" || (journey.returnRequest && !current.dispatch)) {
+      setState("failed");
+      return;
+    }
     submitted.current = true;
     setState("saving");
     try {
@@ -31,9 +37,18 @@ function useSubmission(refresh: Props["refresh"]) {
 
 export function RequestForm({ t, journey, refresh }: Props) {
   const [step, setStep] = useState(0);
+  const heading = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (step) {
+      opened.current = true;
+      heading.current?.focus();
+    } else if (opened.current) opener.current?.focus();
+  }, [step]);
   const [reason, setReason] = useState<typeof reasons[number]>("SIZE");
   const [invalid, setInvalid] = useState(false);
-  const { send, pending, state } = useSubmission(refresh);
+  const { send, pending, state } = useSubmission(journey, refresh);
   const supplierFault = reason === "WRONG" || reason === "DEFECT";
   const labels = {
     SIZE: t("Size or fit", "المقاس"), CHANGE: t("Changed my mind", "غيّرت رأيي"),
@@ -60,10 +75,10 @@ export function RequestForm({ t, journey, refresh }: Props) {
     } } }));
   }
   const [request] = useMutation(REQUEST);
-  if (!step) return <button className="hs-button hs-button-outline" onClick={() => setStep(1)}>
+  if (!step) return <button ref={opener} className="hs-button hs-button-outline" onClick={() => setStep(1)}>
     {t("Request a return", "طلب إرجاع")}</button>;
   return <form className={css.stack} onSubmit={submit} method="post">
-    <strong role="status">{step === 1 ? t("1 / 2 · Item and reason", "١ / ٢ · القطعة والسبب") : t("2 / 2 · Condition and costs", "٢ / ٢ · الحالة والتكاليف")}</strong>
+    <strong ref={heading} tabIndex={-1}>{step === 1 ? t("1 / 2 · Item and reason", "١ / ٢ · القطعة والسبب") : t("2 / 2 · Condition and costs", "٢ / ٢ · الحالة والتكاليف")}</strong>
     <div hidden={step !== 1}>
       <div className={css.fields}>
         <label>{t("Reason", "السبب")}
@@ -118,7 +133,7 @@ export function RequestForm({ t, journey, refresh }: Props) {
 
 export function ShipForm({ t, journey, refresh }: Props) {
   const [ship] = useMutation(SHIP);
-  const { send, pending, state } = useSubmission(refresh);
+  const { send, pending, state } = useSubmission(journey, refresh);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -146,8 +161,10 @@ export function ShipForm({ t, journey, refresh }: Props) {
   </form>;
 }
 
-export function ReturnSummary({ details, money, t }: { details: ReturnDetails; money: (minor: number) => string; t: Copy }) {
-  const label = secureLink(details.labelUrl);
+export function ReturnSummary({ details, money, t, dispatch }: {
+  details: ReturnDetails; money: (minor: number) => string; t: Copy; dispatch: boolean;
+}) {
+  const label = dispatch && secureLink(details.labelUrl);
   const statuses: Record<string, string> = {
     REQUESTED: t("Awaiting authorization. Do not ship yet.", "بانتظار الإذن. لا تشحن الآن."),
     APPROVED: t("Return authorized", "تم إصدار إذن الإرجاع"),
@@ -162,7 +179,7 @@ export function ReturnSummary({ details, money, t }: { details: ReturnDetails; m
     <strong>{statuses[details.status] || t("Under review", "قيد المراجعة")} · {details.quantity}</strong>
     {details.reviewNote && <p dir="auto">{details.reviewNote}</p>}
     {details.rma && <p>RMA · <bdi>{details.rma}</bdi></p>}
-    {details.address && <address dir="auto">{details.address}</address>}
+    {dispatch && <address dir="auto">{details.address}</address>}
     {label && <a className="hs-text-button" href={label} target="_blank" rel="noopener noreferrer">{t("Return label", "بوليصة الإرجاع")}</a>}
     {details.trackingNumber && <bdi>{details.carrier} · {details.trackingNumber}</bdi>}
     {details.deductionMinor != null && <span>{t("Deductions", "الخصومات")} · <bdi>{money(details.deductionMinor)}</bdi></span>}

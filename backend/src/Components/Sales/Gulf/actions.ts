@@ -6,8 +6,17 @@ function settled(order: Payment) {
   return ["CAPTURED", "PAID"].includes(order.paymentStatus) && order.refundedAmountMinor === 0;
 }
 
-export function needsReview(order: Journey) {
-  return Boolean(order.reconciliationPending || order.dispatchError || order.trackingError || order.labelStatus === "REVIEW" ||
+type Deadline = Pick<ReturnRequest, "status" | "deadline">;
+
+export function shippingDeadline(request: Deadline | null) {
+  return request && ["REQUESTED", "APPROVED"].includes(request.status) ? Date.parse(request.deadline) : Infinity;
+}
+
+export function needsReview(order: Journey, now = Date.now()) {
+  const request = order.returnRequest;
+  if (request && (["REQUESTED", "SHIPPED", "VERIFIED", "RECEIVED", "REFUND_PENDING"].includes(request.status)
+    || !(shippingDeadline(request) > now))) return true;
+  return Boolean(order.reconciliationPending || order.dispatchError || order.trackingError || ["REVIEW", "RETRY"].includes(order.labelStatus ?? "") ||
     order.paymentStatus === "DISPUTED" || ["REVIEW", "RETRY"].includes(order.dispatchStatus) ||
     order.shipments.some(parcel => parcel.status === "EXCEPTION"));
 }
@@ -25,9 +34,9 @@ export function shippingActions(order: Journey) {
 }
 
 export function reviewActions(order: Payment, request: Pick<ReturnRequest, "status" | "deadline" | "refundId">, now: number) {
-  const { status, deadline, refundId } = request;
+  const { status, refundId } = request;
   const refundable = settled(order);
-  const expired = !(Date.parse(deadline) > now);
+  const expired = !(shippingDeadline(request) > now);
   const allowed = order.paymentStatus !== "DISPUTED";
   return {
     expired,

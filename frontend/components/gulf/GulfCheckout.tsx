@@ -7,7 +7,7 @@ import { checkoutDestination, formatMoney } from "../storefront/commerce";
 import { validId } from "../storefront/checkoutRecovery";
 import useCustomer from "../storefront/useCustomer";
 import { QUOTES, START, type Delivery, type Item, type Quote } from "./operations";
-import { copyFor, nextAttempt, paymentOptions, paymentSelection, tapDestination, type Copy, type Country } from "./presentation";
+import { canPay, copyFor, nextAttempt, paymentOptions, paymentSelection, tapDestination, type Copy, type Country } from "./presentation";
 import css from "./gulf.module.css";
 
 import { prefixes } from "../../../API/Domain/catalogMoney.ts";
@@ -30,7 +30,7 @@ function DeliveryFields({ t, country }: { t: Copy; country: Country }) {
     <label>{t("Region", "المنطقة")}<input name="state" autoComplete="address-level1" required maxLength={70} /></label>
     <label>{t("Postal code", "الرمز البريدي")}
       <input name="postalCode" autoComplete="postal-code" dir="ltr" required
-        pattern={country === "SA" ? "[0-9]{5}" : "[A-Za-z0-9 \\-]{1,12}"} maxLength={country === "SA" ? 5 : 12} />
+        pattern={country === "SA" ? "[0-9]{5}" : "(?=.*[A-Za-z0-9])[A-Za-z0-9 \\-]{1,12}"} maxLength={country === "SA" ? 5 : 12} />
     </label>
     {country === "SA" && <label>{t("Saudi short address", "العنوان الوطني المختصر")}
       <input name="shortAddress" required dir="ltr" placeholder="ABCD1234" maxLength={8}
@@ -166,7 +166,7 @@ export default function GulfCheckout({ item, locale, country }: { item: Item; lo
   });
   const choices = quotes.data?.gulfQuotes ?? [];
   const selected = choices.find(option => option.key === quoteKey) ?? choices[0];
-  const active = !quotes.error && !quotes.loading && selected?.payable ? selected : null;
+  const active = !quotes.error && !quotes.loading && selected && canPay(selected, country) ? selected : null;
   return <>
     <div className={css.row}>
       <label>{t("Quantity", "الكمية")}
@@ -192,7 +192,7 @@ export default function GulfCheckout({ item, locale, country }: { item: Item; lo
           </label>)}
         </fieldset>
         <Amounts quote={selected} locale={locale} quantity={quantity} />
-        {!checkoutEnabled || !selected.payable ? <p role="status" className={css.notice}>
+        {!checkoutEnabled || !active ? <p role="status" className={css.notice}>
           {t("Online payment is unavailable for this destination.", "الدفع الإلكتروني غير متاح حاليًا لهذه الوجهة.")}
         </p> : !session.ready ? <p role="status">{t("Loading…", "جارٍ التحميل…")}</p>
           : !session.customer ? <Link className="hs-button" href={{ pathname: `/${locale}/page/account/login`, query: { returnTo: router.asPath } }}>

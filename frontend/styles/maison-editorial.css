@@ -48,6 +48,7 @@ body { background:#FAF9F6; }
 }
 .hs-site .hs-header-main { min-height:90px; gap:30px; }
 .hs-site .hs-wordmark {
+  position:relative;
   display:inline-flex;
   align-items:center;
   gap:11px;
@@ -61,6 +62,7 @@ body { background:#FAF9F6; }
   font-size:25px;
   font-weight:600;
 }
+.hs-site .hs-wordmark a::after { content:""; position:absolute; inset:0; }
 .hs-site .hs-wordmark .hs-mark {
   flex:0 0 42px;
   width:42px;
@@ -343,6 +345,7 @@ body { background:#FAF9F6; }
 .hs-site .hs-footer a:hover { color:#DDBB82; }
 .hs-site .hs-footer .hs-wordmark { color:#FFF; }
 .hs-site .hs-footer .hs-wordmark-copy strong { color:#FFF; }
+.hs-site .hs-footer .hs-wordmark-copy small { color:#D5B989; }
 .hs-site .hs-footer .hs-wordmark .hs-mark { background:#382D22; }
 .hs-site .hs-footer-bottom { border-top-color:#50463A; color:#E9DFCF; }
 .hs-site .hs-skip:not(:focus) { clip-path:inset(100%); pointer-events:none; }
