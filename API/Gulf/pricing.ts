@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
-import { supplierWritesApproved } from "./catalog/supplier";
+import { supplierCredentials, supplierWritesApproved } from "./catalog/supplier";
+import { configuration as tapConfiguration } from "./tap/config";
+import { stripeCheckoutReady } from "../Services/stripeClient";
 
 import CustomError = require("../Utilities/CustomError");
 import { countries, currencies, scaleFor, type Country } from "../Domain/catalogMoney";
@@ -18,7 +20,12 @@ const shippingLane = z.strictObject({
   daysMin: positive.max(60), daysMax: positive.max(90),
   shippingCents: z.int().min(0).max(1_000_000),
   ownLabel: z.boolean().default(false), terms: z.enum(["DAP", "DDP"]).default("DAP"),
-}).refine(lane => lane.daysMax >= lane.daysMin && (lane.terms === "DAP" || lane.ownLabel));
+  ddpCoverageRef: z.string().trim().min(1).max(120).optional(),
+}).refine(lane => lane.daysMax >= lane.daysMin);
+type Lane = z.infer<typeof shippingLane>;
+function hasCoverage(lane: Lane) {
+  return lane.terms === "DAP" || (lane.ownLabel && Boolean(lane.ddpCoverageRef?.trim()));
+}
 export const rule = z.strictObject({
   country, expiresAt: z.iso.datetime(), fxMicros: positive.max(100_000_000),
   bufferBps: rates, markupBps: z.int().min(0).max(100_000),
@@ -26,11 +33,11 @@ export const rule = z.strictObject({
   exemptionMinor: z.int().min(0).max(100_000_000),
   customsNote: z.string().trim().min(1).max(400),
   provider: z.enum(["STRIPE", "TAP"]),
-  methods: z.array(z.enum(["CARD", "APPLE_PAY", "MADA", "KNET", "BENEFIT", "OMANNET", "TABBY", "TAMARA", "STC_PAY"])).min(1),
-  lanes: z.array(shippingLane).min(1).max(12),
+  methods: z.array(z.enum(["CARD", "APPLE_PAY", "MADA", "KNET", "BENEFIT", "OMANNET", "TABBY", "TAMARA", "STC_PAY"]))
+    .min(1).refine(methods => new Set(methods).size === methods.length),
+  lanes: z.array(shippingLane.refine(hasCoverage)).min(1).max(12),
 }).refine(r => new Set(r.lanes.map(lane => lane.methodId)).size === r.lanes.length);
 type Rule = z.infer<typeof rule>;
-type Lane = Rule["lanes"][number];
 export function check(value: unknown, message: string, status = 400): asserts value {
   if (!value) throw new CustomError(message, status);
 }
@@ -52,6 +59,7 @@ function convert(cents: number, markup: number, policy: Rule) {
   return rounded(numerator, 100n * 1_000_000n * 10_000n * BigInt(10_000 - policy.feeBps), BigInt(scale / 100));
 }
 export function calculate(costCents: number, quantity: number, policy: Rule, lane: Lane) {
+  check(hasCoverage(lane), "Missing DDP coverage", 503);
   check(Number.isSafeInteger(costCents) && costCents > 0 && Number.isInteger(quantity) && quantity > 0 && quantity <= 99, "Invalid cost or quantity");
   const currency = currencies[policy.country];
   const scale = scaleFor(currency);
@@ -103,11 +111,10 @@ export class PricingService {
 function eligible(policy: Rule) {
   const { country: code } = policy;
   if (policy.provider === "STRIPE") {
-    return ["AE", "SA", "QA"].includes(code) && process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET
+    return ["AE", "SA", "QA"].includes(code) && stripeCheckoutReady()
       ? policy.methods.filter(method => method === "CARD" || method === "APPLE_PAY") : [];
   }
-  if (process.env.GULF_TAP_ENABLED !== "true" || !process.env.TAP_SECRET_KEY?.startsWith("sk_test_") ||
-      !process.env.TAP_WEBHOOK_URL || !process.env.TAP_CHECKOUT_HOST || process.env.STRIPE_MODE === "live") return [];
+  if (!tapConfiguration.safeParse(process.env).success) return [];
   const regional = { MADA: ["SA"], KNET: ["KW"], BENEFIT: ["BH"], OMANNET: ["OM"],
     TABBY: ["SA", "AE", "KW"], TAMARA: ["SA"], STC_PAY: ["SA"], APPLE_PAY: ["SA", "AE", "KW", "QA", "BH"] };
   return policy.methods.filter(method => method === "CARD" || regional[method].some(value => value === code));
@@ -124,14 +131,15 @@ export class ShippingService {
     bgVariationId?: number; bgReturnable?: boolean; SKU?: string }, quantity: number, policy: Rule) {
     const enabled = eligible(policy);
     const configured = Boolean(checkoutReady() && process.env.PAYMENTS_ENABLED === "true" &&
-      process.env.BG_API_TOKEN && process.env.BG_STORE_ID && /^\d{6,12}$/.test(product.bgHsCode ?? ""));
+      supplierCredentials() && /^\d{6,12}$/.test(product.bgHsCode ?? ""));
     return policy.lanes
       .filter(lane => !lane.ownLabel || process.env.GULF_CUSTOM_LABELS_ENABLED === "true")
       .map(lane => {
         const price = calculate(product.bgCostCents, quantity, policy, lane);
         const methods = enabled.filter(method => method !== "TABBY" || price.totalMinor >= 1000);
+        const { ddpCoverageRef: _private, ...shipping } = lane;
         return {
-          ...price, ...lane, provider: policy.provider, methods, payable: configured && methods.length > 0,
+          ...price, ...shipping, provider: policy.provider, methods, payable: configured && methods.length > 0,
           customsNote: policy.customsNote,
           key: digest([String(product._id), product.bgCostCents, product.bgVendorId, product.bgVariationId, product.SKU,
             product.bgHsCode, product.bgReturnable, quantity, policy, lane.methodId, methods]),
