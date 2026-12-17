@@ -96,9 +96,14 @@ test("Tap disabled, live keys, expired retry windows and lookalike domains all f
   await assert.rejects(service.start(order), /transaction/);
   await assert.rejects(service.start(order), /precision/);
   await assert.rejects(service.start({ ...order, checkoutCreateStartedAt: new Date(0) }), /reconciliation/);
+  process.env.TAP_WEBHOOK_URL = "not-a-url";
+  await assert.rejects(service.start(order), /unavailable/);
+  process.env.TAP_WEBHOOK_URL = "https://api.example/tap";
   process.env.TAP_SECRET_KEY = "sk_live_invalid";
   await assert.rejects(service.start(order), /unavailable/);
   process.env.GULF_TAP_ENABLED = "false";
+  await assert.rejects(service.start(order), /unavailable/);
+  process.env.TAP_SECRET_KEY = "sk_test_offline";
   await assert.rejects(service.start(order), /unavailable/);
   assert.equal(calls.length, 3);
 });
@@ -156,6 +161,16 @@ test("Tap pending refunds, incorrect references, and retries outside the guarant
   await assert.rejects(service.refund({ ...command, startedAt: new Date(0) }), /reconciliation/);
   await assert.rejects(service.refund({ ...command, allowCreate: false }), /Reconcile/);
   assert.equal(calls.filter(call => call.method === "POST").length, 0);
+  assert.equal(events.length, 0);
+});
+
+test("Tap rejects a different original amount or an uncaptured charge before posting a refund", async t => {
+  const { calls, events, service } = sandbox(t, [charge, charge, charge, { ...charge, status: "AUTHORIZED" }]);
+  for (const patch of [{ paidMinor: 2339 }, { paidMinor: 2341 }, { amount: 2341 }, {}]) {
+    await assert.rejects(service.refund({ ...command, ...patch }), /original payment/);
+  }
+  assert.equal(calls.length, 4);
+  assert.ok(calls.every(call => call.method === "GET"));
   assert.equal(events.length, 0);
 });
 
