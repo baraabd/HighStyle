@@ -7,25 +7,6 @@ const emailTypeDef = gql`
     lastname: String!
   }
 
-  enum ProductType {
-    PHYSICAL
-    DIGITAL
-  }
-
-  input OrderProductInput {
-    productType: ProductType!
-    productId: ID!
-    quantity: Int!
-  }
-
-  input ShippingAddressInput {
-    street: String!
-    city: String!
-    state: String!
-    postalCode: String!
-    country: String!
-  }
-
   input InvoiceInput {
     id: ID!
     user: InvoiceUserInput!

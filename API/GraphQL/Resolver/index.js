@@ -19,58 +19,30 @@ const comingsoonResolver = require("./comingsoonResolver");
 const emailresolvers = require("./emailResolver");
 const dashboardResolver = require("./dashboardResolver");
 
-const resolver = {
-  Query: {
-    ...userResolver.Query,
-    ...customerResolver.Query,
-    ...categorySubcategoryResolver.Query,
-    ...couponResolver.Query,
-    ...productResolvers.Query,
-    ...cartResolvers.Query,
-    ...permissionsResolver.Query,
-    ...vendorResolver.Query,
-    ...salesResolver.Query,
-    ...mediaResolver.Query,
-    ...menuResolvers.Query,
-    ...pageResolvers.Query,
-    ...orderResolvers.Query,
-    ...notificationResolver.Query,
-    ...favouriteResolver.Query,
-    ...reviewResolvers.Query,
-    ...comingsoonResolver.Query,
-    ...dashboardResolver.Query
-  },
-  Mutation: {
-    ...userResolver.Mutation,
-    ...categorySubcategoryResolver.Mutation,
-    ...productResolvers.Mutation,
-    ...cartResolvers.Mutation,
-    ...couponResolver.Mutation,
-    ...vendorResolver.Mutation,
-    ...salesResolver.Mutation,
-    ...mediaResolver.Mutation,
-    ...customerResolver.Mutation,
-    ...menuResolvers.Mutation,
-    ...pageResolvers.Mutation,
-    ...orderResolvers.Mutation,
-    ...notificationResolver.Mutation,
-    ...favouriteResolver.Mutation,
-    ...reviewResolvers.Mutation,
-    ...comingsoonResolver.Mutation,
-    ...emailresolvers.Mutation
-  },
-  Category: {
-    ...fieldResolver.Category,
-  },
-  Subcategory: {
-    ...fieldResolver.Subcategory,
-  },
-  PhysicalProduct: {
-    ...fieldResolver.PhysicalProduct,
-  },
-  DigitalProduct: {
-    ...fieldResolver.DigitalProduct,
-  },
-};
+const { mergeResolvers } = require("../support/mergeResolvers");
+const { secureResolvers } = require("../../Security/resolverPolicy");
 
-module.exports = require("../../Security/resolverPolicy").secureResolvers(resolver);
+const resolver = mergeResolvers([
+  { name: "users", resolvers: userResolver },
+  { name: "customers", resolvers: customerResolver },
+  { name: "categories", resolvers: categorySubcategoryResolver },
+  { name: "coupons", resolvers: couponResolver },
+  { name: "products", resolvers: productResolvers },
+  { name: "carts", resolvers: cartResolvers },
+  { name: "permissions", resolvers: permissionsResolver },
+  { name: "vendors", resolvers: vendorResolver },
+  { name: "sales", resolvers: salesResolver },
+  { name: "media", resolvers: mediaResolver },
+  { name: "menus", resolvers: menuResolvers },
+  { name: "pages", resolvers: pageResolvers },
+  { name: "orders", resolvers: orderResolvers },
+  { name: "notifications", resolvers: notificationResolver },
+  { name: "favourites", resolvers: favouriteResolver },
+  { name: "reviews", resolvers: reviewResolvers },
+  { name: "comingSoon", resolvers: comingsoonResolver },
+  { name: "dashboard", resolvers: dashboardResolver },
+  { name: "email", resolvers: emailresolvers },
+  { name: "fields", resolvers: fieldResolver },
+]);
+
+module.exports = secureResolvers(resolver);

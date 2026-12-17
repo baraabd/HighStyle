@@ -1,7 +1,6 @@
 const gql = require("graphql-tag");
 
 const mediaTypeDef = gql`
-  scalar Upload
 
   type Media {
     id: ID!

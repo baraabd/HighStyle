@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
+const { PRODUCT_TYPES, INVENTORY_STATUSES, PAYMENT_STATUSES, ORDER_STATUSES } = require("../Domain/commerceContracts");
 
 const orderSchema = new Schema(
   {
@@ -9,7 +10,7 @@ const orderSchema = new Schema(
       {
         productType: {
           type: String,
-          enum: ["PHYSICAL", "DIGITAL"],
+          enum: [...PRODUCT_TYPES],
           required: false,
         },
         productId: {
@@ -38,7 +39,7 @@ const orderSchema = new Schema(
     checkoutCancelUrl: { type: String },
     checkoutExpiresAt: { type: Date },
     checkoutCreateStartedAt: { type: Date },
-    inventoryStatus: { type: String, enum: ["UNRESERVED", "RESERVED", "COMMITTED", "RELEASED"], default: "UNRESERVED" },
+    inventoryStatus: { type: String, enum: [...INVENTORY_STATUSES], default: "UNRESERVED" },
     inventoryReservedAt: { type: Date },
     inventoryCommittedAt: { type: Date },
     inventoryReleasedAt: { type: Date },
@@ -51,12 +52,12 @@ const orderSchema = new Schema(
     refundedAmountMinor: { type: Number, default: 0 },
     paymentStatus: {
       type: String,
-      enum: ["PENDING", "PAID", "FAILED", "CASH_ON_DELIVERY", "PARTIALLY_REFUNDED", "REFUNDED"],
+      enum: [...PAYMENT_STATUSES],
       default: "PENDING",
     },
     orderStatus: {
       type: String,
-      enum: ["PENDING", "SHIPPED", "DELIVERED", "COMPLETED", "CANCELED"],
+      enum: [...ORDER_STATUSES],
       default: "PENDING",
     },
     shippingAddress: {

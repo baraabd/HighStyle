@@ -26,19 +26,6 @@ const salesTypeDef = gql`
     createdAt: String!
   }
 
-  enum TransactionStatus {
-    PENDING
-    SUCCESSFUL
-    FAILED
-    PARTIALLY_REFUNDED
-    REFUNDED
-  }
-
-  enum ProductType {
-    PHYSICAL
-    DIGITAL
-  }
-
   type OrderProduct {
     productType: ProductType!
     productId: ID!
@@ -58,23 +45,6 @@ const salesTypeDef = gql`
     country: String!
   }
 
-  enum OrderStatus {
-    PENDING
-    SHIPPED
-    DELIVERED
-    COMPLETED
-    CANCELED
-  }
-
-  enum PaymentStatus {
-    PENDING
-    PAID
-    FAILED
-    CASH_ON_DELIVERY
-    PARTIALLY_REFUNDED
-    REFUNDED
-  }
-
   type CreateOrderResponse {
     user: ID!
     orderId: ID!
@@ -84,20 +54,6 @@ const salesTypeDef = gql`
     shippingAddress: ShippingAddressType!
     paymentStatus: PaymentStatus!
     orderStatus: OrderStatus!
-  }
-
-  input ShippingAddressInput {
-    street: String!
-    city: String!
-    state: String!
-    postalCode: String!
-    country: String!
-  }
-
-  input OrderProductInput {
-    productType: ProductType!
-    productId: ID!
-    quantity: Int!
   }
 
   type PaginatedOrders {

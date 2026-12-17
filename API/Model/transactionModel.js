@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
+const { TRANSACTION_STATUSES } = require("../Domain/commerceContracts");
 
 const transactionSchema = new Schema({
   order: {
@@ -12,7 +13,7 @@ const transactionSchema = new Schema({
   transactionAmount: { type: Number, required: true },
   transactionStatus: {
     type: String,
-    enum: ["PENDING", "SUCCESSFUL", "FAILED", "PARTIALLY_REFUNDED", "REFUNDED"],
+    enum: [...TRANSACTION_STATUSES],
     default: "PENDING",
   },
   paymentGateway: { type: String, required: true },

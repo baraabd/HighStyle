@@ -1,7 +1,6 @@
 const gql = require("graphql-tag");
 
 const categorySubcategoryTypeDef = gql`
-  scalar Upload
 
   enum ItemType {
     Physical

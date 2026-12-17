@@ -21,13 +21,6 @@ const orderTypeDefs = gql`
     paymentIntentClientSecret: String
   }
 
-  input ShippingAddressInput {
-    street: String!
-    city: String!
-    state: String!
-    postalCode: String!
-    country: String!
-  }
 `;
 
 module.exports = orderTypeDefs;

@@ -1,7 +1,7 @@
 "use strict";
 const CustomError = require("../Utilities/CustomError");
 const { objectId } = require("../Security/access");
-const { availableQuantity } = require("./inventory");
+const { availableQuantity } = require("../Domain/inventory");
 
 function quantity(value, allowZero = false) {
   if (!Number.isSafeInteger(value) || value < (allowZero ? 0 : 1) || value > 99) {
