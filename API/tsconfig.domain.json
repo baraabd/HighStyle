@@ -8,9 +8,13 @@
     "noEmit": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
-    "types": []
+    "types": [],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
   "include": [
-    "Domain/**/*.js"
+    "Domain/**/*.js",
+    "GraphQL/support/*.js",
+    "test/types/commerce-contracts.ts"
   ]
 }

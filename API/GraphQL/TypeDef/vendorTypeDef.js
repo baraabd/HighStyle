@@ -1,7 +1,6 @@
 const gql = require("graphql-tag");
 
 const vendorTypeDefs = gql`
-  scalar Upload
 
   enum BusinessType {
     Physical

@@ -1,4 +1,5 @@
 const Coupon = require("../../Model/couponModel");
+const CustomError = require("../../Utilities/CustomError");
 const { checkPermission } = require("../../Utilities/permissionMiddleware");
 
 const couponResolver = {
@@ -16,7 +17,6 @@ const couponResolver = {
           total: await Coupon.countDocuments(),
         };
       } catch (error) {
-        console.log(error);
         throw new CustomError(error.message, 500);
       }
     },

@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
+const { PRODUCT_STATUSES } = require("../Domain/commerceContracts");
 
 const physicalProductSchema = new Schema(
   {
@@ -23,7 +24,7 @@ const physicalProductSchema = new Schema(
     tags: { type: [String] },
     status: {
       type: String,
-      enum: ["Available", "Unavailable"],
+      enum: [...PRODUCT_STATUSES],
       default: "Available",
     },
     images: {

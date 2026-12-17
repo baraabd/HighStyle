@@ -1,12 +1,6 @@
 const gql = require("graphql-tag");
 
 const productTypeDef = gql`
-  scalar Upload
-
-  enum ProductStatus {
-    Available
-    Unavailable
-  }
 
   type Category {
     id: ID!
@@ -50,12 +44,6 @@ const productTypeDef = gql`
     currentPage: Int!
     totalPages: Int!
     total: Int!
-  }
-
-  enum LicenseType {
-    single_use
-    multi_use
-    lifetime
   }
 
   input PhysicalProductInput {

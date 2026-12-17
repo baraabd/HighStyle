@@ -1,4 +1,5 @@
 const gql = require("graphql-tag");
+const commerceTypeDef = require("./commerceTypeDef");
 const userTypeDefs = require("./userTypeDef");
 const categorySubcategoryTypeDef = require("./categorySubcategoryTypeDef");
 const productTypeDef = require("./productTypeDef");
@@ -20,6 +21,7 @@ const emailTypeDef = require("./emailTypeDef");
 const dashboardTypeDef = require("./dashboardTypeDef");
 
 const typeDefs = gql`
+  ${commerceTypeDef}
   ${userTypeDefs}
   ${categorySubcategoryTypeDef}
   ${productTypeDef}

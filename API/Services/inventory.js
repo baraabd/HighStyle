@@ -3,12 +3,7 @@ const CustomError = require("../Utilities/CustomError");
 const { objectId } = require("../Security/access");
 const Product = require("../Model/physicalProductModel");
 
-function availableQuantity(product) {
-  const onHand = product.stockQuantity;
-  const held = product.reservedQuantity ?? 0;
-  if (!Number.isSafeInteger(onHand) || !Number.isSafeInteger(held) || held < 0 || onHand < held) return 0;
-  return onHand - held;
-}
+const { availableQuantity } = require("../Domain/inventory");
 
 function physicalQuantities(products) {
   const totals = new Map();

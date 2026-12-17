@@ -1,7 +1,6 @@
 const gql = require("graphql-tag");
 
 const userTypeDefs = gql`
-  scalar Upload
 
   type userPermission {
     id: ID

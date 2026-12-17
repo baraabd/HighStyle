@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
+const { PRODUCT_STATUSES, LICENSE_TYPES } = require("../Domain/commerceContracts");
 
 const digitalProductSchema = new Schema(
   {
@@ -12,7 +13,7 @@ const digitalProductSchema = new Schema(
     discount: { type: Number, default: 0, min: 0, max: 100, validate: Number.isFinite },
     licenseType: {
       type: String,
-      enum: ["single_use", "multi_use", "lifetime"],
+      enum: [...LICENSE_TYPES],
       required: true,
     },
     fileFormat: { type: String, required: true },
@@ -24,7 +25,7 @@ const digitalProductSchema = new Schema(
     metaDescription: { type: String },
     status: {
       type: String,
-      enum: ["Available", "Unavailable"],
+      enum: [...PRODUCT_STATUSES],
       default: "Unavailable",
     },
     images: {
