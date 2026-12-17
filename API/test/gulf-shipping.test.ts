@@ -151,7 +151,7 @@ test("MongoDB atomic dispatch, retries and shipment timeline with durable milest
     const result = structuredClone(remote);
     let creates = 0, patches = 0, uploads = 0;
     const provider = Object.assign(new BrandsGatewayClient(), {
-      recheck: async () => {},
+      recheck: async () => 2,
       createOrder: async () => {
         creates++;
         if (creates === 1) throw new SupplierRejected("REJECTED");
@@ -226,7 +226,7 @@ test("MongoDB atomic dispatch, retries and shipment timeline with durable milest
     await Order.create(queued);
     let writes = 0, lookups = 0;
     const healthy = new OrderDispatchService(Object.assign(new BrandsGatewayClient(), {
-      recheck: async () => {},
+      recheck: async () => 2,
       createOrder: async (body: CreateOrder) => {
         writes++;
         return { ...body, shipping: remote.shipping, id: 714, status: "on_hold", tracking_info: [] };
