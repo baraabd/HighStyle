@@ -22,6 +22,7 @@ export const GET_TRANSACTION = gql`
             quantity
           }
           finalTotal
+          currency
           paymentStatus
           orderStatus
           shippingAddress {
@@ -65,6 +66,8 @@ export const GET_ORDER_LIST = gql`
           quantity
         }
         finalTotal
+        currency
+        isGulf
         paymentStatus
         orderStatus
         shippingAddress {

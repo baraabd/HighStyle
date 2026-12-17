@@ -28,7 +28,7 @@ test("all current Mongoose registrations retain unique owners and collections", 
     collections.add(model.collection.name);
   }
   assert.deepEqual([...names].sort(), mongoose.modelNames().sort());
-  assert.equal(names.size, 22);
+  assert.equal(names.size, 25);
   assert.equal(mongoose.connection.readyState, 0, "Schema inspection must not open a database connection");
 });
 
@@ -50,7 +50,11 @@ test("Mongoose validators consume the canonical tuples without changing their va
 });
 
 test("the executable GraphQL schema preserves every legacy field, input and default", async () => {
-  const before = makeExecutableSchema({ typeDefs: legacy.compositionOrder.map(file => require(`./fixtures/s01-legacy/${file}`)) });
+  const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
+  const original = legacy.compositionOrder.map(file => require(`./fixtures/s01-legacy/${file}`));
+  const before = makeExecutableSchema({
+    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef")], resolvers: { Upload },
+  });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   assert.equal(printSchema(lexicographicSortSchema(after)), printSchema(lexicographicSortSchema(before)));
@@ -64,5 +68,9 @@ test("resolver assembly retains every existing operation and field resolver", ()
   const baseline = require("./fixtures/resolver-contract-v1.json");
   const resolvers = require("../GraphQL/Resolver");
   const actual = Object.fromEntries(Object.keys(resolvers).sort().map(type => [type, Object.keys(resolvers[type]).sort()]));
-  assert.deepEqual(actual, baseline);
+  const expected = structuredClone(baseline);
+  for (const [type, fields] of Object.entries(require("../GraphQL/Resolver/gulfResolver"))) {
+    expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
+  }
+  assert.deepEqual(actual, expected);
 });

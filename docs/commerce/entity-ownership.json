@@ -70,12 +70,24 @@
       "path": "API/Model/receiptOutboxModel.js"
     },
     {
+      "model": "ReturnRequest",
+      "path": "API/Model/returnRequestModel.js"
+    },
+    {
       "model": "Review",
       "path": "API/Model/reviewModel.js"
     },
     {
+      "model": "Shipment",
+      "path": "API/Model/shipmentModel.js"
+    },
+    {
       "model": "SubCategory",
       "path": "API/Model/subCategoryModel.js"
+    },
+    {
+      "model": "SyncRun",
+      "path": "API/Model/syncRunModel.js"
     },
     {
       "model": "Transaction",
@@ -110,14 +122,21 @@
     "Notifications": [
       "Notification",
       "ReceiptOutbox"
+    ],
+    "ReturnRequest": [
+      "ReturnRequest"
+    ],
+    "Shipment": [
+      "Shipment"
+    ],
+    "SyncRun": [
+      "SyncRun"
+    ],
+    "Variant": [
+      "PhysicalProduct"
     ]
   },
-  "plannedIndependentEntities": [
-    "Variant",
-    "Shipment",
-    "ReturnRequest",
-    "SyncRun"
-  ],
+  "plannedIndependentEntities": [],
   "prohibitedShadowModels": [
     "Product",
     "Payment",

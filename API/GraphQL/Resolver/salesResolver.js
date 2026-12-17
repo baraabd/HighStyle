@@ -44,6 +44,7 @@ module.exports = {
     updateOrderStatus: async (_, { orderId, orderStatus, paymentStatus }) => {
       const order = await Order.findById(objectId(orderId));
       if (!order) throw new CustomError("Order not found", 404);
+      if (order.bgOrderId) throw new CustomError("Supplier orders use verified tracking", 409);
       if (paymentStatus !== order.paymentStatus) throw new CustomError("Payment status cannot be changed manually", 403);
       if (!canTransitionOrder(order.orderStatus, orderStatus)) throw new CustomError("Invalid fulfillment transition", 409);
       if (orderStatus === "SHIPPED" && !["PAID", "CASH_ON_DELIVERY"].includes(order.paymentStatus)) throw new CustomError("Payment is required before shipment", 409);

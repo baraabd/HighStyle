@@ -1,3 +1,4 @@
+import { orderMoney } from "@/utils/orderMoney";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { useQuery } from "@apollo/client";
@@ -42,6 +43,7 @@ const SalesOrders = () => {
   }, []);
 
   const toggleModal = (order: any) => {
+    if (order?.isGulf !== false) return;
     setSelectedOrder(order);
     setModal(!modal);
   };
@@ -81,6 +83,7 @@ const SalesOrders = () => {
 
   const handleSubmit = async (event: any) => {
     event?.preventDefault();
+    if (selectedOrder?.isGulf !== false) return;
     const obj = {
       messageDate: new Date().toISOString(),
       messageFunction: "PickupBooking",
@@ -234,7 +237,7 @@ const SalesOrders = () => {
                             <td className="align-middle">
                               {item?.user?.firstname || "N/A"}
                             </td>
-                            <td className="align-middle">{item?.finalTotal.toFixed(2)}$</td>
+                            <td className="align-middle"><bdi>{orderMoney(item, i18LangStatus)}</bdi></td>
                             <td className="align-middle">
                               {item?.paymentStatus || "N/A"}
                             </td>
@@ -244,9 +247,15 @@ const SalesOrders = () => {
                               {item?.products.reduce((sum: any, item: any) => sum + item.quantity, 0)}
                             </td>
                             <td className="align-middle">{formatedDate(parseInt(item.createdAt))}</td>
-                            <td className="align-middle"> <button className="saleorders-btn" onClick={() => toggleModal(item)}>
-                              <LocalShippingIcon />
-                            </button></td>
+                            <td className="align-middle">
+                              {item.isGulf === false ? (
+                                <button className="saleorders-btn" onClick={() => toggleModal(item)} aria-label={i18LangStatus === "ar" ? "حجز الاستلام" : "Book pickup"}>
+                                  <LocalShippingIcon />
+                                </button>
+                              ) : item.isGulf && process.env.NEXT_PUBLIC_GULF_ENABLED === "true" ? (
+                                <a href={`/${i18LangStatus}/sales/gulf`}>{t("Gulf operations")}</a>
+                              ) : "—"}
+                            </td>
                           </tr>
                         ))
                       )}

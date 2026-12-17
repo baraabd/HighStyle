@@ -1,3 +1,4 @@
+const gulfTypeDef = require("./gulfTypeDef");
 const gql = require("graphql-tag");
 const commerceTypeDef = require("./commerceTypeDef");
 const userTypeDefs = require("./userTypeDef");
@@ -41,6 +42,7 @@ const typeDefs = gql`
   ${comingsoonTypeDef}
   ${emailTypeDef}
   ${dashboardTypeDef}
+  ${gulfTypeDef}
 `;
 
 module.exports = typeDefs;

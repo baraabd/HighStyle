@@ -68,6 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p ../test-results
+          npm run build:gulf
           node -e "require('./app').buildSchema().then(() => console.log('GraphQL schema constructed'))"
           node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=../test-results/api-junit.xml test/*.test.js
       - name: Exercise one-time admin provisioning against a second isolated MongoDB replica set

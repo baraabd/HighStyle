@@ -1,36 +1,23 @@
-const Coupon = require("../../Model/couponModel");
+"use strict";
 const Vendor = require("../../Model/vendorModel");
 const Order = require("../../Model/orderModel");
 const Message = require("../../Model/notificationModel");
-const CustomError = require("../../Utilities/CustomError");
-const PhysicalProduct = require("../../Model/physicalProductModel")
+const PhysicalProduct = require("../../Model/physicalProductModel");
 const DigitalProduct = require("../../Model/digitalProductModel");
 
-const dashboardResolver = {
+module.exports = {
   Query: {
-    getAllCardDashboard: async (root, args, context) => {
-      try {
-        const Orders = await Order.find();
-        let totalEarning = Orders.filter(
-          (order) => order.paymentStatus === "PAID"
-        ).reduce((sum, order) => sum + order.finalTotal, 0);
-        const sumofvendor = (await Vendor.find()).length;
-        const countMessage = (await Message.find()).length;
-        const physicalProducts = (await PhysicalProduct.find()).length
-        const digitalProducts = (await DigitalProduct.find()).length;
-        const obj = {
-          earning: totalEarning,
-          vendors: sumofvendor,
-          message: countMessage,
-          products: physicalProducts + digitalProducts,
-        };
-        return obj;
-      } catch (error) {
-        console.error("Error fetching category:", error);
-        throw new CustomError(error.message, 500);
-      }
+    getAllCardDashboard: async () => {
+      // The legacy earnings card is denominated in USD. Never add unlike currencies.
+      const [totals, vendors, message, physical, digital] = await Promise.all([
+        Order.aggregate([
+          { $match: { paymentStatus: "PAID", disputedAt: null, currency: { $in: ["USD", "usd", null] } } },
+          { $group: { _id: null, total: { $sum: "$finalTotal" } } },
+        ]),
+        Vendor.countDocuments(), Message.countDocuments(),
+        PhysicalProduct.countDocuments(), DigitalProduct.countDocuments(),
+      ]);
+      return { earning: totals[0]?.total ?? 0, vendors, message, products: physical + digital };
     },
   },
 };
-
-module.exports = dashboardResolver;

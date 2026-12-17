@@ -10,6 +10,9 @@ const transactionSchema = new Schema({
     required: true,
   },
   user: { type: Schema.Types.ObjectId, ref: "Customer", required: true },
+  currency: String,
+  amountMinor: Number,
+  disputedAt: Date,
   transactionAmount: { type: Number, required: true },
   transactionStatus: {
     type: String,

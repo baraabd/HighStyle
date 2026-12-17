@@ -7,11 +7,13 @@ const limitAuth = createAttemptLimiter();
 const AUTH_OPERATIONS = new Set(["login", "loginCustomer", "createCustomer", "forgetPassword", "resetPassword", "notifyMe"]);
 
 const PUBLIC = new Set([
+  "Query.gulfCatalog", "Query.gulfQuotes",
   "Query.categories", "Query.category", "Query.subcategories", "Query.subcategory",
   "Query.physicalProducts", "Query.physicalProduct", "Query.digitalProducts", "Query.digitalProduct", "Query.getReviews",
   "Mutation.login", "Mutation.loginCustomer", "Mutation.createCustomer", "Mutation.forgetPassword", "Mutation.resetPassword", "Mutation.notifyMe", "Mutation.logout",
 ]);
 const CUSTOMER = new Set([
+  "Query.gulfJourney", "Mutation.startGulfCheckout", "Mutation.requestGulfReturn", "Mutation.shipGulfReturn",
   "Query.currentCustomer", "Query.getCart", "Query.GetMyOrder", "Query.getFavourites",
   "Mutation.createCart", "Mutation.updateCart", "Mutation.deleteCart", "Mutation.AddOrder", "Mutation.cancelCheckout",
   "Mutation.addToFavourite", "Mutation.removeFromFavourite", "Mutation.writeReview", "Mutation.updateReview",
@@ -32,6 +34,8 @@ const ADMIN = new Set([
 ]);
 // These legacy records have no tenant field. They are not safe for arbitrary company admins.
 const PLATFORM = new Set([
+  "Query.gulfOperations", "Query.gulfSyncRuns", "Mutation.reviewGulfReturn", "Mutation.syncGulfCatalog",
+  "Mutation.retryGulfDispatch", "Mutation.reconcileGulfDispatch", "Mutation.pollGulfTracking", "Mutation.uploadGulfLabel",
   "Query.getCarts", "Query.getAllOrders", "Query.getOrderById", "Query.getAllTransactions", "Query.getTransactionById",
   "Query.getAllNotification", "Query.getAllEmails", "Query.getAllCardDashboard", "Query.getAllCoupons", "Query.getCouponByID",
   "Mutation.createCoupon", "Mutation.updateCoupon", "Mutation.deleteCoupons", "Mutation.sendInvoiceEmail", "Mutation.updateOrderStatus",

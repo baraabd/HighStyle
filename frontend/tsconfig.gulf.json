@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "incremental": false
+  },
+  "include": ["next-env.d.ts", "components/gulf/**/*.ts", "components/gulf/**/*.tsx", "pages/[lng]/gulf.tsx"]
+}

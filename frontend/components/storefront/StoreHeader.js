@@ -22,6 +22,9 @@ function merchantPortalHref(locale) {
 
 export default function StoreHeader() {
   const { text, locale } = useStoreText();
+  const gulfLink = process.env.NEXT_PUBLIC_GULF_ENABLED === "true"
+    ? <LocalLink href="/gulf">{locale === "ar" ? "مختارات الخليج" : "Gulf edit"}</LocalLink>
+    : null;
   const merchantHref = merchantPortalHref(locale);
   const merchantLabel = locale === "ar" ? "بوابة التاجر" : "Merchant portal";
   const router = useRouter();
@@ -64,6 +67,7 @@ export default function StoreHeader() {
         <LocalLink href="/" className="hs-wordmark" aria-label="HighStyle home"><HighStyleMark /></LocalLink>
         <nav className="hs-desktop-nav" aria-label={text("shop")}>
           <LocalLink href="/#collection">{text("shop")}</LocalLink>
+          {gulfLink}
           <LocalLink href="/page/account/orders">{text("orders")}</LocalLink>
           {merchantHref && <a className="hs-merchant-desktop" href={merchantHref}>{merchantLabel}</a>}
         </nav>
@@ -84,7 +88,7 @@ export default function StoreHeader() {
           <LocalLink className="hs-icon-button hs-bag-link" href="/page/account/cart" aria-label={`${text("bag")}${count ? ` (${count})` : ""}`}><Icon name="bag" />{count > 0 && <span className="hs-count">{count > 99 ? "99+" : count}</span>}</LocalLink>
         </div>
       </div>
-      {merchantHref && <div className="hs-container hs-merchant-mobile"><a href={merchantHref}>{merchantLabel}</a></div>}
+      {(merchantHref || gulfLink) && <div className="hs-container hs-merchant-mobile">{gulfLink}{merchantHref && <a href={merchantHref}>{merchantLabel}</a>}</div>}
       {customer && <div className="hs-container hs-account-row"><span>{customer.firstname}</span><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></div>}
     </header>
   </>;

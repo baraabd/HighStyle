@@ -41,6 +41,14 @@ async function applyProviderSnapshot(checkout) {
 
 async function reconcileCheckout(order, stripe, { cancel = false, now = new Date() } = {}) {
   if (order.inventoryStatus !== "RESERVED" || order.paymentStatus !== "PENDING") return;
+  if (order.paymentProvider === "TAP") {
+    const { checkout: gulfCheckout } = await require("../Gulf-build").services();
+    await gulfCheckout.reconcileTap(order, cancel);
+    return;
+  }
+  if (order.bgOrderId && order.checkoutLive !== (process.env.STRIPE_MODE === "live")) {
+    throw new CustomError("Checkout mode mismatch", 409);
+  }
   let checkout;
   if (!order.checkoutSessionId && order.checkoutExpiresAt.getTime() - now.getTime() <= 31 * 60000) {
     checkout = await findUnlinkedSession(order, stripe);
@@ -70,7 +78,7 @@ async function cancelCheckout(orderId, context, stripeClient) {
   requireOwnership(order.customer, customerId);
   if (order.inventoryStatus === "RELEASED") return order;
   if (order.paymentStatus !== "PENDING") throw new CustomError("A paid order cannot be canceled from checkout", 409);
-  const stripe = stripeClient || require("./stripeClient").getStripe();
+  const stripe = order.paymentProvider === "TAP" ? null : stripeClient || require("./stripeClient").getStripe();
   await reconcileCheckout(order, stripe, { cancel: true });
   const current = await Order.findById(order._id);
   if (current.inventoryStatus === "RESERVED") throw new CustomError("The payment provider is still processing this checkout. Your stock remains reserved; please retry.", 409);
@@ -80,12 +88,12 @@ async function cancelCheckout(orderId, context, stripeClient) {
 
 async function reconcileReservations({ stripeClient, now = new Date(), limit = 25 } = {}) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new Error("Invalid reservation reconciliation batch size");
-  const stripe = stripeClient || require("./stripeClient").getStripe();
   const orders = await Order.find({ inventoryStatus: "RESERVED", paymentStatus: "PENDING", reservationCheckAfter: { $lte: now } })
     .sort({ reservationCheckAfter: 1 }).limit(limit);
   const result = { checked: orders.length, failed: 0 };
   for (const order of orders) {
     try {
+      const stripe = order.paymentProvider === "TAP" ? null : stripeClient || require("./stripeClient").getStripe();
       await reconcileCheckout(order, stripe, { now });
       await Order.updateOne({ _id: order._id, inventoryStatus: "RESERVED" }, {
         $set: { reservationCheckedAt: now, reservationCheckAfter: new Date(now.getTime() + 60000) }, $unset: { reservationError: 1 },

@@ -7,7 +7,10 @@
     "start": "node server.js",
     "test": "node --test test/*.test.js",
     "test:unit": "node --test test/access.test.js test/pricing.test.js test/http.test.js test/policy.test.js test/auth.test.js",
-    "bootstrap:local-admin": "node scripts/bootstrap-local-admin.js"
+    "bootstrap:local-admin": "node scripts/bootstrap-local-admin.js",
+    "build:gulf": "tsc -p tsconfig.gulf.json",
+    "prestart": "npm run build:gulf",
+    "pretest": "npm run build:gulf"
   },
   "repository": {
     "type": "git",
@@ -23,9 +26,12 @@
     "@apollo/server": "^5.5.2",
     "@as-integrations/express4": "^1.1.2",
     "@graphql-tools/schema": "^10.0.0",
+    "@nestjs/common": "11.2.14",
+    "@nestjs/core": "11.2.14",
     "bcryptjs": "^3.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
+    "csv-parse": "7.0.3",
     "dotenv": "^17.0.0",
     "express": "^4.22.3",
     "fuse.js": "^3.4.3",
@@ -36,7 +42,11 @@
     "lodash": "^4.17.24",
     "mongoose": "9.13.3",
     "nodemailer": "^10.6.0",
-    "stripe": "^23.1.0"
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "saxes": "6.0.0",
+    "stripe": "^23.1.0",
+    "zod": "4.6.7"
   },
   "engines": {
     "node": ">=22.16 <25"
@@ -44,5 +54,9 @@
   "private": true,
   "overrides": {
     "@graphql-tools/utils": "12.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
   }
 }

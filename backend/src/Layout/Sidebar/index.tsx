@@ -31,7 +31,12 @@ const Sidebar = () => {
   const userDetail = localStorage.getItem('userDetail') || '{}';
 
   let permissions: Record<string, unknown> = {};
-  try { permissions = JSON.parse(userDetail).permissions || {}; } catch (_) {}
+  let isAdmin = false;
+  try {
+    const profile = JSON.parse(userDetail);
+    permissions = profile.permissions || {};
+    isAdmin = profile.role === "Admin";
+  } catch (_) {}
 
   const handleLogOut = async () => {
     try {
@@ -52,7 +57,9 @@ const Sidebar = () => {
     const modules = Object.keys(permissions);
     const current = window.location.pathname.replace(/^\/(ar|en|sv|es|fr|pt)(?=\/)/, "");
     const copy = (item: MenuItem): MenuItem => {
-      const children = item.children?.map(copy);
+      const children = item.children
+        ?.filter(child => child.path !== "/sales/gulf" || isAdmin)
+        .map(copy);
       return { ...item, children, active: item.path === current || Boolean(children?.some(child => child.active)) };
     };
     setMainMenu(MENUITEMS.filter((item: MenuItem) => modules.includes(item.title)).map(copy));
@@ -158,7 +165,7 @@ const Sidebar = () => {
                   onClick={() => setNavActive(childrenItem)}
                 >
                   <i className="fa fa-circle"></i>
-                  {childrenItem.title}{" "}
+                  {t(childrenItem.title)}{" "}
                 </Link>
               ) : (
                 ""
@@ -202,7 +209,7 @@ const Sidebar = () => {
 
   return (
     <Fragment>
-      <div className={`page-sidebar ${sidebar && "open"}`}>
+      <div id="admin-navigation" className={`page-sidebar ${sidebar && "open"}`}>
         <div className="main-header-left d-none d-lg-block">
           <div className="logo-wrapper md-logo-wrapper"><span className="md-admin-logo" aria-label="HighStyle"><span className="md-brand-mark" aria-hidden="true">HS</span><span className="md-brand-type">HighStyle<small>MERCHANT / ADMIN</small></span></span>
             <Link href={`/${i18LangStatus}/dashboard`}>

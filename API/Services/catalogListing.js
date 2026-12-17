@@ -35,6 +35,7 @@ function listingOptions(args = {}, physical = false) {
 
 async function listCatalog(Model, args, physical = false, verifiedCompany = null, publishedOnly = false) {
   const { query, sort, page, limit, skip } = listingOptions(args, physical);
+  if (physical) query.bgProductId = { $exists: false };
   if (publishedOnly) query.status = "Available";
   if (verifiedCompany !== null) query.company = verifiedCompany; // server-owned only
   const result = await Model.aggregate([

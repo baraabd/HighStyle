@@ -1,3 +1,4 @@
+import { orderMoney } from "@/utils/orderMoney";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { useQuery } from "@apollo/client";
@@ -74,7 +75,7 @@ const SalesTransaction = () => {
                               <td className="align-middle">
                                 {item?.order?.user?.firstname || "N/A"}
                               </td>
-                              <td className="align-middle">{item?.order?.finalTotal.toFixed(2)}$</td>
+                              <td className="align-middle"><bdi>{orderMoney(item?.order, i18LangStatus)}</bdi></td>
                               <td className="align-middle">
                                 {item?.order?.paymentStatus || "N/A"}
                               </td>

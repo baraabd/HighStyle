@@ -43,7 +43,7 @@ test("real local-demo CLI: seed, login, scoped catalog, replay, rotation and rol
     await db.collection("highstyle_ci_lease").insertOne({ _id: "demo-readiness", owner: leaseId });
     owned = true;
     fs.mkdirSync(sandboxApi, { recursive: true });
-    for (const directory of ["scripts", "Model", "Utilities", "Security", "Services", "GraphQL"]) {
+    for (const directory of ["scripts", "Domain", "Model", "Utilities", "Security", "Services", "GraphQL"]) {
       fs.cpSync(path.join(apiRoot, directory), path.join(sandboxApi, directory), { recursive: true });
     }
     fs.symlinkSync(path.join(apiRoot, "node_modules"), path.join(sandboxApi, "node_modules"), "dir");

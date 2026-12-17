@@ -94,6 +94,9 @@ export const MENUITEMS: any = [
     type: "sub",
     active: false,
     children: [
+      ...(process.env.NEXT_PUBLIC_GULF_ENABLED === "true"
+        ? [{ path: "/sales/gulf", title: "Gulf operations", type: "link" }]
+        : []),
       { path: "/sales/orders", title: "Orders", type: "link" },
       { path: "/sales/transactions", title: "Transactions", type: "link" },
     ],

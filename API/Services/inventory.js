@@ -40,7 +40,7 @@ async function commitInventory(order, session) {
   if (order.inventoryStatus !== "RESERVED") throw new CustomError("Inventory reconciliation is required before accepting this payment", 503);
   for (const [id, quantity] of physicalQuantities(order.products)) {
     const result = await Product.updateOne({ _id: id, stockQuantity: { $gte: quantity }, reservedQuantity: { $gte: quantity } },
-      { $inc: { stockQuantity: -quantity, reservedQuantity: -quantity, __v: 1 } }, { session });
+      { $inc: { stockQuantity: -quantity, reservedQuantity: -quantity, __v: 1, ...(order.bgOrderId && order.paymentLive ? { bgSold: quantity } : {}) } }, { session });
     if (result.modifiedCount !== 1) throw new CustomError("Inventory reservation could not be committed", 503);
   }
   order.inventoryStatus = "COMMITTED";

@@ -1,4 +1,6 @@
+import type { OrderList } from "@/Components/Sales/order";
 import { useTranslation } from "@/app/i18n/client";
+import { orderMoney } from "@/utils/orderMoney";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { GET_ORDER_LIST } from "@/GraphQL/Queries/transactionQueries";
 import { useAppSelector } from "@/Redux/Hooks";
@@ -7,7 +9,7 @@ import Link from "next/link";
 import { Button, Card, CardBody, Col, Table } from "reactstrap";
 
 const LatestOrders = () => {
-  const { data, loading, refetch } = useQuery(GET_ORDER_LIST);
+  const { data } = useQuery<OrderList>(GET_ORDER_LIST);
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
@@ -27,10 +29,10 @@ const LatestOrders = () => {
                 </tr>
               </thead>
               <tbody>
-                {data?.getAllOrders?.orders.slice(0, 4).map((order: any, index: any) => (
-                  <tr key={index}>
-                    <td>{index + 1}</td>
-                    <td className="digits">$ {order.finalTotal.toFixed(2)}</td>
+                {data?.getAllOrders?.orders.slice(0, 4).map(order => (
+                  <tr key={order.id}>
+                    <td><bdi>{order.id}</bdi></td>
+                    <td className="digits"><bdi>{orderMoney(order, i18LangStatus)}</bdi></td>
                     <td className="font-primary">{order.paymentStatus}</td>
                     <td className="digits">{order.orderStatus}</td>
                   </tr>

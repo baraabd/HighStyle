@@ -16,10 +16,21 @@ async function startServer() {
   const hello = await mongoose.connection.db.admin().command({ hello: 1 });
   if (process.env.PAYMENTS_ENABLED === "true") {
     if (!hello.setName && hello.msg !== "isdbgrid") throw new Error("Payments require MongoDB transactions (replica set or sharded cluster)");
-    for (const key of ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "FRONTEND_URL"]) if (!process.env[key]) throw new Error(`${key} is required for checkout`);
-    require("./Services/stripeClient").getStripe();
+    if (!process.env.FRONTEND_URL) throw new Error("FRONTEND_URL is required for checkout");
+    const tap = process.env.GULF_ENABLED === "true" && process.env.GULF_TAP_ENABLED === "true";
+    if (tap) require("./Gulf-build/tap/client").config();
+    if (!tap || process.env.STRIPE_SECRET_KEY || process.env.STRIPE_WEBHOOK_SECRET) {
+      if (!process.env.STRIPE_WEBHOOK_SECRET) throw new Error("STRIPE_WEBHOOK_SECRET is required for checkout");
+      require("./Services/stripeClient").getStripe();
+    }
   }
   await Promise.all([require("./Model/cartModel").init(), require("./Model/orderModel").init(), require("./Model/transactionModel").init(), require("./Model/paymentEventModel").init(), require("./Model/receiptOutboxModel").init()]);
+  let stopGulf;
+  if (process.env.GULF_ENABLED === "true") {
+    if (!hello.setName && hello.msg !== "isdbgrid") throw new Error("Gulf commerce requires MongoDB transactions");
+    await Promise.all(["physicalProduct", "shipment", "returnRequest", "syncRun"].map(name => require("./Model/" + name + "Model").init()));
+    stopGulf = await require("./Gulf-build").startWorkers();
+  }
   const { app, server } = await createApp();
   const http = createServer(app);
   await new Promise((resolve, reject) => { http.once("error", reject); http.listen({ port, host }, resolve); });
@@ -55,6 +66,7 @@ async function startServer() {
     clearInterval(reservationTimer);
     await new Promise(resolve => http.close(resolve));
     await server.stop();
+    await stopGulf?.();
     await mongoose.disconnect();
   }
   process.once("SIGTERM", () => { stop().catch(() => { process.exitCode = 1; }); });

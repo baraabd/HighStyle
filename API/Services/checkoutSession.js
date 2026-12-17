@@ -3,6 +3,13 @@ const Order = require("../Model/orderModel");
 const CustomError = require("../Utilities/CustomError");
 
 function sessionParameters(order) {
+  if (order.paymentProvider === "TAP") throw new CustomError("Provider mismatch", 409);
+  const fees = order.bgOrderId ? [
+    ["International shipping", order.shippingMinor],
+    ...(order.deliveryTerms === "DDP" ? [["Duties", order.dutyMinor], ["Tax", order.taxMinor]] : []),
+  ].filter(([, amount]) => amount > 0).map(([name, unit_amount]) => ({
+    price_data: { currency: order.currency, product_data: { name }, unit_amount }, quantity: 1,
+  })) : [];
   const metadata = { orderId: String(order._id), customerId: String(order.customer) };
   return {
     mode: "payment", payment_method_types: ["card"], customer_email: order.checkoutEmail,
@@ -13,7 +20,7 @@ function sessionParameters(order) {
     line_items: order.products.map(item => ({
       price_data: { currency: order.currency, product_data: { name: [item.title, item.color, item.size].filter(Boolean).join(" · ").slice(0, 500) }, unit_amount: item.unitAmountMinor },
       quantity: item.quantity,
-    })),
+    })).concat(fees),
     metadata, payment_intent_data: { metadata },
   };
 }
@@ -65,6 +72,9 @@ async function findUnlinkedSession(order, stripe) {
 }
 
 async function ensureCheckoutSession(order, stripe, now = new Date()) {
+  if (order.bgOrderId && order.checkoutLive !== (process.env.STRIPE_MODE === "live")) {
+    throw new CustomError("Checkout mode mismatch", 409);
+  }
   if (order.checkoutSessionId) {
     const checkout = await stripe.checkout.sessions.retrieve(order.checkoutSessionId);
     assertCheckoutSession(order, checkout);
@@ -78,8 +88,11 @@ async function ensureCheckoutSession(order, stripe, now = new Date()) {
     if (existing) return existing;
     throw new CustomError("Checkout is awaiting provider reconciliation. Please retry shortly.", 503);
   }
+  if (order.bgOrderId && !require("../Gulf-build/pricing").checkoutReady()) {
+    throw new CustomError("Supplier fulfillment is unavailable", 503);
+  }
   const current = await Order.findOneAndUpdate({ _id: order._id, inventoryStatus: "RESERVED", paymentStatus: "PENDING" },
-    { $min: { checkoutCreateStartedAt: now } }, { new: true });
+    { $min: { checkoutCreateStartedAt: now } }, { returnDocument: "after" });
   if (!current) throw new CustomError("Checkout state changed; refresh and retry", 409);
   // Provider I/O deliberately happens after the stock transaction commits.
   // A timeout is ambiguous: leave the reservation intact and reuse this exact key.

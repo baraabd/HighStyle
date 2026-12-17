@@ -11,8 +11,9 @@ import { usePathname } from "next/navigation";
 const layout = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
   const isArabic = pathname?.startsWith("/ar");
+  const gulf = pathname?.endsWith("/sales/gulf");
   return (
-    <StaffSessionBoundary><div className="md-admin-shell" dir={isArabic ? "rtl" : "ltr"}>
+    <StaffSessionBoundary><div className="md-admin-shell" data-gulf={gulf || undefined} dir={isArabic ? "rtl" : "ltr"}>
       <div className="page-wrapper">
         <Header />
         <div className="page-body-wrapper">
@@ -25,7 +26,7 @@ const layout = ({ children }: { children: ReactNode }) => {
           <Footer />
         </div>
       </div>
-      <Customizer />
+      {!gulf && <Customizer />}
     </div></StaffSessionBoundary>
   );
 };

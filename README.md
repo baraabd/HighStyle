@@ -9,8 +9,10 @@ Automatic CI/CD is paused. All six retained GitHub workflows require manual
 dispatch; none run on pushes or pull requests in this development source.
 Do not dispatch cloud workflows or publish to Vercel/Railway during this phase.
 
-Use `migration/highstyle-staging-20261202`, the branch of PR #1. `main` remains
-an older snapshot; these changes do not merge the PR or authorize a release.
+For Gulf commerce, use `feat/gulf-commerce`. Read the
+[Arabic audit, configuration and acceptance guide](docs/commerce/GULF_COMMERCE_AR.md)
+before enabling the optional modules. This branch builds on the commerce contracts
+from PR #32 at `681101a`.
 Review and acceptance for this phase are based on local test/build evidence.
 Hosted payment acceptance remains a future release requirement, not a prerequisite
 for working locally.

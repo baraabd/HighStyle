@@ -25,7 +25,6 @@ const Header = () => {
   const router = useRouter();
 
   const [fullScreen, setFullScreen] = useState(false);
-  const [toggleSidebar, setToggleSidebar] = useState(false);
   const [navMenus, setNavMenus] = useState(false);
   const [currentLanguage, setCurrentLanguage] = useState("en");
 
@@ -82,20 +81,18 @@ const Header = () => {
           </div>
           <div className="mobile-sidebar col-auto p-0">
             <div className="media-body text-end switch-sm">
-              <label className="switch">
-                <a
-                  href={Href}
-                  onClick={() => {
-                    dispatch(setOpenCloseSidebar(toggleSidebar));
-                    setToggleSidebar(!toggleSidebar);
-                  }}
-                >
-                  <AlignLeft />
-                </a>
-              </label>
+              <button
+                type="button"
+                aria-label={currentLanguage === "ar" ? "إظهار أو إخفاء القائمة" : "Toggle navigation"}
+                aria-controls="admin-navigation"
+                className="border-0 bg-transparent p-2"
+                onClick={() => dispatch(setOpenCloseSidebar(!sidebar))}
+              >
+                <AlignLeft aria-hidden />
+              </button>
             </div>
           </div>
-          <Col au className="nav-right ">
+          <Col className="nav-right ">
             <ul className={"nav-menus " + (navMenus ? "open" : "")}>
               {merchantAccess && <li><Link className="md-header-merchant" href={"/" + currentLanguage + "/merchant"}>{currentLanguage === "ar" ? "بوابة التاجر" : "Merchant portal"}</Link></li>}
               <li>

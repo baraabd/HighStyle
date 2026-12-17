@@ -16,6 +16,7 @@ export const GET_MY_ORDERS = gql`
       }
       finalTotal
       currency
+      isGulf
       inventoryStatus
       paymentStatus
       orderStatus

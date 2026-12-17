@@ -4,6 +4,16 @@ const { PRODUCT_STATUSES } = require("../Domain/commerceContracts");
 
 const physicalProductSchema = new Schema(
   {
+    bgProductId: Number,
+    bgVariationId: Number,
+    bgVendorId: Number,
+    bgEan: String,
+    bgHsCode: String,
+    bgCostCents: { type: Number, min: 1, validate: Number.isSafeInteger },
+    bgReturnable: Boolean,
+    bgSyncAt: Date,
+    bgRunId: { type: Schema.Types.ObjectId, ref: "SyncRun" },
+    bgSold: { type: Number, min: 0, validate: Number.isSafeInteger },
     title: { type: String, required: true },
     description: { type: String },
     category: { type: Schema.Types.ObjectId, ref: "Category" },
@@ -43,6 +53,10 @@ const physicalProductSchema = new Schema(
   { timestamps: true, optimisticConcurrency: true }
 );
 
+physicalProductSchema.index({ company: 1, bgRunId: 1, status: 1, _id: 1 });
+physicalProductSchema.index({ bgProductId: 1, bgVariationId: 1 }, {
+  unique: true, partialFilterExpression: { bgProductId: { $exists: true } },
+});
 physicalProductSchema.pre("validate", function () {
   if (this.reservedQuantity > this.stockQuantity) {
     this.invalidate("stockQuantity", "Stock cannot be lower than the quantity reserved by checkouts");

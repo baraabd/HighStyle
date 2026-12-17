@@ -23,6 +23,7 @@ const { mergeResolvers } = require("../support/mergeResolvers");
 const { secureResolvers } = require("../../Security/resolverPolicy");
 
 const resolver = mergeResolvers([
+  { name: "gulf", resolvers: require("./gulfResolver") },
   { name: "users", resolvers: userResolver },
   { name: "customers", resolvers: customerResolver },
   { name: "categories", resolvers: categorySubcategoryResolver },

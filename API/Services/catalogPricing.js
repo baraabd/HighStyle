@@ -33,7 +33,7 @@ function calculateCart(lines, physical, digital) {
   const products = lines.map(line => {
     const id = objectId(line.ProductID, "Product");
     const entry = catalog.get(id);
-    if (!entry || entry.product.status !== "Available") throw new CustomError("A product is unavailable", 400);
+    if (!entry || entry.product.bgProductId || entry.product.status !== "Available") throw new CustomError("A product is unavailable", 400);
     const { product, type } = entry;
     const count = quantity(line.quantity);
     const discount = product.discount ?? 0;

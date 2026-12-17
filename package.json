@@ -14,6 +14,7 @@
     "smoke:local": "node scripts/local-smoke.mjs",
     "smoke:admin:browser": "node scripts/check-admin-login-browser.mjs",
     "doctor:local": "node scripts/doctor-local.mjs",
+    "predev:local": "npm run build:gulf --prefix API",
     "dev:local": "node scripts/dev-local.mjs",
     "check:local-start": "node scripts/dev-local.mjs --check",
     "demo:local": "node API/scripts/seed-local-demo.js",

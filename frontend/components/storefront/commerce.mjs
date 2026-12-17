@@ -51,7 +51,7 @@ export function discountedAmount(product) {
 
 export function formatMoney(amount, locale = "en", currency = "USD") {
   if (amount === null || !Number.isFinite(Number(amount))) return "—";
-  return new Intl.NumberFormat(localeOf(locale), { style: "currency", currency, currencyDisplay: "code", minimumFractionDigits: 2 }).format(Number(amount));
+  return new Intl.NumberFormat(localeOf(locale), { style: "currency", currency, currencyDisplay: "code" }).format(Number(amount));
 }
 
 // Uploaded media uses the same-origin API rewrite; legacy public URLs cannot redirect it.

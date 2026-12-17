@@ -57,7 +57,7 @@ async function updateProduct(Model, kind, { id, input, images, deleteImages }, c
   try {
     const company = await companyFor(context);
     const product = await Model.findOne({ _id: objectId(id), company: company._id });
-    if (!product) throw new CustomError("Product not found", 404);
+    if (!product || product.bgProductId) throw new CustomError("Product not found", 404);
     const details = productInput(input);
     if (kind === "physical" && details.stockQuantity != null && (!Number.isSafeInteger(details.stockQuantity) || details.stockQuantity < product.reservedQuantity)) throw new CustomError("Stock cannot be negative or lower than reserved quantities", 409);
     Object.assign(product, details);
@@ -73,7 +73,7 @@ async function deleteProduct(Model, physical, { id }, context) {
   try {
     const company = await companyFor(context);
     const product = await Model.findOne({ _id: objectId(id), company: company._id });
-    if (!product) throw new CustomError("Product not found", 404);
+    if (!product || product.bgProductId) throw new CustomError("Product not found", 404);
     const filter = { _id: product._id, company: company._id, __v: product.__v };
     if (physical) filter.$or = [{ reservedQuantity: 0 }, { reservedQuantity: { $exists: false } }];
     const result = await Model.findOneAndDelete(filter);
@@ -88,11 +88,11 @@ module.exports = {
   Query: {
     merchantPhysicalProducts: async (_, args, context) => listCatalog(PhysicalProduct, args, true, await merchantCompany(context)),
     merchantDigitalProducts: async (_, args, context) => listCatalog(DigitalProduct, args, false, await merchantCompany(context)),
-    merchantPhysicalProduct: async (_, { id }, context) => PhysicalProduct.findOne({ _id: objectId(id), company: await merchantCompany(context) }),
+    merchantPhysicalProduct: async (_, { id }, context) => PhysicalProduct.findOne({ bgProductId: { $exists: false }, _id: objectId(id), company: await merchantCompany(context) }),
     merchantDigitalProduct: async (_, { id }, context) => DigitalProduct.findOne({ _id: objectId(id), company: await merchantCompany(context) }),
     merchantProductAiEnabled: checkPermission(addProductPermission)(async (_, args, context) => { requireStaff(context); return aiEnabled(); }),
     physicalProducts: (_, args) => listCatalog(PhysicalProduct, args, true, null, true),
-    physicalProduct: (_, { id }) => PhysicalProduct.findOne({ _id: objectId(id), status: "Available" }),
+    physicalProduct: (_, { id }) => PhysicalProduct.findOne({ bgProductId: { $exists: false }, _id: objectId(id), status: "Available" }),
     digitalProducts: (_, args) => listCatalog(DigitalProduct, args, false, null, true),
     digitalProduct: (_, { id }) => DigitalProduct.findOne({ _id: objectId(id), status: "Available" }),
   },

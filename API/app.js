@@ -73,6 +73,16 @@ async function createApp() {
   });
   // Stripe uses server-to-server requests and the original signed bytes.
   app.use(paymentRoute);
+  app.post("/webhook/tap", express.json({ limit: "128kb" }), async (req, res) => {
+    if (process.env.GULF_ENABLED !== "true" || process.env.GULF_TAP_ENABLED !== "true") return res.sendStatus(404);
+    try {
+      const { tap } = await require("./Gulf-build").services();
+      await tap.webhook(req.body, req.get("hashstring"));
+      res.status(200).json({ received: true });
+    } catch (error) {
+      res.sendStatus([400, 409].includes(error.statusCode) ? error.statusCode : 503);
+    }
+  });
   const origins = allowedOrigins();
   app.use(cors({ credentials: true, origin(origin, callback) {
     if (!origin || origins.has(origin)) return callback(null, true);

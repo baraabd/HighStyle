@@ -4,6 +4,49 @@ const { PRODUCT_TYPES, INVENTORY_STATUSES, PAYMENT_STATUSES, ORDER_STATUSES } = 
 
 const orderSchema = new Schema(
   {
+    bgOrderId: { type: Number, unique: true, sparse: true },
+    externalOrderId: { type: Number, unique: true, sparse: true },
+    bgProductId: Number,
+    bgVariationId: Number,
+    bgVendorId: Number,
+    bgHsCode: String,
+    bgInvoice: String,
+    bgCostCents: Number,
+    bgShippingCents: Number,
+    bgMethodId: String,
+    bgReturnable: Boolean,
+    recipientFirst: String,
+    recipientLast: String,
+    phone: String,
+    shortAddress: String,
+    carrier: String,
+    shippingMinor: Number,
+    dutyMinor: Number,
+    taxMinor: Number,
+    deliveryTerms: String,
+    ownLabel: Boolean,
+    labelStatus: String,
+    labelTrackingNumber: String,
+    trackingAfter: Date,
+    trackingClaim: String,
+    trackingError: String,
+    dispatchStatus: { type: String, enum: ["PENDING", "SENDING", "RETRY", "SENT", "REVIEW"] },
+    dispatchAttempts: Number,
+    dispatchAfter: Date,
+    dispatchClaim: String,
+    dispatchError: String,
+    dispatchLog: { type: [String], default: undefined },
+    deliveredAt: Date,
+    supplierStatus: String,
+    disputedAt: Date,
+    authorizedAt: Date,
+    authorizedIntent: String,
+    checkoutLive: Boolean,
+    tapRetryAt: Date,
+    tapAttempts: Number,
+    paymentLive: { type: Boolean, default: false },
+    paymentMethod: { type: String, enum: ["TAMARA", "TABBY"] },
+    paymentProvider: { type: String, enum: ["STRIPE", "TAP"] },
     cart: { type: Schema.Types.ObjectId, ref: "Cart", required: false },
     customer: { type: Schema.Types.ObjectId, ref: "Customer", required: false },
     products: [
@@ -76,6 +119,11 @@ const orderSchema = new Schema(
 );
 
 orderSchema.index({ inventoryStatus: 1, reservationCheckAfter: 1 });
+
+orderSchema.index({ dispatchStatus: 1, dispatchAfter: 1 });
+orderSchema.index({ dispatchStatus: 1, trackingAfter: 1 });
+orderSchema.index({ customer: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1 }, { partialFilterExpression: { bgOrderId: { $exists: true } } });
 
 const Order = mongoose.model("Order", orderSchema);
 module.exports = Order;
