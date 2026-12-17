@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { connection, type ClientSession, type Model, type Types } from 'mongoose';
 import { BrandsGatewayClient } from '../catalog/supplier';
 import { checkRemote, localId, orders, parsePurchase, requireCondition, type Purchase } from './contracts';
-import { advanceShipment, parcels, type Shipment } from './parcels';
+import { advanceShipment, parcelKey, parcels, type Shipment } from './parcels';
 
 const shipments: Model<Shipment & { order: Types.ObjectId }> = require('../../Model/shipmentModel');
 const products: Model<{ bgSold: number }> = require('../../Model/physicalProductModel');
@@ -16,13 +16,16 @@ const active = {
 };
 const pollInterval = 5 * 60_000;
 
-async function observe(order: Types.ObjectId, parcel: ReturnType<typeof parcels>[number], at: Date, session: ClientSession) {
+async function observe(order: Types.ObjectId, parcel: ReturnType<typeof parcels>[number],
+  known: Map<string, Shipment>, at: Date, session: ClientSession) {
   const key = { order, trackingNumber: parcel.trackingNumber, carrier: parcel.carrier };
-  const existing = await shipments.findOne(key).session(session).lean();
-  const next = advanceShipment(existing, parcel, at);
+  const id = parcelKey(parcel.carrier, parcel.trackingNumber);
+  const existing = known.get(id);
+  const next = advanceShipment(existing ?? null, parcel, at);
   if (!next) return;
   await shipments.updateOne(key, { $set: next }, { upsert: true, runValidators: true, session });
-  const _id = ['tracking', order, parcel.carrier, parcel.trackingNumber, next.observation].join(':');
+  known.set(id, { ...existing, ...next });
+  const _id = ['tracking', order, id, next.observation].join(':');
   await notices.updateOne({ _id }, { $setOnInsert: { ...key, trackingStatus: next.status } },
     { upsert: true, session, setDefaultsOnInsert: true });
 }
@@ -78,8 +81,12 @@ export class TrackingService {
     const owner = { _id: order._id, trackingClaim: claim, ...active };
     await connection.transaction(async session => {
       requireCondition(await orders.exists(owner).session(session), 'Tracking claim expired');
-      for (const entry of entries) await observe(order._id, entry, at, session);
-      const known = await shipments.find({ order: order._id }).session(session).lean();
+      // A polling response may omit earlier parcels. Read the full order once
+      // in this transaction and merge only changes that actually advance it.
+      const saved = await shipments.find({ order: order._id }).sort({ createdAt: 1, _id: 1 }).session(session).lean();
+      const byId = new Map<string, Shipment>(saved.map(row => [parcelKey(row.carrier, row.trackingNumber), row]));
+      for (const entry of entries) await observe(order._id, entry, byId, at, session);
+      const known = [...byId.values()];
       const total = known.reduce((sum, parcel) => sum + parcel.quantity, 0);
       requireCondition(total <= order.products[0].quantity, 'Parcel allocation changed');
       const delivered = total === order.products[0].quantity && known.every(item => item.status === 'DELIVERED');
