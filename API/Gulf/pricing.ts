@@ -3,9 +3,12 @@ import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 import { supplierWritesApproved } from "./catalog/supplier";
 
-export const country = z.enum(["SA", "AE", "KW", "QA", "BH", "OM"]);
+import CustomError = require("../Utilities/CustomError");
+import { countries, currencies, scaleFor, type Country } from "../Domain/catalogMoney";
+export { scaleFor };
+
+export const country = z.enum(countries);
 export const carrier = z.enum(["DHL", "FEDEX", "UPS"]);
-const currencies = { SA: "SAR", AE: "AED", KW: "KWD", QA: "QAR", BH: "BHD", OM: "OMR" } as const;
 const rates = z.int().min(0).max(10_000);
 const positive = z.int().positive();
 export const methodIdTemplate = z.string().trim().min(1).max(150).regex(/^(?:[a-zA-Z0-9_:.-]|\{order_id\}|\{vendor_id\})+$/);
@@ -28,15 +31,11 @@ export const rule = z.strictObject({
 }).refine(r => new Set(r.lanes.map(lane => lane.methodId)).size === r.lanes.length);
 type Rule = z.infer<typeof rule>;
 type Lane = Rule["lanes"][number];
-const CustomError = require("../Utilities/CustomError") as new (message: string, status: number) => Error;
 export function check(value: unknown, message: string, status = 400): asserts value {
   if (!value) throw new CustomError(message, status);
 }
 export function digest(data: unknown) {
   return createHash("sha256").update(JSON.stringify(data)).digest("hex");
-}
-export function scaleFor(code: string) {
-  return ["KWD", "BHD", "OMR"].includes(code.toUpperCase()) ? 1000 : 100;
 }
 
 // Integer ratios preserve the quote through stock reservation and webhook matching.
@@ -69,16 +68,30 @@ export function calculate(costCents: number, quantity: number, policy: Rule, lan
 
 @Injectable()
 export class PricingService {
+  // At most one immutable entry per country. Read the setting and verify expiry on every request.
+  private readonly rates = new Map<Country, { source: string; expires: number; policy: Rule }>();
+
   policy(destination: unknown): Rule {
     const code = country.safeParse(destination);
     check(code.success, "Unsupported destination");
+    const source = process.env["GULF_RATE_" + code.data] ?? "null";
+    const cached = this.rates.get(code.data);
+    if (cached?.source === source && cached.expires > Date.now()) return cached.policy;
+    this.rates.delete(code.data);
     let raw: unknown;
-    try { raw = JSON.parse(process.env["GULF_RATE_" + code.data] ?? "null"); }
+    try { raw = JSON.parse(source); }
     catch { throw new CustomError("Invalid shipping configuration", 503); }
     const result = rule.safeParse(raw);
-    check(result.success && result.data.country === code.data && Date.parse(result.data.expiresAt) > Date.now(),
+    const expires = result.success ? Date.parse(result.data.expiresAt) : NaN;
+    check(result.success && result.data.country === code.data && expires > Date.now(),
       "Destination rates unavailable or expired", 503);
-    return result.data;
+    const policy = result.data;
+    policy.lanes.forEach(lane => Object.freeze(lane));
+    Object.freeze(policy.lanes);
+    Object.freeze(policy.methods);
+    Object.freeze(policy);
+    this.rates.set(code.data, {source, expires, policy});
+    return policy;
   }
 
   unit(cents: number, policy: Rule) {

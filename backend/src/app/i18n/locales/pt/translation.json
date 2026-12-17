@@ -13,8 +13,6 @@
   "Reports": "Relatórios",
   "Settings": "Configurações",
   "Invoice": "Fatura",
-  "Footer": "Copyright 2022 © Multikart Todos os direitos reservados.",
-  "createdBy": "Feito à mão e com",
   "search": "Buscar",
   "no_data_found": "Nenhum Dado Encontrado",
   "table": {
@@ -111,7 +109,6 @@
       "Add": "Adicionar",
       "Discard": "Descartar",
       "Add Products": "Adicionar produtos",
-      "Multikart Admin panel": "Painel de administração do Multikart",
       "Update": "Atualizar",
       "Digital": "Digital",
       "Edit Products": "Editar produtos"
@@ -189,7 +186,6 @@
     },
     "transactions": {
       "title": "Transações",
-      "subtitle": "Painel Administrativo Multikart",
       "details": "Detalhes da Transação",
       "columns": {
         "customer": "Cliente",

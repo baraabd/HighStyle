@@ -101,7 +101,7 @@ export class OrderDispatchService {
   }
 
   private async attach(order: Purchase, remote: SupplierOrder, owner: { dispatchStatus: string }): Promise<boolean> {
-    // Persist the external reference before any checkout change. A configuration
+    // Persist the external reference before a checkout change. A configuration
     // failure can resume from GET checkout-options without ever repeating POST.
     const link = await orders.updateOne(owner, {
       $set: {

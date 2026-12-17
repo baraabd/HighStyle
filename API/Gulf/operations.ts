@@ -20,6 +20,15 @@ const shipments: Model<Linked> = require("../Model/shipmentModel");
 const requests: Model<Linked> = require("../Model/returnRequestModel");
 const runs: Model<{ company: Types.ObjectId; createdAt: Date }> = require("../Model/syncRunModel");
 
+const summaryFields = [
+  "createdAt", "paymentStatus", "disputedAt", "authorizedAt", "orderStatus", "dispatchStatus",
+  "shippingAddress.country", "carrier", "amountMinor", "shippingMinor", "refundedAmountMinor",
+  "currency", "products.quantity", "products.title", "deliveredAt", "bgReturnable",
+];
+const operationsFields = [...summaryFields, "inventoryStatus", "paymentLive", "ownLabel", "dispatchError",
+  "labelStatus", "reservationError", "bgOrderId", "externalOrderId", "dispatchLog", "dispatchAttempts",
+  "trackingError", "supplierStatus", "bgInvoice", "bgHsCode"];
+
 function payment(order: OrderRow) {
   if (order.disputedAt) return "DISPUTED";
   if (order.paymentStatus === "PAID") return "CAPTURED";
@@ -29,15 +38,16 @@ function payment(order: OrderRow) {
 
 function view(order: OrderRow, admin: boolean, parcels: Linked[], request?: Linked) {
   const { _id, createdAt, orderStatus, dispatchStatus, carrier, amountMinor, shippingMinor, refundedAmountMinor,
-    deliveredAt, bgReturnable, products, ...details } = order;
-  const canDispatch = admin && order.inventoryStatus === "COMMITTED" && order.paymentLive === true && payment(order) === "CAPTURED" &&
+    deliveredAt, bgReturnable, products } = order;
+  const paymentStatus = payment(order);
+  const canDispatch = admin && order.inventoryStatus === "COMMITTED" && order.paymentLive === true && paymentStatus === "CAPTURED" &&
     process.env.GULF_DISPATCH_ENABLED === "true" && supplierWritesApproved();
   const canUploadLabel = canDispatch && process.env.GULF_CUSTOM_LABELS_ENABLED === "true" && order.ownLabel &&
     dispatchStatus === "SENT" && !order.dispatchError &&
     (!order.labelStatus || ["RETRY", "REVIEW", "SENDING"].includes(order.labelStatus)) &&
     orderStatus === "PENDING" && parcels.length === 0;
   return {
-    orderId: String(_id), createdAt, paymentStatus: payment(order), orderStatus, dispatchStatus,
+    orderId: String(_id), createdAt, paymentStatus, orderStatus, dispatchStatus,
     country: order.shippingAddress.country, carrier, amountMinor, shippingMinor, refundedAmountMinor,
     currency: order.currency.toUpperCase(), scale: scaleFor(order.currency), quantity: products[0].quantity,
     title: products[0].title, deliveredAt, returnable: bgReturnable === true,
@@ -45,9 +55,9 @@ function view(order: OrderRow, admin: boolean, parcels: Linked[], request?: Link
     shipments: parcels, returnRequest: request, canUploadLabel, canDispatch,
     ...(admin ? {
       reconciliationPending: order.inventoryStatus === "RESERVED" && Boolean(order.reservationError),
-      bgOrderId: details.bgOrderId, externalOrderId: details.externalOrderId, dispatchError: details.dispatchError,
-      dispatchLog: details.dispatchLog, dispatchAttempts: details.dispatchAttempts, trackingError: details.trackingError, labelStatus: details.labelStatus,
-      supplierStatus: details.supplierStatus, invoice: details.bgInvoice, hsCode: details.bgHsCode,
+      bgOrderId: order.bgOrderId, externalOrderId: order.externalOrderId, dispatchError: order.dispatchError,
+      dispatchLog: order.dispatchLog, dispatchAttempts: order.dispatchAttempts, trackingError: order.trackingError, labelStatus: order.labelStatus,
+      supplierStatus: order.supplierStatus, invoice: order.bgInvoice, hsCode: order.bgHsCode,
     } : {}),
   };
 }
@@ -74,13 +84,13 @@ async function enrich(rows: OrderRow[], admin: boolean) {
 export class OperationsService {
   async journey(customer: string, orderId: string) {
     check(productId.safeParse(orderId).success, "Invalid order identifier");
-    const row = await orders.findOne({ _id: orderId, customer, bgOrderId: { $exists: true } }).lean();
+    const row = await orders.findOne({ _id: orderId, customer, bgOrderId: { $exists: true } }).select(summaryFields).lean();
     return row ? (await enrich([row], false))[0] : null;
   }
 
   async list(skip: number, limit: number) {
     return enrich(await orders.find({ bgOrderId: { $exists: true } }).sort({ createdAt: -1, _id: -1 })
-      .skip(skip).limit(limit).lean(), true);
+      .select(operationsFields).skip(skip).limit(limit).lean(), true);
   }
 
   async runs() {

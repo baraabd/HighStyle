@@ -1,25 +1,18 @@
-//@ts-nocheck
+import { textField, licenseTypes } from "@/utils/validation";
+import type { DigitalProps } from "./index";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { Card, CardBody, FormGroup, Input, Label } from "reactstrap";
-import { useQuery } from "@apollo/client";
-import { GET_ALL_CATEGORY, GET_ALL_SUBCATEGORY } from "@/GraphQL/Queries/categoryQueries";
+import { useCategoryOptions } from "@/Components/Products/CategoryOptions";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 
-const GeneralForm = ({ formData, setFormData,errors }) => {
+const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
 
-  const { data: allCategoriesData } = useQuery(GET_ALL_CATEGORY);
-  const { data: allSubCategoriesData } = useQuery(GET_ALL_SUBCATEGORY);
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
-  const handleChange = (e: any) => {
-    const { name, value } = e.target;
-    setFormData((prevData: any) => ({
-      ...prevData,
-      [name]: value,
-    }));
-  };
+  const change = textField(setFormData);
+  const { categories, subcategories } = useCategoryOptions("Digital", formData.category);
 
   return (
     <Card>
@@ -35,7 +28,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               type="text"
               name="title"
               value={formData.title}
-              onChange={handleChange}
+              onChange={change("title")}
               required
             />
             {errors?.title && <div className="errorMsg">{errors?.title}</div>}
@@ -49,7 +42,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               type="text"
               name="SKU"
               value={formData.SKU}
-              onChange={handleChange}
+              onChange={change("SKU")}
               required
             />
             {errors?.SKU && <div className="errorMsg">{errors?.SKU}</div>}
@@ -62,17 +55,11 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               className="form-select"
               name="category"
               value={formData.category || ""}
-              onChange={handleChange}
+              onChange={change("category", "subcategory")}
               required
             >
               <option value="">--Select--</option>
-              {allCategoriesData?.categorieslist
-                ?.filter((item: any) => item.type === "Digital")
-                .map((item: any) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
+              {categories}
             </select>
             {errors?.category && <div className="errorMsg">{errors?.category}</div>}
           </FormGroup>
@@ -84,17 +71,11 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               className="form-select"
               name="subcategory"
               value={formData.subcategory || ""}
-              onChange={handleChange}
+              onChange={change("subcategory")}
               required
             >
               <option value="" disabled>--Select--</option>
-              {allSubCategoriesData?.subcategorieslist
-                ?.filter((item: any) => (item.type === "Digital" && item.category.id === formData.category))
-                .map((item: any) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
+              {subcategories}
             </select>
             {errors?.subcategory && <div className="errorMsg">{errors?.subcategory}</div>}
           </FormGroup>
@@ -107,7 +88,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               type="text"
               name="price"
               value={formData.price}
-              onChange={handleChange}
+              onChange={change("price")}
               required
             />
             {errors?.price && <div className="errorMsg">{errors?.price}</div>}
@@ -121,7 +102,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               type="text"
               name="compatibility"
               value={formData.compatibility}
-              onChange={handleChange}
+              onChange={change("compatibility")}
               required
             />
             {errors?.compatibility && <div className="errorMsg">{errors?.compatibility}</div>}
@@ -135,7 +116,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               type="text"
               name="discount"
               value={formData.discount}
-              onChange={handleChange}
+              onChange={change("discount")}
               required
             />
             {errors?.discount && <div className="errorMsg">{errors?.discount}</div>}
@@ -149,7 +130,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               type="text"
               name="fileFormat"
               value={formData.fileFormat}
-              onChange={handleChange}
+              onChange={change("fileFormat")}
               required
             />
             {errors?.fileFormat && <div className="errorMsg">{errors?.fileFormat}</div>}
@@ -163,7 +144,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               type="text"
               name="fileSize"
               value={formData.fileSize}
-              onChange={handleChange}
+              onChange={change("fileSize")}
               required
             />
             {errors?.fileSize && <div className="errorMsg">{errors?.fileSize}</div>}
@@ -174,12 +155,15 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
             </Label>
             <Input
               id="validationCustom08"
-              type="text"
+              type="select"
               name="licenseType"
               value={formData.licenseType}
-              onChange={handleChange}
+              onChange={change("licenseType")}
               required
-            />
+            >
+              <option value="" disabled>—</option>
+              {licenseTypes.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}
+            </Input>
             {errors?.licenseType && <div className="errorMsg">{errors?.licenseType}</div>}
           </FormGroup>
           <FormGroup>
@@ -191,7 +175,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               type="text"
               name="tags"
               value={formData.tags}
-              onChange={handleChange}
+              onChange={change("tags")}
               required
             />
             {errors?.tags && <div className="errorMsg">{errors?.tags}</div>}
@@ -205,7 +189,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               type="text"
               name="version"
               value={formData.version}
-              onChange={handleChange}
+              onChange={change("version")}
               required
             />
             {errors?.version && <div className="errorMsg">{errors?.version}</div>}
@@ -218,7 +202,7 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               className="form-select"
               name="status"
               value={formData.status}
-              onChange={handleChange}
+              onChange={change("status")}
               required
             >
               <option value="" disabled>--Select--</option>

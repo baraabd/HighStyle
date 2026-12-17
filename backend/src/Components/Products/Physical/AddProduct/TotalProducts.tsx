@@ -1,13 +1,8 @@
+import type { PhysicalProps } from "./index";
 import { Button, Col, FormGroup, Input, InputGroup, InputGroupText, Label, Row } from "reactstrap";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-interface FormData { product_stockquantity: number; }
-interface TotalProductsProps {
-  formData: FormData;
-  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
-  errors: any;
-}
-const TotalProducts: React.FC<TotalProductsProps> = ({ formData, setFormData, errors }) => {
+const TotalProducts: React.FC<PhysicalProps> = ({ formData, setFormData, errors }) => {
   const quantity = Number(formData.product_stockquantity) || 0;
   const { i18LangStatus } = useAppSelector(store => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);

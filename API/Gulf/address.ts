@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { check, country } from "./pricing";
 
-const prefixes = { SA: "+966", AE: "+971", KW: "+965", QA: "+974", BH: "+973", OM: "+968" };
+import { prefixes } from "../Domain/catalogMoney";
 const text = (length: number) => z.string().trim().min(1).max(length).regex(/^[^\p{Cc}<>]+$/u);
 export const productId = z.string().regex(/^[a-f\d]{24}$/i).toLowerCase();
 export const purchase = z.strictObject({
@@ -15,16 +15,18 @@ export const purchase = z.strictObject({
 });
 export type Checkout = z.infer<typeof purchase>;
 
+export function validDestination(code: Checkout["country"], postalCode: string, shortAddress?: string | null) {
+  return code === "SA"
+    ? /^[A-Z]{4}\d{4}$/.test(shortAddress ?? "") && /^\d{5}$/.test(postalCode)
+    : !shortAddress;
+}
+
 export function delivery(value: unknown): Checkout {
   const result = purchase.safeParse(value);
   check(result.success, "Invalid Gulf checkout details");
   const dto = result.data;
   check(dto.phone.startsWith(prefixes[dto.country]), "Phone and country do not match");
-  if (dto.country === "SA") {
-    check(/^[A-Z]{4}\d{4}$/.test(dto.shortAddress ?? "") && /^\d{5}$/.test(dto.postalCode),
-      "Saudi short address and five-digit postal code required");
-  } else {
-    check(!dto.shortAddress, "Unexpected short address");
-  }
+  check(validDestination(dto.country, dto.postalCode, dto.shortAddress),
+    dto.country === "SA" ? "Saudi short address and five-digit postal code required" : "Unexpected short address");
   return dto;
 }

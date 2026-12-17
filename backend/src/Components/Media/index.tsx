@@ -1,4 +1,4 @@
-//@ts-nocheck
+import Pagination, { usePagination } from "@/CommonComponents/Pagination";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import { useMutation, useQuery } from "@apollo/client";
 import { Fragment, useState } from "react";
@@ -17,11 +17,11 @@ import {
 import { GET_MEDIA_LIST } from "../../GraphQL/Queries/mediaQueries";
 import { DELETE_MEDIA, UPLOAD_MEDIA } from "../../GraphQL/Mutations/mediaMutations";
 import { toast } from "react-toastify";
-import MediaUploader from "./mediaUploader";
+import CommonDropzone, { type ImageFields } from "@/CommonComponents/CommonDropzone";
 import { Trash2 } from "react-feather";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import { mediaSchema } from "@/utils/validation";
+
 
 interface Media {
   id: string;
@@ -32,47 +32,43 @@ interface Media {
 interface GetAllImagesResponse {
   getAllImages: {
     images: Media[];
+    totalCount: number;
   };
-}
-
-interface FormData {
-  images: (File | string)[];
-  deleteImages: (File | string)[];
 }
 
 const Media: React.FC = () => {
   const [isDeleteId, setIsDeleteId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [formData, setFormData] = useState<FormData>({
+  const [formData, setFormData] = useState<ImageFields>({
     images: [],
     deleteImages: [],
   });
-  const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
 
+  const pager = usePagination();
   const { data: allMediaData, refetch, loading } = useQuery<GetAllImagesResponse>(GET_MEDIA_LIST, {
     variables: {
-      page: 1,
-      limit: 10,
+      page: pager.page,
+      limit: pager.limit,
     },
   });
 
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
-  const [uploadMedia] = useMutation(UPLOAD_MEDIA);
-  const [deleteMedia] = useMutation(DELETE_MEDIA);
+  const [uploadMedia, { loading: uploading }] = useMutation<{ uploadImages: { success: boolean } }>(UPLOAD_MEDIA);
+  const [deleteMedia, { loading: deleting }] = useMutation<{ deleteImage: boolean }>(DELETE_MEDIA);
 
   const handleDeleteMedia = async () => {
     try {
       const { data } = await deleteMedia({
-        variables: { imageIds: isDeleteId },
+        variables: { imageIds: [isDeleteId] },
       });
-      if (data) {
-        toast.success("Deleted Media successfully");
-        setModalOpen(false);
-        refetch();
-      }
+      if (!data?.deleteImage) throw new Error("Deletion failed");
+      toast.success("Deleted Media successfully");
+      setModalOpen(false);
+      if (pager.page > 1 && allMediaData?.getAllImages.images.length === 1) pager.setPage(pager.page - 1);
+      else await refetch();
     } catch (error) {
       console.error("Error deleting Media:", error);
       toast.error("Failed to delete Media");
@@ -83,13 +79,12 @@ const Media: React.FC = () => {
     try {
       if (formData.images.length > 0) {
         const { data } = await uploadMedia({
-          variables: { images: formData.images },
+          variables: { images: formData.images.filter(image => image instanceof File) },
         });
-        if (data) {
-          toast.success("Uploaded Media successfully");
-          setFormData({ images: [], deleteImages: [] });
-          refetch();
-        }
+        if (!data?.uploadImages.success) throw new Error("Upload failed");
+        toast.success("Uploaded Media successfully");
+        setFormData({ images: [], deleteImages: [] });
+        await refetch();
       }
     } catch (error) {
       console.error("Error uploading Media:", error);
@@ -108,10 +103,10 @@ const Media: React.FC = () => {
             <h5>{t("media.dropzone_media")}</h5>
           </CardHeader>
           <CardBody>
-            <MediaUploader formData={formData} setFormData={setFormData} />
+            <CommonDropzone formData={formData} setFormData={setFormData} />
             <div className="pull-right">
-              <Button onClick={handleSave} disabled={loading}>
-                {loading ? <Spinner size="sm" color="light" /> : t("media.upload")}
+              <Button onClick={handleSave} disabled={loading || uploading || !formData.images.length}>
+                {uploading ? <Spinner size="sm" color="light" /> : t("media.upload")}
               </Button>
             </div>
           </CardBody>
@@ -123,11 +118,10 @@ const Media: React.FC = () => {
           <CardBody>
             <div
               id="batchDelete"
-              className="category-table media-table coupon-list-delete"
+              className="table-responsive category-table media-table coupon-list-delete"
             >
               <table
                 className="table mt-5 w-full"
-                style={{ minWidth: "1200px" }}
               >
                 <thead>
                   <tr>
@@ -139,18 +133,18 @@ const Media: React.FC = () => {
                 <tbody>
                   {allMediaData?.getAllImages?.images?.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center">
+                      <td colSpan={3} className="text-center">
                         {t("media.no_data_found")}
                       </td>
                     </tr>
                   ) : (
-                    allMediaData?.getAllImages?.images?.map((media, i) => (
-                      <tr key={i}>
+                    allMediaData?.getAllImages?.images?.map(media => (
+                      <tr key={media.id}>
                         <td className="align-middle">
                           <img
                             src={
                               media.filePath !== ""
-                                ? process.env.NEXT_PUBLIC_API_URL + media.filePath
+                                ? media.filePath
                                 : "/assets/images/download.png"
                             }
                             alt="no image"
@@ -160,6 +154,7 @@ const Media: React.FC = () => {
                         <td className="align-middle">{media.fileName}</td>
                         <td className="align-middle">
                           <Button
+                            aria-label={(i18LangStatus === "ar" ? "حذف " : "Delete ") + media.fileName}
                             color="transparent"
                             className="p-1"
                             onClick={() => {
@@ -176,6 +171,7 @@ const Media: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination {...pager} count={allMediaData?.getAllImages.totalCount} />
           </CardBody>
         </Card>
       </Container>
@@ -190,7 +186,7 @@ const Media: React.FC = () => {
           <Button color="secondary" onClick={toggleModal}>
             Cancel
           </Button>
-          <Button color="primary" onClick={handleDeleteMedia}>
+          <Button color="primary" disabled={deleting || !isDeleteId} onClick={handleDeleteMedia}>
             Delete
           </Button>
         </ModalFooter>

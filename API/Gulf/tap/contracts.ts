@@ -2,7 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { check, scaleFor } from "../pricing";
 
-export const currency = z.enum(["KWD", "SAR", "BHD", "OMR", "QAR", "AED"]);
+import { currencies } from "../../Domain/catalogMoney";
+export const currency = z.enum(Object.values(currencies));
 export const orderId = z.string().regex(/^[a-f0-9]{24}$/);
 export const chargeId = z.string().regex(/^chg_[A-Za-z0-9_]{1,120}$/);
 export const refundId = z.string().regex(/^re_[A-Za-z0-9_]{1,120}$/);
@@ -28,13 +29,13 @@ const callback = z.discriminatedUnion("object", [chargeSchema, refundSchema]);
 export type Charge = z.infer<typeof chargeSchema>;
 export type Refund = z.infer<typeof refundSchema>;
 export type OrderReference = { orderId: string; chargeId: string; amountMinor: number; currency: string };
-export type TapEvent = OrderReference & {
-  id: string;
-  state: "CAPTURED" | "AUTHORIZED" | "FAILED" | "REFUNDED";
-  refundMinor?: number;
-  refundId?: string;
-  returnId?: string;
-};
+export const tapEvent = z.strictObject({
+  orderId, chargeId, amountMinor: z.int().positive(),
+  currency: z.string().refine(value => currency.safeParse(value.toUpperCase()).success && value === value.toLowerCase()),
+  id: z.string().min(1), state: z.enum(["CAPTURED", "AUTHORIZED", "FAILED", "REFUNDED"]),
+  refundMinor: z.int().positive().optional(), refundId: refundId.optional(), returnId: orderId.optional(),
+});
+export type TapEvent = z.infer<typeof tapEvent>;
 
 export function minor(value: Charge | Refund) {
   const scale = scaleFor(value.currency);

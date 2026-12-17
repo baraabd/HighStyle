@@ -1,12 +1,7 @@
 import jsPDF from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import type { SalesOrder } from "@/Components/Sales/order";
-import { orderMoney } from "@/utils/orderMoney";
-
-export function invoiceDate(value: string) {
-  const date = new Date(/^\d+$/.test(value) ? Number(value) : value);
-  return Number.isFinite(date.getTime()) ? date.toLocaleDateString("en-GB") : "—";
-}
+import { orderMoney, orderDate } from "@/utils/orderMoney";
 
 export function invoiceDocument(invoice: SalesOrder) {
   const doc = new jsPDF();
@@ -14,7 +9,7 @@ export function invoiceDocument(invoice: SalesOrder) {
   const city = address ? [address.street, address.city, address.state, address.country, address.postalCode].join(", ") : "-";
   doc.setFontSize(20).text("HIGHSTYLE", 14, 22);
   doc.setFontSize(11).text(`Invoice #${invoice.id}`, 14, 31);
-  doc.text(invoiceDate(invoice.createdAt), 196, 31, { align: "right" });
+  doc.text(orderDate(invoice.createdAt), 196, 31, { align: "right" });
   autoTable(doc, {
     startY: 40,
     theme: "grid",

@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { useRouter } from "next/router";
 import Link from "next/link";
-import { GET_MY_ORDERS } from "../../GraphQL/Queries/orderQueries";
-import { checkoutDestination, formatMoney } from "../storefront/commerce.mjs";
-import { clearCheckoutRecovery, hasReservedCheckout, readCheckoutRecovery, writeCheckoutRecovery } from "../storefront/checkoutRecovery.mjs";
+import useRecovery from "../storefront/useRecovery";
+import { checkoutDestination, formatMoney } from "../storefront/commerce";
+import { validId } from "../storefront/checkoutRecovery";
 import useCustomer from "../storefront/useCustomer";
 import { QUOTES, START, type Delivery, type Item, type Quote } from "./operations";
 import { copyFor, nextAttempt, paymentOptions, paymentSelection, tapDestination, type Copy, type Country } from "./presentation";
 import css from "./gulf.module.css";
 
-const prefixes = { SA: "+966", AE: "+971", KW: "+965", QA: "+974", BH: "+973", OM: "+968" };
+import { prefixes } from "../../../API/Domain/catalogMoney.ts";
 const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
 
 function DeliveryFields({ t, country }: { t: Copy; country: Country }) {
@@ -95,34 +95,6 @@ function PaymentMethods({ methods, t }: { methods: string[]; t: Copy }) {
   </fieldset>;
 }
 
-type Previous = { id: string; paymentStatus: string; inventoryStatus: string; orderStatus: string };
-function useRecovery(customerId: string | undefined) {
-  const router = useRouter();
-  const [stored, setStored] = useState<string | null | undefined>();
-  const candidate = router.query.checkout_order;
-  const orderId = typeof candidate === "string" && /^[a-f0-9]{24}$/i.test(candidate) ? candidate : stored;
-  useEffect(() => {
-    function restore() {
-      try { setStored(readCheckoutRecovery(window.sessionStorage, customerId)); }
-      catch { setStored(null); }
-    }
-    restore();
-    window.addEventListener("pageshow", restore);
-    return () => window.removeEventListener("pageshow", restore);
-  }, [customerId]);
-  const previous = useQuery<{ GetMyOrder: Previous[] }>(GET_MY_ORDERS, {
-    skip: !customerId || !orderId, variables: { customerId, orderId }, fetchPolicy: "no-cache",
-  });
-  const result = previous.data?.GetMyOrder.find(order => order.id === orderId);
-  useEffect(() => {
-    if (orderId && previous.data && !hasReservedCheckout(result)) {
-      try { clearCheckoutRecovery(window.sessionStorage, customerId, orderId); } catch { /* browser storage unavailable */ }
-    }
-  }, [customerId, orderId, previous.data, result]);
-  if (orderId && (previous.error || hasReservedCheckout(result))) return orderId;
-  return stored === undefined || previous.loading ? "checking" : null;
-}
-
 function Payment({ customerId, item, country, locale, quantity, quote }: {
   customerId: string; item: Item; country: Country; locale: string; quantity: number; quote: Quote | null;
 }) {
@@ -137,7 +109,7 @@ function Payment({ customerId, item, country, locale, quantity, quote }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current || recovery || !checkoutEnabled || !quote?.payable) return;
+    if (inFlight.current || recovery.blocked || !checkoutEnabled || !quote?.payable) return;
     inFlight.current = true;
     setBusy(true);
     setError(false);
@@ -152,16 +124,14 @@ function Payment({ customerId, item, country, locale, quantity, quote }: {
       const confirmation = result.data?.startGulfCheckout;
       const orderId = confirmation?.order;
       const url = confirmation?.paymentIntentClientSecret;
-      if (!orderId || !/^[a-f0-9]{24}$/i.test(orderId)) throw new Error("Checkout unavailable");
+      if (!validId(orderId)) throw new Error("Checkout unavailable");
       if (url === null) {
         await router.replace("/" + locale + "/page/order-success?order_id=" + orderId);
         return;
       }
       const destination = checkoutDestination(url) || tapDestination(url, process.env.NEXT_PUBLIC_TAP_CHECKOUT_HOST);
       if (!destination) throw new Error("Checkout unavailable");
-      try { writeCheckoutRecovery(window.sessionStorage, customerId, orderId); } catch { /* history also holds the order ID */ }
-      await router.replace({ pathname: router.pathname, query: { ...router.query, checkout_order: orderId } },
-        undefined, { shallow: true, scroll: false });
+      await recovery.persist(orderId);
       window.location.assign(destination);
     } catch {
       setError(true);
@@ -171,8 +141,8 @@ function Payment({ customerId, item, country, locale, quantity, quote }: {
     }
   }
 
-  if (recovery === "checking") return <p role="status">{t("Checking reservations…", "جارٍ التحقق من الحجوزات…")}</p>;
-  if (recovery) return <Link className="hs-button" href={`/${locale}/page/account/cart?checkout_order=${recovery}`}>
+  if (recovery.checking) return <p role="status">{t("Checking reservations…", "جارٍ التحقق من الحجوزات…")}</p>;
+  if (recovery.orderId) return <Link className="hs-button" href={`/${locale}/page/account/cart?checkout_order=${recovery.orderId}`}>
     {t("Review previous checkout first", "راجع عملية الدفع السابقة أولًا")}</Link>;
   return <form className={css.stack} onSubmit={submit} method="post" aria-busy={busy} hidden={!quote?.payable}>
     {quote && <PaymentMethods key={quote.key} methods={quote.methods} t={t} />}

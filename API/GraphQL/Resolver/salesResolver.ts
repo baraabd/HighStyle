@@ -1,0 +1,63 @@
+import Order = require("../../Model/orderModel");
+import Transaction = require("../../Model/transactionModel");
+import CustomError = require("../../Utilities/CustomError");
+import { objectId } from "../../Security/access";
+import { canTransitionOrder, type OrderStatus, type PaymentStatus } from "../../Domain/commerceContracts";
+import { readPage, type ById, type PageArgs } from "../support/collection";
+
+type ChangeOrder = { orderId: string; orderStatus: OrderStatus; paymentStatus: PaymentStatus };
+type CustomerFields = { _id: unknown; email: string; firstname: string; lastname: string };
+type CustomerJoin = { customer?: CustomerFields | null };
+type OrderRow = { _id: unknown } & CustomerJoin;
+type OrderJoin = { order?: OrderRow | null };
+const customerFields = "firstname lastname email";
+const orderFields = { path: "order", populate: { path: "customer", select: customerFields } };
+const disabled = async () => { throw new CustomError("Financial state changes require the payment workflow", 403); };
+
+function orderView(row: OrderRow | null) {
+  if (!row) return null;
+  const customer = row.customer;
+  if (!customer?._id || !customer.email) throw new CustomError("Legacy order requires customer-data reconciliation", 409);
+  return { ...row, id: String(row._id), user: { id: String(customer._id), email: customer.email, firstname: customer.firstname, lastname: customer.lastname } };
+}
+function transactionView(row: OrderJoin & { _id: unknown }) {
+  return { ...row, id: String(row._id), order: orderView(row.order ?? null) };
+}
+
+export = {
+  Query: {
+    getOrderById: async (_: unknown, { id }: ById) =>
+      orderView(await Order.findById(objectId(id)).lean().populate<CustomerJoin>("customer", customerFields)),
+    getAllOrders: async (_: unknown, args: PageArgs) => {
+      const query = Order.find().sort({ createdAt: -1 }).lean().populate<CustomerJoin>("customer", customerFields);
+      const { rows, ...page } = await readPage(args, query, Order.countDocuments());
+      return { orders: rows.map(orderView), ...page };
+    },
+    getTransactionById: async (_: unknown, { id }: ById) => {
+      const item = await Transaction.findById(objectId(id)).lean().populate<OrderJoin>(orderFields);
+      return item ? transactionView(item) : null;
+    },
+    getAllTransactions: async (_: unknown, args: PageArgs) => {
+      const query = Transaction.find().sort({ createdAt: -1 }).lean().populate<OrderJoin>(orderFields);
+      const { rows, ...page } = await readPage(args, query, Transaction.countDocuments());
+      return { transactions: rows.map(transactionView), ...page };
+    },
+  },
+  Mutation: {
+    createOrder: disabled,
+    updateTransactionStatus: disabled,
+    updateOrderStatus: async (_: unknown, { orderId, orderStatus, paymentStatus }: ChangeOrder) => {
+      const order = await Order.findById(objectId(orderId));
+      if (!order) throw new CustomError("Order not found", 404);
+      if (order.bgOrderId) throw new CustomError("Supplier orders use verified tracking", 409);
+      if (paymentStatus !== order.paymentStatus) throw new CustomError("Payment status cannot be changed manually", 403);
+      if (!canTransitionOrder(order.orderStatus, orderStatus)) throw new CustomError("Invalid fulfillment transition", 409);
+      if (orderStatus === "SHIPPED" && !["PAID", "CASH_ON_DELIVERY"].includes(order.paymentStatus)) throw new CustomError("Payment is required before shipment", 409);
+      if (orderStatus === "CANCELED" && ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus)) throw new CustomError("Reconcile/refund the payment before cancellation", 409);
+      if (orderStatus === "CANCELED" && order.inventoryStatus === "RESERVED") throw new CustomError("Cancel the Stripe checkout through the reservation workflow before changing fulfillment", 409);
+      const updated = await Order.findOneAndUpdate({ _id: order._id, orderStatus: order.orderStatus, paymentStatus: order.paymentStatus }, { $set: { orderStatus } }, { returnDocument: "after", runValidators: true }).populate<CustomerJoin>("customer", customerFields);
+      if (!updated) throw new CustomError("Order changed; refresh and retry", 409);
+      return orderView(updated.toObject ? updated.toObject() : updated);
+    },
+  },
+};

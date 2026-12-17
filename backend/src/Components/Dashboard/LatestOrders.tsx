@@ -1,24 +1,24 @@
-import type { OrderList } from "@/Components/Sales/order";
 import { useTranslation } from "@/app/i18n/client";
 import { orderMoney } from "@/utils/orderMoney";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
-import { GET_ORDER_LIST } from "@/GraphQL/Queries/transactionQueries";
+import { GET_ORDER_SUMMARY, type OrderSummary } from "@/GraphQL/Queries/transactionQueries";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useQuery } from "@apollo/client";
 import Link from "next/link";
-import { Button, Card, CardBody, Col, Table } from "reactstrap";
+import { Card, CardBody, Col, Table } from "reactstrap";
 
 const LatestOrders = () => {
-  const { data } = useQuery<OrderList>(GET_ORDER_LIST);
+  const { data, error, loading } = useQuery<OrderSummary>(GET_ORDER_SUMMARY, { variables: { page: 1, limit: 4 } });
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
   return (
-    <Col xl="6 xl-100">
+    <Col xl="12">
       <Card>
         <CommonCardHeader title={t("latestOrders")} />
         <CardBody>
           <div className="user-status table-responsive latest-order-table">
+            {(error || loading) && <p role="status">{loading ? "…" : t("sales.orders.noOrderFound")}</p>}
             <Table borderless>
               <thead>
                 <tr>
@@ -29,7 +29,7 @@ const LatestOrders = () => {
                 </tr>
               </thead>
               <tbody>
-                {data?.getAllOrders?.orders.slice(0, 4).map(order => (
+                {data?.getAllOrders?.orders.map(order => (
                   <tr key={order.id}>
                     <td><bdi>{order.id}</bdi></td>
                     <td className="digits"><bdi>{orderMoney(order, i18LangStatus)}</bdi></td>
@@ -39,8 +39,8 @@ const LatestOrders = () => {
                 ))}
               </tbody>
             </Table>
-            <Link href={`/${i18LangStatus}/sales/orders`}>
-              <Button color="primary">{t("viewAllOrders")}</Button>
+            <Link className="btn btn-primary" href={`/${i18LangStatus}/sales/orders`}>
+              {t("viewAllOrders")}
             </Link>
           </div>
         </CardBody>

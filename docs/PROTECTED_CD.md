@@ -1,6 +1,9 @@
 # HighStyle protected release pipeline
 
-This is implemented release configuration, not evidence that hosting, required reviewers or live payments are enabled. The workflow fails closed until the repository administrator configures the controls below and genuine hosted acceptance succeeds. No workflow in this change activates Stripe live mode.
+This runbook describes a future, explicitly approved release. Current development
+and testing are [local only](LOCAL_ONLY_WORKFLOW.md). All cloud workflows require
+manual dispatch and remain paused. Verify hosting, required reviewers and payment
+settings separately before considering a release. The workflow fails closed until the repository administrator configures the controls below and genuine hosted acceptance succeeds. No workflow in this change activates Stripe live mode.
 
 ## Release sequence
 
@@ -17,7 +20,7 @@ Production uses disabled checkout in this workflow. A separate explicitly author
 
 ## Repository protections that the owner must configure
 
-The connected GitHub integration currently has push permission but does not provide administration permission. Adding a YAML file does not configure these server-side protections.
+A repository administrator must verify these protections on GitHub independently of the workflow files.
 
 Protect `main` with at least one approving review, dismissal of stale reviews, required checks that are up to date, and enforcement for administrators. Require these seven check names (six code/build checks and a separate full hosted purchase gate):
 
@@ -53,7 +56,7 @@ Enter secrets directly in GitHub's protected environment and provider secret man
 
 Keep Stripe, webhook, SMTP, JWT and database secrets on the API service. Storefront/admin build settings may expose only their intended public API URL and other public configuration. The misleading legacy variable `NEXT_PUBLIC_API_KEY` is an API **base URL**, never a credential. The public GraphQL endpoint uses `NEXT_PUBLIC_GRAPHQL_ENDPOINT`.
 
-Configure Railway's API root directory as `/API`, startup as `npm start`, and readiness path `/health/ready`. The CLI uploads the repository root to preserve that configured subdirectory. `.railwayignore` excludes browser applications, development outputs, local environment files and credential-like browser state. Keep production MongoDB, volumes, SMTP and domains isolated from staging. The workflow does not create databases, run destructive migrations, or copy customer records.
+Configure Railway's API root directory as `/API`, startup as `npm start`, and readiness path `/health/ready`. The prestart hook compiles TypeScript, so its environment must include the locked API development dependencies, including the compiler. Verify `dist/server.js` starts with Node.js 22.16 through 24 before accepting this configuration. The CLI uploads the repository root to preserve that configured subdirectory. `.railwayignore` excludes browser applications, development outputs, local environment files and credential-like browser state. Keep production MongoDB, volumes, SMTP and domains isolated from staging. The workflow does not create databases, run destructive migrations, or copy customer records.
 
 The production Railway project must be named `highstyle-production`, its environment `production`, and the API service `highstyle-api`. The Vercel storefront project must be `highstyle-production-web`, `highstyle-web`, `highstyle-production-storefront`, or `highstyle-storefront`; the admin must be `highstyle-production-admin` or `highstyle-admin`. Explicit provider IDs, team membership, resource names, monorepo roots and API domain ownership are all checked. Known HighStyle staging project/service IDs are independently rejected even if renamed. An unrelated HSM resource cannot become a release target by changing only a workflow variable.
 
@@ -61,7 +64,7 @@ Vercel project roots are `frontend` and `backend` respectively. The workflow cre
 
 ## Evidence contract and trust
 
-`scripts/release/evidence.mjs` defines the complete contract. The acceptance artifact is named `hosted-acceptance-<full tested commit SHA>` and contains `hosted-acceptance.json`. Its fields include repository, full source commit and tree, staging HTTPS origins, test-mode payment identifiers, matching integer minor-unit amounts/currency, persisted order state, start/end timestamps and every required observed check.
+`scripts/release/evidence.ts` defines the complete contract. The acceptance artifact is named `hosted-acceptance-<full tested commit SHA>` and contains `hosted-acceptance.json`. Its fields include repository, full source commit and tree, staging HTTPS origins, test-mode payment identifiers, matching integer minor-unit amounts/currency, persisted order state, start/end timestamps and every required observed check.
 
 The production workflow accepts only an artifact attached to a successful `workflow_dispatch` run, or a reviewed push run from `migration/highstyle-staging-20261202`, of `.github/workflows/hosted-acceptance.yml` in this repository. A local JSON file, a manually uploaded report, an arbitrary workflow run, or unit-test success alone does not unlock release. The staging workflow runs reviewed code behind its protected environment and uploads the report only after validation. Raw Stripe responses, secrets, browser storage and screenshots of credentials must not be uploaded.
 
@@ -78,8 +81,12 @@ Reviewers remain responsible for the exact code they approve. An evidence schema
 
 ## Local verification
 
+Use Node.js 22.16 through 24 (`>=22.16 <25`) and install the four dependency
+trees in the [local guide](LOCAL_ONLY_WORKFLOW.md). From the repository root run
+
 ```bash
-node --test scripts/release/test/*.test.mjs
+npm run typecheck
+npm run test:release
 ```
 
 These tests verify rejection of unsafe release evidence and protection settings. They are also part of the API CI gate. They do not claim a real Stripe payment, browser purchase or production deployment.
@@ -88,9 +95,14 @@ These tests verify rejection of unsafe release evidence and protection settings.
 
 The `staging` protected environment uses these secrets: `RELEASE_GUARD_TOKEN` (same read-only permissions as above), `STAGING_STRIPE_SECRET_KEY` (test-mode only), `STAGING_STRIPE_WEBHOOK_SECRET`, `STAGING_MONGODB_URI`, and `STAGING_VERCEL_AUTOMATION_BYPASS_SECRET` only if the staging storefront is protected. Its variables are `STAGING_API_ORIGIN`, `STAGING_STOREFRONT_ORIGIN`, and `STAGING_SMTP_API_ORIGIN` (an isolated Mailpit API origin used to verify actual receipt delivery). Browser-only mode does not require Stripe, SMTP or MongoDB credentials: it uses an existing seeded `STAGING-` product through the hosted API and creates fresh synthetic customers. The suite creates dedicated synthetic customers with fresh random passwords; it never modifies an existing customer's credentials.
 
-Set repository variable `HIGHSTYLE_HOSTED_ACCEPTANCE_ENABLED=true` only when the protected staging environment, provider secrets and reviewed code are ready. This allows an approval-gated push run on the known remediation branch, so full acceptance can run **before merging the workflow to main**. After the workflow is available on main, it also supports manual dispatch. If the deployment is not yet serving that exact push SHA, the run fails; deploy the same SHA and rerun the job.
+During the local-only phase leave `HIGHSTYLE_HOSTED_ACCEPTANCE_ENABLED` unset.
+The current workflow has only a manual trigger. Its protected environment still
+restricts eligible branches. The staging deployment must serve the exact reviewed
+SHA before a future, authorized acceptance run.
 
-Run the full suite with `node scripts/acceptance/hosted-purchase.mjs`, or run only the application browser journey with `node scripts/acceptance/hosted-purchase.mjs --browser-smoke`. Set `PLAYWRIGHT_MODULE` to the installed Playwright `index.mjs` file and `HOSTED_ACCEPTANCE_OUTPUT` to a temporary JSON output path. The workflow installs pinned Playwright 1.65.1 and Chromium, Firefox and WebKit. It invokes real browser binaries; WebKit with a mobile viewport is not a physical iPhone or the Safari application.
+In an approved hosted phase, build the API with `npm run build:api` first.
+The full suite uses `node --experimental-strip-types scripts/acceptance/hosted-purchase.ts`.
+Append `--browser-smoke` for the application browser journey alone. Set `PLAYWRIGHT_MODULE` to the installed Playwright `index.mjs` file and `HOSTED_ACCEPTANCE_OUTPUT` to a temporary JSON output path. The workflow installs pinned Playwright 1.65.1 and Chromium, Firefox and WebKit. It invokes real browser binaries; WebKit with a mobile viewport is not a physical iPhone or the Safari application.
 
 Fixture writes require `ALLOW_STAGING_FIXTURES=true`, a healthy hosted release identifying itself as staging at the exact checked-out commit, and a writable replica-set database named `highstyle_staging` or `highstyle_staging_<suffix>`. A newly created product is read back through the hosted API to verify that the API and test database agree. The test leaves labeled synthetic audit records, expires its own unfinished checkouts where possible, and hides its unreserved test products afterward. It never drops databases or deletes financial history.
 

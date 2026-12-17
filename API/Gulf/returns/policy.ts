@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { scaleFor } from "../pricing";
+import { productId as identifier } from "../address";
+import { carrier, scaleFor } from "../pricing";
 
-const CustomError: new (message: string, statusCode: number) => Error = require("../../Utilities/CustomError");
+import CustomError = require("../../Utilities/CustomError");
 export function fail(message: string, statusCode = 409): never {
   throw new CustomError(message, statusCode);
 }
@@ -12,7 +13,7 @@ export function checked<T>(schema: z.ZodType<T>, value: unknown): T {
   return result.data;
 }
 
-export const identifier = z.string().regex(/^[a-f\d]{24}$/i).toLowerCase();
+export { identifier };
 const link = z.url({ protocol: /^https$/ }).max(2048).refine(raw => {
   if (!URL.canParse(raw)) return false;
   const url = new URL(raw);
@@ -29,7 +30,7 @@ export const requestInput = z.strictObject({
 }).refine(value => !supplierFault(value.reason) || (value.evidence.length > 0 && value.note.length > 0));
 export const shipmentInput = z.strictObject({
   orderId: identifier,
-  carrier: z.enum(["DHL", "FEDEX", "UPS"]),
+  carrier,
   trackingNumber: z.string().trim().toUpperCase().regex(/^(?=.*\d)[A-Z\d]{8,35}$/),
 });
 export const reviewInput = z.strictObject({

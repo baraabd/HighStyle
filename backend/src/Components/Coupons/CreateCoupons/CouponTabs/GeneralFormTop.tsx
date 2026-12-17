@@ -1,22 +1,9 @@
+import type { CouponProps } from "./index";
 import { useTranslation } from "@/app/i18n/client";
 import { useAppSelector } from "@/Redux/Hooks";
-import { useState } from "react";
 import { Col, FormGroup, Input, Label, Row } from "reactstrap";
 
-interface FormData {
-  name: string;
-  code: string;
-  startDate: string;
-  endDate: string;
-}
-
-interface GeneFormTopProps {
-  formData: FormData;
-  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
-  errors:any
-}
-
-const GeneFormTop: React.FC<GeneFormTopProps> = ({ formData, setFormData,errors }:any) => {
+const GeneFormTop = ({ formData, setFormData, errors }: CouponProps) => {
 
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);

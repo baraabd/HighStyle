@@ -1,8 +1,6 @@
 "use client";
-import SubCategoryDigital from "@/Components/Products/Digital/SubCategoryDigital";
+import DataTable from "@/CommonComponents/DataTable";
 
-const SubCategoryDigitalContainer = () => {
-  return <SubCategoryDigital />;
-};
-
-export default SubCategoryDigitalContainer;
+export default function CategoryPage() {
+  return <DataTable kind="Digital" subcategory />;
+}

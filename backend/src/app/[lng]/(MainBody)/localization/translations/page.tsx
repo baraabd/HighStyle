@@ -1,8 +1,6 @@
 "use client";
-import Translations from "@/Components/Localization/Translations";
+import Unavailable from "@/CommonComponents/Unavailable";
 
-const TranslationContainer = () => (
-  <Translations />
-)
-
-export default TranslationContainer;
+export default function Page() {
+  return <Unavailable title="Translations" parent="Localization" />;
+}

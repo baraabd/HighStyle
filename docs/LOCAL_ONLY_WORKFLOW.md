@@ -16,33 +16,37 @@ by this change, and independent code review remains necessary.
 
 ## Install and verify
 
-Use Node.js in the repository's supported range (`>=22.16 <25`). From the
-repository root in PowerShell:
+The TypeScript instructions below apply to `refactor/strict-typescript-commerce`.
+Use Node.js 22.16 through 24 (`>=22.16 <25`). From the repository root in PowerShell,
+install the toolchain and the three application dependency trees.
 
 ```powershell
+npm.cmd ci
 npm.cmd ci --ignore-scripts --prefix API
 npm.cmd ci --legacy-peer-deps --prefix backend
 npm.cmd ci --legacy-peer-deps --prefix frontend
 npm.cmd run setup:local
-npm.cmd run verify:local:tests
 npm.cmd run verify:local
 ```
 
-The second verification command repeats the tests and then builds both web apps;
-normally choose the test-only command for a quick iteration and the complete
-command before review. Installation may access the public package registry; no
-deployment account or paid hosted test service is needed. Use `npm` instead of
+The full verification starts with `npm.cmd run typecheck`, runs the test groups,
+then runs the complete admin suite and both Next.js builds. During development,
+use `npm.cmd run verify:local:tests` to run just the five test groups. Dependency installation may use the public package registry. Use `npm` instead of
 `npm.cmd` on macOS/Linux.
 
 | Command | Scope |
 | --- | --- |
+| `typecheck` | Source policy and strict TypeScript checks for root, API, storefront and admin. |
+| `build:api` | Compile the API, NestJS Gulf module, scripts and tests to `API/dist`. |
+| `test:graphql --prefix API` | Compile the API and check schema compatibility, model ownership, resolver assembly and client documents. |
+| `test:admin` | Complete admin UI suite, also run by the admin build. |
 | `test:policy` | Reject automatic workflow triggers or Git-enabled Vercel configs; preserve real validation and hosted payment gates. |
 | `test:local` | Existing local setup, diagnostics, admin UI boundary and fixture tests. |
 | `test:api` | API tests; database suites require the explicit isolated test profile below. |
 | `test:store` | Storefront pricing, stock and checkout safety unit tests. |
 | `test:release` | Release/acceptance rejection-path tests, not a deployment. |
-| `verify:local:tests` | All five groups above, stopping on failure. |
-| `verify:local` | All five groups, then local admin and storefront builds. |
+| `verify:local:tests` | Policy, local tools, API, storefront and release tests. |
+| `verify:local` | Type checking, five test groups, admin tests and both web builds. |
 
 A zero exit code does not imply that skipped tests ran. Record pass, failure and
 skip counts separately. Unit tests use test fixtures/mocks, not genuine hosted
@@ -53,7 +57,8 @@ Stripe checkout or provider acceptance.
 Use only a disposable local MongoDB replica set named `rs0`, listening on
 `127.0.0.1:27017`, with database `highstyle_ci`. Never point these commands at
 `highstyle_dev`, shared data, staging or production: integration tests drop and
-replace their test data. Follow the Windows guide for local MongoDB prerequisites,
+replace their test data. The suite helper creates a separate `highstyle_ci_<uuid>`
+database, checks ownership and drops only its own leased database. Follow the Windows guide for local MongoDB prerequisites,
 but use a separate disposable test instance, not the development dataset.
 
 Once that isolated test instance is running:
@@ -79,6 +84,8 @@ that skip. It needs a separately reviewed local harness before local execution.
 
 Follow `LOCAL_WINDOWS_DEVELOPMENT.md` for the isolated development MongoDB
 database (`highstyle_dev`), local environment files and initial admin setup.
+The `dev:local` pre-script compiles the API. Before directly running a file in
+`API/dist`, compile the current source with `npm.cmd run build:api`.
 
 ```powershell
 npm.cmd run check:local-start

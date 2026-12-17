@@ -1,8 +1,6 @@
 "use client";
-import ProductList from "@/Components/Products/Physical/ProductList";
+import ProductList from "@/Components/Products/ProductList";
 
-const ProductListContainer = () => {
+export default function ProductsPage() {
   return <ProductList />;
-};
-
-export default ProductListContainer;
+}

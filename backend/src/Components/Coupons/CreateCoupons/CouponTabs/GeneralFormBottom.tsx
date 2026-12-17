@@ -1,19 +1,20 @@
-//@ts-nocheck
+import type { CouponProps } from "./index";
 import { useTranslation } from "@/app/i18n/client";
 import { useAppSelector } from "@/Redux/Hooks";
 import React from "react";
 import { Col, FormGroup, Input, Label, Row } from "reactstrap";
 
-const GeneralFormBottom = ({ formData, setFormData,errors }) => {
+const GeneralFormBottom = ({ formData, setFormData, errors }: CouponProps) => {
 
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
     const { t } = useTranslation(i18LangStatus);
 
-  const handleInputChange = (e: any) => {
-    const { name, value, type, checked } = e.target;
-    setFormData((prevData: any) => ({
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    const next = e.target instanceof HTMLInputElement && e.target.type === "checkbox" ? e.target.checked : value;
+    setFormData((prevData) => ({
       ...prevData,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: next,
     }));
   };
 

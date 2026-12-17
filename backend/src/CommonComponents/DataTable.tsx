@@ -1,270 +1,156 @@
-//@ts-nocheck
-import dynamic from "next/dynamic";
-import { Fragment, useEffect, useState } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-import {
-  Button,
-  Card,
-  CardBody,
-  Col,
-  Container,
-  Form,
-  FormGroup,
-  Dropdown,
-  DropdownToggle,
-  DropdownMenu,
-  DropdownItem,
-  Input,
-  Label,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  Row,
-} from "reactstrap";
-import {
-  DELETE_CATEGORY,
-  DELETE_SUB_CATEGORY,
-  UPDATE_CATEGORY,
-  UPDATE_SUB_CATEGORY,
-} from "../GraphQL/Mutations/categoryMutations";
+import { useState } from "react";
 import { useMutation, useQuery } from "@apollo/client";
-import { usePathname } from "next/navigation";
-import { GET_ALL_CATEGORY, SUB_CATEGORY_ID } from "@/GraphQL/Queries/categoryQueries";
+import { Edit, Trash2 } from "react-feather";
+import { toast } from "react-toastify";
+import { Button, Card, CardBody, Container, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader, Spinner } from "reactstrap";
+import {
+  CREATE_CATEGORY, CREATE_SUB_CATEGORY, DELETE_CATEGORY, DELETE_SUB_CATEGORY, UPDATE_CATEGORY, UPDATE_SUB_CATEGORY,
+} from "@/GraphQL/Mutations/categoryMutations";
+import {
+  GET_ALL_CATEGORY, GET_ALL_SUBCATEGORY, type Categories, type Subcategories, type ProductKind, type CategoryRow,
+} from "@/GraphQL/Queries/categoryQueries";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
+import { categorySchema, subCategorySchema, validationErrors } from "@/utils/validation";
+import CommonBreadcrumb from "./CommonBreadcrumb";
+import CommonCardHeader from "./CommonCardHeader";
+import Pagination, { usePagination } from "./Pagination";
 
-const DataTable = dynamic(() => import("react-data-table-component"), { ssr: false });
+type Props = { kind: ProductKind; subcategory?: boolean };
+type Editor = { mode: "create" } | { mode: "edit" | "delete"; row: CategoryRow };
 
-const Datatable = ({
-  myData,
-  myClass,
-  multiSelectOption,
-  pagination,
-}: {
-  myData: any[];
-  myClass?: string;
-  multiSelectOption?: boolean;
-  pagination: {
-    onChangePage: (page: number) => void;
-    onChangeRowsPerPage: (size: number) => void;
-    pageSize: number;
-    totalItem: number;
-  };
-}) => {
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "";
-  const { onChangePage, onChangeRowsPerPage, pageSize, totalItem } = pagination;
+export default function DataTable({ kind, subcategory }: Props) {
+  const language = useAppSelector(store => store.LangReducer.i18LangStatus);
+  const { t } = useTranslation(language);
+  const ar = language === "ar";
+  const pager = usePagination();
+  const [sort, setSort] = useState<"name" | "description">("name");
+  const [descending, setDescending] = useState(false);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const categories = useQuery<Categories>(GET_ALL_CATEGORY, { skip: subcategory && editor?.mode !== "create" });
+  const children = useQuery<Subcategories>(GET_ALL_SUBCATEGORY, { skip: !subcategory });
+  const [create, creating] = useMutation<{ createSubcategory?: { id: string }; createCategory?: { id: string } }>(subcategory ? CREATE_SUB_CATEGORY : CREATE_CATEGORY);
+  const [update, updating] = useMutation<{ updateSubcategory?: { id: string }; updateCategory?: { id: string } }>(subcategory ? UPDATE_SUB_CATEGORY : UPDATE_CATEGORY);
+  const [remove, removing] = useMutation<{ deleteSubcategory?: boolean; deleteCategory?: boolean }>(subcategory ? DELETE_SUB_CATEGORY : DELETE_CATEGORY);
+  const busy = creating.loading || updating.loading || removing.loading;
+  const source = subcategory ? children : categories;
+  const rows = (subcategory ? children.data?.subcategorieslist : categories.data?.categorieslist) ?? [];
+  const visible = rows.filter(row => row.type === kind)
+    .sort((a, b) => a[sort].localeCompare(b[sort], language) * (descending ? -1 : 1));
+  const start = (pager.page - 1) * pager.limit;
+  const add = t(subcategory ? "modalTitle.addSubCategory" : "modalTitle.addCategory");
+  const title = t(subcategory ? "subCategory.title" : "category.title");
+  const selected = editor && editor.mode !== "create" ? editor.row : undefined;
+  const close = () => { setEditor(null); setErrors({}); };
 
-  const [open, setOpen] = useState(false);
-  const [selectedRow, setSelectedRow] = useState<any>(null);
-  const [data, setData] = useState(myData);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [type, setType] = useState("");
-  const [image, setImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-
-  const [deleteCategory] = useMutation(DELETE_CATEGORY);
-  const [deleteSubCategory] = useMutation(DELETE_SUB_CATEGORY);
-  const [updateCategory] = useMutation(UPDATE_CATEGORY);
-  const [updateSubCategory] = useMutation(UPDATE_SUB_CATEGORY);
-  const { data: allCategoriesData } = useQuery(GET_ALL_CATEGORY);
-  const route = usePathname();
-  const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
-  const { t } = useTranslation(i18LangStatus);
-
-  useEffect(() => {
-    setData(myData);
-  }, [myData]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] || null;
-    if (file) {
-      setImage(file);
-      setImagePreview(URL.createObjectURL(file));
-    }
-  };
-
-  const toggleModal = (row?: any) => {
-    setSelectedRow(row || null);
-    setOpen((prevState) => !prevState);
-  };
-
-  const handleDelete = async (row: any) => {
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !editor) return;
     try {
-      const mutation =
-        route?.includes("category") && !route?.includes("sub-category")
-          ? deleteCategory
-          : deleteSubCategory;
-
-      const variables = route?.includes("category")
-        ? { deleteCategoryId: row.id }
-        : { deleteSubcategoryId: row.id };
-
-      const { data } = await mutation({ variables });
-      if (data) {
-        const successMessage = route?.includes("sub-category")
-          ? t("toast.success.deleteSubCategory")
-          : t("toast.success.deleteCategory");
-        toast.success(successMessage);
+      if (editor.mode === "delete") {
+        const { data } = await remove({ variables: subcategory ? { deleteSubcategoryId: editor.row.id } : { deleteCategoryId: editor.row.id } });
+        if (!(subcategory ? data?.deleteSubcategory : data?.deleteCategory)) throw new Error(t("toast.error.delete"));
+      } else {
+        const form = new FormData(event.currentTarget);
+        const file = form.get("image");
+        const values = {
+          name: String(form.get("name") ?? "").trim(), description: String(form.get("description") ?? "").trim(),
+          type: String(form.get("type") ?? kind), image: file instanceof File && file.size ? file : undefined,
+        };
+        if (editor.mode === "create") {
+          const category = String(form.get("category") ?? "");
+          await (subcategory ? subCategorySchema : categorySchema).validate({ ...values, category }, { abortEarly: false });
+          const { data } = await create({ variables: { ...values, ...(subcategory && { categoryId: category }) } });
+          if (!(data?.createCategory?.id || data?.createSubcategory?.id)) throw new Error(t("toast.error.update"));
+        } else {
+          const { data } = await update({ variables: { ...values, [subcategory ? "updateSubcategoryId" : "updateCategoryId"]: editor.row.id } });
+          if (!(data?.updateCategory?.id || data?.updateSubcategory?.id)) throw new Error(t("toast.error.update"));
+        }
       }
+      close();
+      if (editor.mode === "delete" && start && visible.length === start + 1) pager.setPage(pager.page - 1);
+      await source.refetch();
+      toast.success(ar ? "تم حفظ التغييرات" : "Changes saved");
     } catch (error) {
-      toast.error(t("toast.error.delete"));
+      const fields = validationErrors(error);
+      if (fields) setErrors(fields);
+      else toast.error(error instanceof Error ? error.message : t("toast.error.update"));
     }
-  };
+  }
 
-  const handleUpdate = async () => {
-    try {
-      const mutation = route?.includes("category") && !route?.includes("sub-category")
-        ? updateCategory
-        : updateSubCategory;
-
-      const variables = {
-        name: name || selectedRow.name,
-        type: type || selectedRow.type,
-        description: description || selectedRow.description,
-        image: image || selectedRow.image,
-        ...(route?.includes("sub-category")
-          ? { updateSubcategoryId: selectedRow.id }
-          : { updateCategoryId: selectedRow.id }),
-      };
-
-      const { data } = await mutation({ variables });
-      if (data) {
-        const successMessage = route?.includes("sub-category")
-          ? t("toast.success.subCategory")
-          : t("toast.success.category");
-        toast.success(successMessage);
-        toggleModal();
-      }
-    } catch (error) {
-      toast.error(t("toast.error.update"));
-    }
-  };
-
-  const columns = [
-    {
-      name: <b>{t("table.image")}</b>,
-      cell: (row: any) => (
-        <img
-          src={apiBaseUrl + row.image}
-          alt={row.name}
-          style={{ width: 50, height: 50, objectFit: "cover" }}
-        />
-      ),
-      sortable: false,
-      style: { textAlign: "center" },
-    },
-    {
-      name: <b>{t("table.name")}</b>,
-      selector: (row: any) => row.name,
-      sortable: true,
-    },
-    {
-      name: <b>{t("table.description")}</b>,
-      selector: (row: any) => row.description,
-      sortable: true,
-    },
-    {
-      name: <b>{t("table.type")}</b>,
-      selector: (row: any) => row.type,
-      sortable: true,
-    },
-    {
-      name: <b>{t("table.action")}</b>,
-      cell: (row: any) => (
-        <div style={{ display: "flex", justifyContent: "center", gap: "10px" }}>
-          <span style={{ cursor: "pointer" }} onClick={() => toggleModal(row)}>
-            <i className="fa fa-pencil" style={{ color: "rgb(40, 167, 69)", fontSize: "18px" }} />
-          </span>
-          <span style={{ cursor: "pointer" }} onClick={() => handleDelete(row)}>
-            <i className="fa fa-trash" style={{ color: "#e4566e", fontSize: "18px" }} />
-          </span>
-        </div>
-      ),
-      style: { textAlign: "center" },
-      sortable: false,
-    },
-  ];
-
-  return (
-    <Fragment>
-      <DataTable
-        data={data}
-        columns={columns}
-        className={myClass}
-        pagination
-        paginationServer
-        paginationTotalRows={totalItem}
-        paginationPerPage={pageSize}
-        onChangePage={onChangePage}
-        onChangeRowsPerPage={onChangeRowsPerPage}
-        striped
-        center
-      />
-      <ToastContainer />
-
-      {open && (
-        <Modal isOpen={open} toggle={toggleModal}>
-          <ModalHeader toggle={toggleModal}>{t("modalTitle.editCategory")}</ModalHeader>
-          <ModalBody>
-            <Form>
-              <FormGroup>
-                <Label>{t("category.name")}</Label>
-                <Input
-                  type="text"
-                  value={name || selectedRow?.name || ""}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </FormGroup>
-              <FormGroup>
-                <Label>{t("category.type")}</Label>
-                <Input
-                  type="select"
-                  value={type || selectedRow?.type || ""}
-                  onChange={(e) => setType(e.target.value)}
-                >
-                  <option value="" disabled>
-                    {t("select.type")}
-                  </option>
-                  <option value="Physical">{t("type.physical")}</option>
-                  <option value="Digital">{t("type.digital")}</option>
-                </Input>
-              </FormGroup>
-              <FormGroup>
-                <Label>{t("category.description")}</Label>
-                <Input
-                  type="text"
-                  value={description || selectedRow?.description || ""}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </FormGroup>
-              <FormGroup>
-                <Label>{t("category.image")}</Label>
-                <Input type="file" onChange={handleFileChange} />
-                {imagePreview || selectedRow?.image ? (
-                  <img
-                    src={imagePreview || apiBaseUrl + selectedRow?.image}
-                    alt="Preview"
-                    style={{ width: "100%", height: "215px" }}
-                  />
-                ) : null}
-              </FormGroup>
-            </Form>
-          </ModalBody>
-          <ModalFooter>
-            <Button color="primary" onClick={handleUpdate}>
-              {t("category.update")}
-            </Button>
-            <Button color="secondary" onClick={toggleModal}>
-              {t("category.close")}
-            </Button>
-          </ModalFooter>
-        </Modal>
-      )}
-    </Fragment>
-  );
-};
-
-export default Datatable;
+  return <>
+    <CommonBreadcrumb title={title} parent={t(kind === "Physical" ? "type.physical" : "type.digital")} />
+    <Container fluid><Card>
+      <CommonCardHeader title={title} />
+      <CardBody>
+        <Button color="primary" onClick={() => setEditor({ mode: "create" })}>{add}</Button>
+        {source.error ? <p role="alert">{source.error.message}</p> : source.loading ? <Spinner /> :
+          <div className="table-responsive">
+            <table className="table align-middle mt-3">
+              <thead><tr>
+                <th>{t("table.image")}</th>
+                {(["name", "description"] as const).map(key =>
+                  <th key={key} aria-sort={sort !== key ? "none" : descending ? "descending" : "ascending"}>
+                    <button className="btn btn-link p-0" type="button" onClick={() => {
+                      setDescending(key === sort && !descending); setSort(key); pager.setPage(1);
+                    }}>{t("table." + key)}</button>
+                  </th>)}
+                <th>{t("table.type")}</th><th>{t("table.action")}</th>
+              </tr></thead>
+              <tbody>{visible.slice(start, start + pager.limit).map(row =>
+                <tr key={row.id}>
+                  <td>{row.image && <img alt="" width={50} height={50} loading="lazy" src={row.image} />}</td>
+                  <td>{row.name}</td><td>{row.description}</td><td>{row.type}</td>
+                  <td><button className="btn" aria-label={(ar ? "تعديل " : "Edit ") + row.name} onClick={() => setEditor({ mode: "edit", row })}><Edit size={18} /></button>
+                    <button className="btn" aria-label={(ar ? "حذف " : "Delete ") + row.name} onClick={() => setEditor({ mode: "delete", row })}><Trash2 size={18} /></button></td>
+                </tr>)}</tbody>
+            </table>
+            {!visible.length && <p role="status">{t("no_data_found")}</p>}
+          </div>}
+        <Pagination {...pager} count={visible.length} />
+      </CardBody>
+    </Card></Container>
+    <Modal isOpen={Boolean(editor)} toggle={busy ? undefined : close}>
+      <form onSubmit={save}>
+        <ModalHeader toggle={busy ? undefined : close}>{selected ? selected.name : add}</ModalHeader>
+        <ModalBody>
+          {editor?.mode === "delete" ? (ar ? "تأكيد الحذف؟" : "Confirm deletion?") : <>
+            {subcategory && !selected && <FormGroup>
+              <Label for="category">{t("subCategory.category")}</Label>
+              <Input type="select" name="category" id="category" required>
+                <option value="">—</option>
+                {categories.data?.categorieslist.filter(row => row.type === kind).map(row => <option value={row.id} key={row.id}>{row.name}</option>)}
+              </Input>
+              {categories.error && <p role="alert">{categories.error.message}</p>}
+            </FormGroup>}
+            <FormGroup>
+              <Label for="name">{t("category.name")}</Label>
+              <Input name="name" id="name" required minLength={3} defaultValue={selected?.name} />
+            </FormGroup>
+            <FormGroup>
+              <Label for="type">{t("category.type")}</Label>
+              <Input type="select" id="type" name="type" defaultValue={kind} disabled={subcategory}>
+                <option value="Physical">{t("type.physical")}</option>
+                <option value="Digital">{t("type.digital")}</option>
+              </Input>
+            </FormGroup>
+            <FormGroup>
+              <Label for="description">{t("category.description")}</Label>
+              <Input name="description" id="description" required={subcategory} defaultValue={selected?.description} />
+            </FormGroup>
+            <Label for="image">{t("table.image")}</Label>
+            <Input type="file" name="image" id="image" required={!selected} accept="image/jpeg,image/png" />
+            {Object.entries(errors).map(([field, message]) => <p role="alert" key={field}>{message}</p>)}
+          </>}
+        </ModalBody>
+        <ModalFooter>
+          <Button type="submit" disabled={busy} color={editor?.mode === "delete" ? "danger" : "primary"}>
+            {editor?.mode === "delete" ? (ar ? "حذف" : "Delete") : selected ? t("category.update") : add}
+          </Button>
+          <Button type="button" disabled={busy} onClick={close}>{t("category.close")}</Button>
+        </ModalFooter>
+      </form>
+    </Modal>
+  </>;
+}

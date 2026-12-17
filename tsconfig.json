@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "ES2024",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "NodeNext",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "paths": {
+      "mongoose": [
+        "./API/node_modules/mongoose/types/index.d.ts"
+      ],
+      "mongodb": [
+        "./API/node_modules/mongodb/mongodb.d.ts"
+      ],
+      "zod": [
+        "./API/node_modules/zod/index.d.ts"
+      ],
+      "bcryptjs": [
+        "./API/node_modules/bcryptjs/index.d.ts"
+      ]
+    },
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "scripts/**/*.ts",
+    "shared/**/*.ts"
+  ]
+}

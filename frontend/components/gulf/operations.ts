@@ -1,4 +1,5 @@
 import { gql, type TypedDocumentNode } from "@apollo/client";
+import type { Confirmation } from "../../GraphQL/Mutations/orderMutations";
 import type { Country, Installment } from "./presentation";
 
 type Currency = { currency: string; scale: number };
@@ -42,7 +43,6 @@ export type Delivery = {
   shortAddress?: string;
 };
 type Checkout = Selection & Delivery & { requestKey: string; quoteKey: string; locale: string; paymentMethod?: Installment };
-type Confirmation = { order: string | null; paymentIntentClientSecret: string | null };
 
 export const CATALOG: TypedDocumentNode<{ gulfCatalog: Item[] }, { country: Country; page: number; limit: number }> = gql`
   query GulfCollection($country: String!, $page: Int!, $limit: Int!) {

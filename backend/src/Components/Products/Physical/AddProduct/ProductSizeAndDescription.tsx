@@ -1,36 +1,19 @@
+import type { PhysicalProps } from "./index";
 import MDEditor from "@uiw/react-md-editor";
-import { useEffect, useState } from "react";
+import { splitValues } from "@/utils/validation";
 import { Col, Form, FormGroup, Input, Label, Row } from "reactstrap";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 
-interface FormData {
-  product_size: string;
-  product_description: string;
-}
-
-interface ProductSizeAndDescriptionProps {
-  formData: FormData;
-  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
-  errors: any
-}
-
-const ProductSizeAndDescription: React.FC<ProductSizeAndDescriptionProps> = ({
+const ProductSizeAndDescription: React.FC<PhysicalProps> = ({
   formData,
   setFormData,
   errors
 }) => {
-  const [value, setValue] = useState<string | undefined>("");
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
-  // Update the local editor value when formData.product_description changes
-  useEffect(() => {
-    setValue(formData.product_description);
-  }, [formData.product_description]);
-
   const handleDescriptionChange = (value: string | undefined) => {
-    setValue(value);
     setFormData((prevState) => ({
       ...prevState,
       product_description: value || "",
@@ -47,10 +30,10 @@ const ProductSizeAndDescription: React.FC<ProductSizeAndDescriptionProps> = ({
 
 
   const AVAILABLE_SIZES = ["XXS","XS","S","M","L","XL","XXL","3XL","4XL","ONE SIZE"];
-  const selectedSizes = (formData.product_size || "").split(",").map(value => value.trim()).filter(Boolean);
+  const selectedSizes = splitValues(formData.product_size);
   const toggleSize = (size: string) => {
     setFormData(previous => {
-      const current = (previous.product_size || "").split(",").map(value => value.trim()).filter(Boolean);
+      const current = splitValues(previous.product_size);
       return { ...previous, product_size: (current.includes(size) ? current.filter(value => value !== size) : [...current, size]).join(", ") };
     });
   };
@@ -85,7 +68,7 @@ const ProductSizeAndDescription: React.FC<ProductSizeAndDescriptionProps> = ({
             <Label className="fw-bold">{t("physical.addProduct.addDescription")} :</Label>
           </Col>
           <Col xl="8" sm="7" className="description-sm">
-            <MDEditor value={value} onChange={handleDescriptionChange} />
+            <MDEditor value={formData.product_description} onChange={handleDescriptionChange} />
             {errors?.product_description && <div className="errorMsg">{errors?.product_description}</div>}
           </Col>
         </Row>

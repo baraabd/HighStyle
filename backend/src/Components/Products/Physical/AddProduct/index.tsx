@@ -1,21 +1,27 @@
-//@ts-nocheck
 import { Fragment, useEffect, useState, useRef } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { CREATE_PHYSICAL_PRODUCT, UPDATE_PHYSICAL_PRODUCT } from "../../../../GraphQL/Mutations/productMutation";
-import { PHYSICAL_PRODUCT_BY_ID } from "@/GraphQL/Queries/productQueries";
+import { PHYSICAL_PRODUCT_BY_ID, type PhysicalProduct } from "@/GraphQL/Queries/productQueries";
 import { useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { Button, Card, CardBody, Col, Container, Row, Spinner } from "reactstrap";
 import ProductCodePrice from "./ProductCodeAndPrice";
-import ProductImages from "./ProductImages";
+import CommonDropzone from "@/CommonComponents/CommonDropzone";
 import ProductSizeAndDescription from "./ProductSizeAndDescription";
 import TotalProducts from "./TotalProducts";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import { physicalproductSchema } from "@/utils/validation";
+import { physicalproductSchema, validationErrors, splitValues, type FormFields } from "@/utils/validation";
 import MerchantAiAssist, { type MerchantDraft } from "@/Components/Maison/MerchantAiAssist";
+
+const initialFormState = {
+    product_name: "", product_description: "", product_price: "", product_sku: "", product_size: "",
+    images: [] as (string | File)[], product_category: "", product_color: "", product_discount: "", product_meta_title: "",
+    product_meta_description: "", product_status: "", product_stockquantity: 0, product_tags: "", product_subcategory: "", deleteImages: [] as string[]
+  };
+export type PhysicalProps = FormFields<typeof initialFormState>;
 
 const AddProduct = () => {
   const searchParams = useSearchParams();
@@ -23,14 +29,9 @@ const AddProduct = () => {
   const aiMode = !id && searchParams.get("mode") === "ai";
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
-  const { data: physicalProductByID, loading, refetch, error } = useQuery(PHYSICAL_PRODUCT_BY_ID, {
+  const { data: physicalProductByID, loading, refetch, error } = useQuery<{ physicalProduct: PhysicalProduct | null }>(PHYSICAL_PRODUCT_BY_ID, {
     variables: { physicalProductId: id }, skip: !id,
   });
-  const initialFormState = {
-    product_name: "", product_description: "", product_price: "", product_sku: "", product_size: "",
-    product_images: [], product_category: "", product_color: "", product_discount: "", product_meta_title: "",
-    product_meta_description: "", product_status: "", product_stockquantity: "", product_tags: "", product_subcategory: "", deleteImages: []
-  };
   const [formData, setFormData] = useState(initialFormState);
   const [isHydrated, setIsHydrated] = useState(false);
   const saveLock = useRef(false);
@@ -43,7 +44,7 @@ const AddProduct = () => {
       setFormData({
         product_name: product.title || "", product_description: product.description || "",
         product_price: product.price?.toString() || "", product_sku: product.SKU || "",
-        product_size: (product.sizes || []).join(", "), product_images: product.images || [],
+        product_size: (product.sizes || []).join(", "), images: product.images || [],
         product_category: product.category?.id || "", product_color: (product.colors || []).join(", "),
         product_discount: product.discount?.toString() || "", product_meta_title: product.metaTitle || "",
         product_meta_description: product.metaDescription || "", product_status: product.status || "",
@@ -52,38 +53,41 @@ const AddProduct = () => {
       });
     } else if (!id) { setFormData(initialFormState); }
   }, [physicalProductByID, isHydrated, id]);
-  const [createPhysicalProduct] = useMutation(CREATE_PHYSICAL_PRODUCT);
-  const [updatePhysicalProduct] = useMutation(UPDATE_PHYSICAL_PRODUCT);
+  const [createPhysicalProduct] = useMutation<{ createPhysicalProduct: { id: string } | null }>(CREATE_PHYSICAL_PRODUCT);
+  const [updatePhysicalProduct] = useMutation<{ updatePhysicalProduct: { id: string } | null }>(UPDATE_PHYSICAL_PRODUCT);
   const handleValidSubmit = async () => {
     if (saveLock.current) return;
     saveLock.current = true; setSaving(true); setErrors({});
     try { await physicalproductSchema.validate(formData, { abortEarly: false }); }
     catch (error) {
-      if (error.inner) setErrors(error.inner.reduce((acc: any, item: any) => { acc[item.path] = item.message; return acc; }, {}));
-      else toast.error(error.message || "Invalid product details");
+      const issues = validationErrors(error);
+      if (issues) setErrors(issues);
+      else toast.error(error instanceof Error ? error.message : "Invalid product details");
       saveLock.current = false; setSaving(false); return;
     }
     try {
       const input = {
         SKU: formData.product_sku?.trim() || "", category: formData.product_category?.trim() || "",
-        colors: (formData.product_color || "").split(",").map(color => color.trim()).filter(Boolean),
+        colors: splitValues(formData.product_color),
         description: formData.product_description?.trim() || "", discount: parseFloat(formData.product_discount) || 0,
         metaDescription: formData.product_meta_description?.trim() || "", metaTitle: formData.product_meta_title?.trim() || "",
         price: parseFloat(formData.product_price) || 0,
-        sizes: (formData.product_size || "").split(",").map(size => size.trim()).filter(Boolean),
-        status: formData.product_status?.trim() || "Unavailable", stockQuantity: parseInt(formData.product_stockquantity) || 0,
+        sizes: splitValues(formData.product_size),
+        status: formData.product_status?.trim() || "Unavailable", stockQuantity: formData.product_stockquantity || 0,
         subcategory: formData.product_subcategory?.trim() || "",
-        tags: (formData.product_tags || "").split(",").map(tag => tag.trim()).filter(Boolean), title: formData.product_name?.trim() || "",
+        tags: splitValues(formData.product_tags), title: formData.product_name?.trim() || "",
       };
       if (id) {
         const { data } = await updatePhysicalProduct({ variables: { updatePhysicalProductId: id, input,
-          images: formData.product_images.filter(image => image instanceof File), deleteImages: formData.deleteImages } });
-        if (data) { toast.success("Product updated successfully."); await refetch(); }
+          images: formData.images.filter(image => image instanceof File), deleteImages: formData.deleteImages } });
+        if (!data?.updatePhysicalProduct?.id) throw new Error("Save failed");
+        toast.success("Product updated successfully."); await refetch();
       } else {
-        const { data } = await createPhysicalProduct({ variables: { input, images: formData.product_images } });
-        if (data) { toast.success("Product created successfully."); setFormData(initialFormState); }
+        const { data } = await createPhysicalProduct({ variables: { input, images: formData.images } });
+        if (!data?.createPhysicalProduct?.id) throw new Error("Save failed");
+        toast.success("Product created successfully."); setFormData(initialFormState);
       }
-    } catch (error) { toast.error(error.message || "Product could not be saved"); }
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Product could not be saved"); }
     finally { saveLock.current = false; setSaving(false); }
   };
   if (!isHydrated || loading) return <div className="d-flex justify-content-center py-5"><Spinner style={{ color: "#ff8084" }} /></div>;
@@ -96,16 +100,19 @@ const AddProduct = () => {
     </section>
     {aiMode && <MerchantAiAssist ar={i18LangStatus === "ar"} onApply={(draft: MerchantDraft, photo: File | null) => {
       setFormData(previous => {
-        const images = (previous.product_images || []).filter(Boolean);
+        const images = (previous.images || []).filter(Boolean);
         return { ...previous, product_name: draft.title, product_description: draft.description, product_meta_title: draft.metaTitle,
           product_meta_description: draft.metaDescription, product_color: draft.colors.join(", "), product_tags: draft.tags.join(", "),
-          product_images: photo && images.length < 5 && !images.includes(photo) ? [...images, photo] : images };
+          images: photo && images.length < 5 && !images.includes(photo) ? [...images, photo] : images };
       });
     }} />}
     <Container fluid className="md-product-editor"><Row><Col sm="12"><Card className="md-editor-card">
       <CommonCardHeader title={id ? t("modalTitle.editProduct") : t("modalTitle.addProduct")} />
       <CardBody><Row className="product-adding">
-        <ProductImages formData={formData} setFormData={setFormData} errors={errors} />
+        <Col xl="5">
+          <CommonDropzone formData={formData} setFormData={setFormData} />
+          {errors.images && <p role="alert">{errors.images}</p>}
+        </Col>
         <Col xl="7"><div className="needs-validation add-product-form">
           <ProductCodePrice formData={formData} setFormData={setFormData} errors={errors} />
           <TotalProducts formData={formData} setFormData={setFormData} errors={errors} />

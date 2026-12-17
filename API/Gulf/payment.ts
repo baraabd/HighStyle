@@ -5,11 +5,9 @@ import { fail, identifier } from "./returns/policy";
 import { TapProvider } from "./tap";
 import type { SessionOrder } from "./checkout";
 
-const stripeSession: {
-  ensureCheckoutSession(order: SessionOrder, stripe: Stripe): Promise<Stripe.Checkout.Session>;
-} = require("../Services/checkoutSession");
+import { ensureCheckoutSession } from "../Services/checkoutSession";
+import { getStripe } from "../Services/stripeClient";
 
-const stripeClient: { getStripe(): Stripe } = require("../Services/stripeClient");
 const payment = z.object({
   id: z.string(), status: z.literal("succeeded"), livemode: z.boolean(),
   amount_received: z.int().positive(), currency: z.string(),
@@ -73,13 +71,13 @@ export class PaymentService implements PaymentProvider {
     if (process.env.PAYMENTS_ENABLED !== "true") fail("Payments are unavailable", 503);
     if (provider === "TAP") return this.tap.assertConfigured();
     if (provider !== "STRIPE") fail("Verify the payment provider");
-    stripeClient.getStripe();
+    getStripe();
   }
 
   async start(order: SessionOrder) {
     this.assertConfigured(order.paymentProvider);
     if (order.paymentProvider === "TAP") return this.tap.start(order);
-    const session = await stripeSession.ensureCheckoutSession(order, stripeClient.getStripe());
+    const session = await ensureCheckoutSession(order, getStripe());
     if (session.status !== "open" || !session.url) fail("Session closed");
     return { id: session.id, url: session.url };
   }
@@ -88,7 +86,7 @@ export class PaymentService implements PaymentProvider {
     if (process.env.PAYMENTS_ENABLED !== "true") fail("Payments are unavailable", 503);
     if (command.provider === "TAP") return this.tap.refund(command);
     if (command.provider !== "STRIPE" || !/^pi_[a-zA-Z0-9_]+$/.test(command.intent)) fail("Verify the refund provider");
-    const stripe = stripeClient.getStripe();
+    const stripe = getStripe();
     const { refunds } = stripe;
     if (command.refundId) {
       return validateReceipt(await refunds.retrieve(command.refundId), command);

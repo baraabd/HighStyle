@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@apollo/client";
-import { formatMoney } from "../storefront/commerce.mjs";
+import { formatMoney, secureLink } from "../storefront/commerce";
 import { JOURNEY, type Journey, type Shipment } from "./operations";
-import { copyFor, returnTime, secureLink } from "./presentation";
+import { copyFor, returnTime } from "./presentation";
 import { RequestForm, ReturnSummary, ShipForm } from "./ReturnForms";
 import css from "./gulf.module.css";
 
@@ -46,16 +46,25 @@ function Returns({ journey, locale, refresh }: { journey: Journey; locale: strin
   const deadline = details?.deadline ?? journey.returnDeadline;
   const timed = !details || ["REQUESTED", "APPROVED"].includes(details.status);
   const left = returnTime(deadline, now);
+  const expires = deadline ? Date.parse(deadline) : 0;
   useEffect(() => {
-    if (!deadline || !timed) return;
-    const tick = () => setNow(Date.now());
-    const timer = window.setInterval(tick, 30_000);
+    if (!Number.isFinite(expires) || expires <= 0 || !timed) return;
+    let timer: number | undefined;
+    function tick() {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
+      const current = Date.now();
+      setNow(current);
+      const remaining = expires - current;
+      if (remaining > 0) timer = window.setTimeout(tick, remaining % 60_000 || 60_000);
+    }
+    tick();
     document.addEventListener("visibilitychange", tick);
     return () => {
-      clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [deadline, timed]);
+  }, [expires, timed]);
   if (journey.paymentStatus === "DISPUTED") return <p className={css.notice} role="status">
     {t("Your payment is under review. Returns are on hold.", "دفعتك قيد المراجعة. أُوقفت إجراءات الإرجاع مؤقتًا.")}</p>;
   if (!details && journey.paymentStatus !== "CAPTURED") return <p>

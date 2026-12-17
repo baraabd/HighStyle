@@ -4,11 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@apollo/client";
 import { Archive, Box, Edit3, Image, Plus, Search, ShoppingBag } from "react-feather";
-import { GET_USER } from "@/GraphQL/Queries/userQueries";
+import { GET_USER, type Me } from "@/GraphQL/Queries/userQueries";
 import { GET_MERCHANT_PHYSICAL_PRODUCTS } from "@/GraphQL/Queries/maisonMerchantQueries";
 
 type Entry = { id:string; title:string; SKU:string; price:number; stockQuantity:number; availableQuantity:number; status:string; images?:string[]; category?:{name:string} };
-type Permission = { module?:string; name?:string };
 export default function CatalogStudio(){
   const pathname=usePathname();
   const lang=pathname?.split("/")[1]||"en";
@@ -18,12 +17,12 @@ export default function CatalogStudio(){
   const [searchText,setSearchText]=useState("");
   const [search,setSearch]=useState("");
   const [inStock,setInStock]=useState(false);
-  const account=useQuery(GET_USER,{fetchPolicy:"network-only"});
-  const permissions:Permission[]=account.data?.me?.permissions||[];
+  const account=useQuery<Me>(GET_USER,{fetchPolicy:"cache-first"});
+  const permissions=account.data?.me?.permissions||[];
   const has=(name:string)=>permissions.some(p=>p.module==="Products"&&p.name===name);
   const canAdd=has("Add Products"), canEdit=has("Edit Products");
   const canView=!!account.data?.me?.company&&(canAdd||canEdit||has("Delete Products"));
-  const catalog=useQuery(GET_MERCHANT_PHYSICAL_PRODUCTS,{skip:!canView,fetchPolicy:"network-only",notifyOnNetworkStatusChange:true,variables:{pagination:{page,limit:12},search:search||null,inStock}});
+  const catalog=useQuery<{ merchantPhysicalProducts: { products: Entry[]; total: number; totalPages: number } }>(GET_MERCHANT_PHYSICAL_PRODUCTS,{skip:!canView,fetchPolicy:"network-only",notifyOnNetworkStatusChange:true,variables:{pagination:{page,limit:12},search:search||null,inStock}});
   const root="/"+lang;
   const add=root+"/products/physical/add-product";
   const result=catalog.error?undefined:catalog.data?.merchantPhysicalProducts;

@@ -1,9 +1,6 @@
-'use client'
-import Category from "@/Components/Products/Physical/Category";
-import React from "react";
+"use client";
+import DataTable from "@/CommonComponents/DataTable";
 
-const ProductCategory = () => {
-  return <Category />;
-};
-
-export default ProductCategory;
+export default function CategoryPage() {
+  return <DataTable kind="Physical" />;
+}

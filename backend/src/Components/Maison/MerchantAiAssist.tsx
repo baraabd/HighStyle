@@ -22,8 +22,8 @@ async function preparePhoto(file:File):Promise<File>{
 }
 export default function MerchantAiAssist({ar,onApply}:{ar:boolean;onApply:(draft:MerchantDraft,photo:File|null)=>void}){
   const tr=(a:string,b:string)=>ar?a:b;
-  const status=useQuery(MERCHANT_AI_STATUS,{fetchPolicy:"network-only"});
-  const [generate]=useMutation(SUGGEST_PHYSICAL_PRODUCT);
+  const status=useQuery<{ merchantProductAiEnabled: boolean }>(MERCHANT_AI_STATUS,{fetchPolicy:"network-only"});
+  const [generate]=useMutation<{ suggestPhysicalProduct: MerchantDraft }>(SUGGEST_PHYSICAL_PRODUCT);
   const [file,setFile]=useState<File|null>(null);
   const [preview,setPreview]=useState("");
   const [notes,setNotes]=useState("");

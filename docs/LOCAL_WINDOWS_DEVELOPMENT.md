@@ -1,10 +1,9 @@
 # HighStyle — local Windows development (API, storefront, admin)
 
-This guide applies to the **validated development source** on branch
-`migration/highstyle-staging-20261202` of `baraabd/HighStyle`, **not** to the old
-`main` snapshot. The migration pull request remains a draft while hosted payment
-acceptance, independent release approval and branch protection are incomplete.
-Running locally does not authorize merging that pull request or enabling payments.
+Use `refactor/strict-typescript-commerce` for the TypeScript workflow.
+This branch includes the Gulf commerce implementation. The dated regression
+notes below retain the original migration evidence. Cloud workflows, publishing
+and commercial payments remain paused during local development.
 
 ## 1. Check out the correct code in VS Code / PowerShell
 
@@ -12,15 +11,17 @@ From `C:\HighStyle`:
 
 ```powershell
 git status                 # Save or stash any local changes before switching
-git fetch origin --prune
-git switch -c highstyle-staging --track origin/migration/highstyle-staging-20261202
+git fetch origin refs/heads/refactor/strict-typescript-commerce:refs/remotes/origin/refactor/strict-typescript-commerce
+git switch --no-track -c refactor/strict-typescript-commerce origin/refactor/strict-typescript-commerce
 ```
 
-If you have previously created `highstyle-staging`, instead run:
+The explicit fetch also works with a previous single-branch clone.
+If the local branch already exists, use these commands after saving edits and
+fetching the branch.
 
 ```powershell
-git switch highstyle-staging
-git pull --ff-only
+git switch refactor/strict-typescript-commerce
+git pull --ff-only origin refactor/strict-typescript-commerce
 ```
 
 Verify with `git branch --show-current` and `git log -1 --oneline`.
@@ -28,7 +29,7 @@ Do not use `git reset --hard`, `git clean -fd`, or overwrite your local secrets.
 
 ## 2. Prerequisites and clean dependency installation
 
-- Windows with PowerShell, Git, VS Code, and Node.js **22.16+ (Node 22 or 24)**.
+- Windows with PowerShell, Git, VS Code, and Node.js **22.16 through 24** (`>=22.16 <25`).
 - npm matching your Node installation; `npm.cmd` avoids PowerShell `npm.ps1` policy errors.
 - Docker Desktop for a *local-only* MongoDB replica set, or an already configured
   isolated development MongoDB instance. Never point development scripts at production.
@@ -38,16 +39,18 @@ Run from the root `C:\HighStyle`:
 ```powershell
 node --version
 npm.cmd --version
+npm.cmd ci
 npm.cmd ci --ignore-scripts --prefix API
 npm.cmd ci --legacy-peer-deps --prefix backend
 npm.cmd ci --legacy-peer-deps --prefix frontend
+npm.cmd run typecheck
 npm.cmd run test:local
 ```
 
-The `--legacy-peer-deps` switches are **documented compatibility workarounds for
-remaining peer metadata**, not a claim that the entire dependency graph is fixed.
-The migration CI uses the same flags and has validated production web builds. Do
-not use `--force` or `npm audit fix --force` as an installation shortcut.
+The root installation includes TypeScript and the browser driver. Both Next.js
+apps use `--legacy-peer-deps` for peer metadata compatibility. Avoid `--force`.
+The root `typecheck` command checks all four packages. The `test:local` and
+`dev:local` pre-scripts compile the complete API into `API/dist`.
 
 ## 3. Generate safe, local-only environment files
 
@@ -130,7 +133,10 @@ an existing volume while diagnosing a boot error.
 
 ## 5. Start three terminals in VS Code
 
-All commands below are run from `C:\HighStyle`, in three **separate** terminals.
+From the repository root, run `npm.cmd run check:local-start` and then
+`npm.cmd run dev:local` to launch all three services. For independent logs,
+use the three commands below in separate terminals instead. `npm.cmd start --prefix API`
+also compiles the API before starting `API/dist/server.js`.
 
 **Terminal A — GraphQL API:**
 
@@ -190,6 +196,8 @@ they do not replace the live smoke command, manual login checks, or browser E2E.
 ## 7. Confirm and troubleshoot
 
 ```powershell
+npm.cmd run typecheck
+npm.cmd run test:graphql --prefix API
 npm.cmd test --prefix API
 npm.cmd test --prefix frontend
 npm.cmd run build --prefix backend
@@ -201,7 +209,7 @@ fixture settings. Run them **only** against an isolated test database; do not
 run destructive database tests on a production or shared dataset. Existing CI
 provides the isolated MongoDB test harness.
 
-- `npm ci` shows `ERESOLVE`: confirm that you switched to `highstyle-staging` and
+- `npm ci` shows `ERESOLVE`: confirm that you switched to `refactor/strict-typescript-commerce` and
   used `--legacy-peer-deps` for **both** Next.js applications.
 - `'next' is not recognized`: the installation failed; fix `npm ci` first.
 - `EADDRINUSE`: another process owns the requested port; identify it before
@@ -211,21 +219,24 @@ provides the isolated MongoDB test harness.
 - A CORS error: access frontend using `localhost` (not mixed `127.0.0.1` hostnames),
   and inspect `CORS_ALLOWED_ORIGINS` in `API/.env`. Normal browser GraphQL requests
   should use `/api/graphql` rather than direct cross-origin calls.
-- Next.js 16 may update `frontend/tsconfig.json` and `backend/tsconfig.json` on first boot. Inspect `git diff` and commit or save deliberate local changes before pulling from GitHub.\n- React 18 deprecation remains a separate compatibility migration, not a local boot failure.\n- The root `Test-Path .env` returning `False` is expected; use `Test-Path API/.env`,
+- Next.js 16 may update `frontend/tsconfig.json` and `backend/tsconfig.json` on first boot. Inspect `git diff` and commit or save deliberate local changes before pulling from GitHub.
+- React 18 deprecation remains a separate compatibility migration, not a local boot failure.
+- The root `Test-Path .env` returning `False` is expected; use `Test-Path API/.env`,
   `Test-Path backend/.env.local`, and `Test-Path frontend/.env.local`.
 
 ## Admin login React runtime regression (Next.js 16)
 
 If `http://localhost:3001/auth/login` shows `Element type is invalid` and
 points to `<ToastContainer />` in the server `RootLayout`, update the
-validated development branch. React-Toastify v9 is mounted through the
+TypeScript development branch. React-Toastify 10.0.5 is mounted through the
 `ClientToastContainer` client-only boundary in the fixed version. Do **not**
 remove toast notifications or disable the admin login authorization checks.
 
 ```powershell
 # Save local changes before updating; stop running Next.js processes first.
 git status --short
-git pull --ff-only origin migration/highstyle-staging-20261202
+git switch refactor/strict-typescript-commerce
+git pull --ff-only origin refactor/strict-typescript-commerce
 npm.cmd run test:toast --prefix backend
 npm.cmd run dev --prefix backend -- -p 3001
 ```
@@ -259,9 +270,9 @@ Upgrade **from the HighStyle repository root** after saving local changes:
 
 ```powershell
 git status --short
-git fetch origin --prune
-git switch highstyle-staging
-git pull --ff-only origin migration/highstyle-staging-20261202
+git fetch origin refs/heads/refactor/strict-typescript-commerce:refs/remotes/origin/refactor/strict-typescript-commerce
+git switch refactor/strict-typescript-commerce
+git pull --ff-only origin refactor/strict-typescript-commerce
 # Make sure all three local services have been stopped before reinstalling.
 npm.cmd ci --legacy-peer-deps --prefix backend
 npm.cmd run test:toast --prefix backend
@@ -309,9 +320,9 @@ On Windows (from `C:\HighStyle`, after saving edits and stopping Admin):
 
 ```powershell
 git status --short
-git fetch origin --prune
-git switch highstyle-staging
-git pull --ff-only origin migration/highstyle-staging-20261202
+git fetch origin refs/heads/refactor/strict-typescript-commerce:refs/remotes/origin/refactor/strict-typescript-commerce
+git switch refactor/strict-typescript-commerce
+git pull --ff-only origin refactor/strict-typescript-commerce
 npm.cmd ci --legacy-peer-deps --prefix backend
 npm.cmd ls react-toastify --prefix backend
 npm.cmd run test:toast --prefix backend
@@ -324,11 +335,10 @@ terminal:
 npm.cmd run dev --prefix backend -- -p 3001
 ```
 
-For the *optional* Chromium browser test, use an installed Google Chrome and
-install the test-only driver without modifying tracked package files:
+For the optional Chromium test, use an installed Google Chrome. The root
+`npm.cmd ci` already installs the locked `playwright-core` driver.
 
 ```powershell
-npm.cmd install --no-save --ignore-scripts --package-lock=false playwright-core@1.65.2
 $env:CHROME_BIN="C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm.cmd run smoke:admin:browser
 ```
@@ -357,7 +367,7 @@ same dependency tree and its API is live, use this **read-only** command:
 
 ```powershell
 cd C:\HighStyle
-git fetch origin --prune
+git fetch origin refs/heads/refactor/strict-typescript-commerce:refs/remotes/origin/refactor/strict-typescript-commerce
 npm.cmd run doctor:local
 ```
 
@@ -374,8 +384,8 @@ edits (Next 16 may have modified `backend/tsconfig.json`) and update:
 
 ```powershell
 git status --short
-git switch highstyle-staging
-git pull --ff-only origin migration/highstyle-staging-20261202
+git switch refactor/strict-typescript-commerce
+git pull --ff-only origin refactor/strict-typescript-commerce
 npm.cmd ci --legacy-peer-deps --prefix backend
 ```
 
@@ -430,16 +440,20 @@ It does not reset or overwrite an account, and there is no default password.
 
 From `C:\HighStyle`, after fetching/pulling the validated branch, open
 PowerShell and enter your own email and a fresh password **locally**, using
-a hidden prompt (minimum 14 characters, maximum 72 UTF-8 bytes):
+a hidden prompt (minimum 14 characters, maximum 72 UTF-8 bytes).
+Build `API/scripts/bootstrap-local-admin.ts` before entering credentials.
+The executable below is generated locally by the TypeScript compiler.
 
 ```powershell
+npm.cmd run build:api
+if ($LASTEXITCODE -ne 0) { throw "API build failed. Stop before entering credentials." }
 $adminEmail = Read-Host "Local admin email (use lowercase)"
 $securePassword = Read-Host "Choose a new local admin password" -AsSecureString
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
 try {
     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
     $payload = @{ email = $adminEmail; password = $plain } | ConvertTo-Json -Compress
-    $payload | node .\API\scripts\bootstrap-local-admin.js
+    $payload | node .\API\dist\scripts\bootstrap-local-admin.js
 } finally {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
     Remove-Variable plain, payload, securePassword -ErrorAction SilentlyContinue

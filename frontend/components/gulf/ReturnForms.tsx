@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@apollo/client";
 import { REQUEST, SHIP, type Journey, type ReturnDetails } from "./operations";
-import { secureLink, type Copy } from "./presentation";
+import { secureLink } from "../storefront/commerce";
+import type { Copy } from "./presentation";
 import css from "./gulf.module.css";
 
 type Props = { t: Copy; journey: Journey; refresh: () => Promise<unknown> };
@@ -93,7 +94,7 @@ export function RequestForm({ t, journey, refresh }: Props) {
       <p>{supplierFault
         ? t("For a confirmed fault or wrong piece, no return fee is deducted and original shipping is refunded proportionally.",
           "عند تأكيد العيب أو الخطأ لا تُخصم رسوم إرجاع ويُردّ نصيب القطعة من الشحن الأصلي.")
-        : t("Original shipping is non-refundable. You pay for express return delivery and agree to any deductions before shipping.",
+        : t("Original shipping is non-refundable. You pay for express return delivery and agree to the deductions before shipping.",
           "رسوم الشحن الأصلي غير مستردة. تتحمّل تكلفة الإرجاع السريع وتراجع أي خصم قبل الشحن.")}</p>
       <fieldset className={css.checks}>
         <legend>{t("Confirm the item’s condition", "أكّد حالة القطعة")}</legend>

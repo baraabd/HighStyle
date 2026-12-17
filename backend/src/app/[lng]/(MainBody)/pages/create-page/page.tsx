@@ -1,8 +1,6 @@
 "use client";
-import CreatePage from "@/Components/Pages/CreatePage";
+import Unavailable from "@/CommonComponents/Unavailable";
 
-const CreatePageContainer = () => {
-  return <CreatePage />;
-};
-
-export default CreatePageContainer;
+export default function Page() {
+  return <Unavailable title="Create Pages" parent="Pages" />;
+}

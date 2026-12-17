@@ -1,13 +1,14 @@
 import { Injectable } from "@nestjs/common";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
+import { countries } from "../../Domain/catalogMoney";
 import { positiveId, product, productRows, vendorIds, type CatalogRow } from "./products";
 
 const required = z.string().trim().min(1).max(300);
 const optional = z.string().trim().max(300).nullish().transform(value => value ?? "");
 const shipping = z.object({
   first_name: required, last_name: required, address_1: required, address_2: optional,
-  city: required, state: optional, postcode: required, country: z.enum(["SA", "AE", "BH", "KW", "OM", "QA"]),
+  city: required, state: optional, postcode: required, country: z.enum(countries),
   phone: required, email: optional,
 });
 const line = z.object({ product_id: positiveId, quantity: positiveId, variation_id: positiveId.optional() });

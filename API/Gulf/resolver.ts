@@ -16,15 +16,15 @@ type Identity = Parameters<GulfCheckoutService["start"]>[1];
 type Page = { page?: number; limit?: number };
 type ByOrder = { orderId: string };
 type ReturnDoc = Awaited<ReturnType<ReturnsService["request"]>>;
-const CustomError = require("../Utilities/CustomError") as new (message: string, status: number) => Error;
-const access: { pagination(page: number, limit: number): { skip: number; limit: number } } = require("../Security/access");
-const http: { createAttemptLimiter(options: { limit: number; windowMs: number }): (id: string) => void } = require("../Security/http");
+import CustomError = require("../Utilities/CustomError");
+import { pagination } from "../Security/access";
+import { createAttemptLimiter } from "../Security/http";
 const metrics = channel("highstyle.gulf.graphql");
 
 class GulfRateGuard implements CanActivate {
   private readonly limits = new Map([
-    ["startGulfCheckout", http.createAttemptLimiter({ limit: 10, windowMs: 60_000 })],
-    ["syncGulfCatalog", http.createAttemptLimiter({ limit: 3, windowMs: 60_000 })],
+    ["startGulfCheckout", createAttemptLimiter({ limit: 10, windowMs: 60_000 })],
+    ["syncGulfCatalog", createAttemptLimiter({ limit: 3, windowMs: 60_000 })],
   ]);
 
   canActivate(context: ExecutionContext) {
@@ -76,7 +76,7 @@ export class GulfResolver {
     private readonly dispatch: OrderDispatchService, private readonly tracking: TrackingService) {}
 
   gulfCatalog(args: Page & { country: string }) {
-    const { skip, limit } = access.pagination(args.page ?? 1, args.limit ?? 20);
+    const { skip, limit } = pagination(args.page ?? 1, args.limit ?? 20);
     return this.checkout.catalog(args.country, skip, limit);
   }
 
@@ -89,7 +89,7 @@ export class GulfResolver {
   }
 
   gulfOperations(args: Page) {
-    const { skip, limit } = access.pagination(args.page ?? 1, args.limit ?? 20);
+    const { skip, limit } = pagination(args.page ?? 1, args.limit ?? 20);
     return this.operations.list(skip, limit);
   }
 

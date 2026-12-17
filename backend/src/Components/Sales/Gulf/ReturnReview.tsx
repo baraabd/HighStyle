@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { reviewActions } from "./actions";
 import { label, money, time, type Translate } from "./format";
 import type { Decision, Execute, Journey, ReturnRequest } from "./operations";
@@ -21,6 +21,7 @@ function Approval({ order, request, t, execute }: ReturnProps) {
   const [deduct, setDeduct] = useState(false);
   function approve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!reviewActions(order, request, Date.now()).approve) return;
     const data = new FormData(event.currentTarget);
     const deductionMinor = chargeable && deduct ? Math.round(Number(field(data, "cost")) * order.scale) : 0;
     void execute("reviewGulfReturn", { input: {
@@ -44,6 +45,7 @@ function Approval({ order, request, t, execute }: ReturnProps) {
         {t("وافق العميل على خصم تكلفة البوليصة", "Customer agreed to the label deduction")}
       </label>
       {deduct && <label>{t("تكلفة البوليصة", "Return label cost")} · {order.currency.toUpperCase()}
+        <small>{t("دقة الخصم المسموح بها ٠٫٠١ من عملة الطلب.", "Deductions must be in increments of 0.01.")}</small>
         <input required name="cost" type="number" step="0.01" min="0.01" max={order.amountMinor / order.scale} dir="ltr" />
       </label>}
     </> : <p>{t("يتحمل المورّد أو المتجر تكاليف الشحن.", "The supplier or store covers shipping costs.")}</p>}
@@ -62,6 +64,14 @@ type ConfirmAction = Exclude<Decision["action"], "APPROVE" | "REJECT">;
 export default function ReturnReview(props: ReturnProps) {
   const { order, request, execute, t, locale } = props;
   const { status, reason, quantity, evidence, refundMinor, deductionMinor, deadline } = request;
+  const [, refreshClock] = useState(0);
+  useEffect(() => {
+    if (status !== "REQUESTED") return;
+    const remaining = Date.parse(deadline) - Date.now();
+    if (!(remaining > 0)) return;
+    const timer = window.setTimeout(() => refreshClock(Date.now()), remaining + 1);
+    return () => window.clearTimeout(timer);
+  }, [status, deadline]);
   const actions = reviewActions(order, request, Date.now());
   function confirm(action: ConfirmAction, heading: string, instruction: string) {
     return <form className={styles.form} onSubmit={event => {

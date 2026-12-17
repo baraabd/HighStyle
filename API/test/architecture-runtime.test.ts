@@ -1,0 +1,99 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import fs from "node:fs";
+import mongoose from "mongoose";
+import { assertEnumType, assertObjectType, validateSchema, printSchema, lexicographicSortSchema } from "graphql";
+import { makeExecutableSchema } from "@graphql-tools/schema";
+import { buildSchema } from "../app";
+import contract = require("../Domain/commerceContracts");
+import { PUBLIC_COMMERCE_ENUMS } from "../GraphQL/support/commerceEnums";
+import { ownership, baseline as legacy, legacySources } from "./helpers/schema";
+import { disposableDatabase } from "./helpers/database";
+
+// Missing dependencies must fail this suite. Never substitute stubs for these checks.
+test("all current Mongoose registrations retain unique owners, collections and indexes", async t => {
+  const root = path.join(__dirname, "../../..");
+  const files = fs.readdirSync(path.join(root, "API/Model")).filter(file => file.endsWith(".ts")).sort();
+  assert.deepEqual(ownership.activeModels.map(entry => path.basename(entry.path)).sort(), files);
+  const names = new Set<string>();
+  const collections = new Set<string>();
+  for (const entry of ownership.activeModels) {
+    const model: mongoose.Model<unknown> = require(path.join(__dirname, "../Model", path.parse(entry.path).name));
+    assert.equal(model.modelName, entry.model);
+    assert.equal(names.has(model.modelName), false);
+    assert.equal(collections.has(model.collection.name), false);
+    names.add(model.modelName);
+    collections.add(model.collection.name);
+  }
+  assert.deepEqual([...names].sort(), mongoose.modelNames().sort());
+  assert.equal(names.size, 25);
+  const visited = new Set<mongoose.Schema>();
+  function verifyReferences(schema: mongoose.Schema, parent: string) {
+    if (visited.has(schema)) return;
+    visited.add(schema);
+    schema.eachPath((key, path) => {
+      const ref: unknown = path.options.ref ?? path.getEmbeddedSchemaType()?.options.ref;
+      if (typeof ref === "string") assert.ok(names.has(ref), `Unregistered reference ${parent}.${key} → ${ref}`);
+      if (path.schema) verifyReferences(path.schema, `${parent}.${key}`);
+    });
+  }
+  for (const model of Object.values(mongoose.models)) verifyReferences(model.schema, model.modelName);
+  assert.equal(mongoose.connection.readyState, 0, "Schema inspection must not open a database connection");
+  if (process.env.RUN_DB_TESTS === "true") {
+    t.after(await disposableDatabase());
+    let indexCount = 0;
+    for (const model of Object.values(mongoose.models)) {
+      assert.deepEqual(await model.diffIndexes(), { toCreate: [], toDrop: [] }, model.modelName);
+      indexCount += model.schema.indexes().length;
+    }
+    t.diagnostic(`Verified ${indexCount} declared indexes across ${names.size} models on the replica set`);
+  }
+});
+
+test("Mongoose validators consume the canonical tuples without changing their values", async () => {
+  for (const [name, field, values] of [
+    ["Order", "paymentStatus", contract.PAYMENT_STATUSES],
+    ["Order", "orderStatus", contract.ORDER_STATUSES],
+    ["Order", "inventoryStatus", contract.INVENTORY_STATUSES],
+    ["Transaction", "transactionStatus", contract.TRANSACTION_STATUSES],
+    ["PhysicalProduct", "status", contract.PRODUCT_STATUSES],
+    ["DigitalProduct", "status", contract.PRODUCT_STATUSES],
+    ["DigitalProduct", "licenseType", contract.LICENSE_TYPES],
+  ] as const) {
+    const path = mongoose.model(name).schema.path(field);
+    assert.ok(path instanceof mongoose.Schema.Types.String && "enumValues" in path);
+    assert.deepEqual(path.enumValues, [...values]);
+    const model = mongoose.model(name);
+    await assert.rejects(new model({ [field]: "NOT_A_VALID_STATE" }).validate(),
+      error => error instanceof mongoose.Error.ValidationError && Boolean(error.errors[field]),
+      `${name}.${field} must still validate`);
+  }
+});
+
+test("the executable GraphQL schema preserves every legacy field, input and default", async () => {
+  const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
+  const original = legacy.compositionOrder.map(file => legacySources[file]);
+  const before = makeExecutableSchema({
+    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef")], resolvers: { Upload },
+  });
+  const after = await buildSchema();
+  assert.deepEqual(validateSchema(after), []);
+  assert.equal(printSchema(lexicographicSortSchema(after)), printSchema(lexicographicSortSchema(before)));
+  for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
+    assert.deepEqual(assertEnumType(after.getType(name)).getValues().map(value => value.name), [...values]);
+  }
+  assert.equal(String(assertObjectType(after.getType("Order")).getFields().inventoryStatus.type), "String");
+});
+
+test("resolver assembly retains every existing operation and field resolver", () => {
+  const baseline: Record<string, string[]> = require("../../test/fixtures/resolver-contract-v1.json");
+  const resolvers: Record<string, object> = require("../GraphQL/Resolver");
+  const actual = Object.fromEntries(Object.keys(resolvers).sort().map(type => [type, Object.keys(resolvers[type]).sort()]));
+  const expected = structuredClone(baseline);
+  for (const [type, fields] of Object.entries(require("../GraphQL/Resolver/gulfResolver"))) {
+    assert.ok(fields && typeof fields === "object");
+    expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
+  }
+  assert.deepEqual(actual, expected);
+});

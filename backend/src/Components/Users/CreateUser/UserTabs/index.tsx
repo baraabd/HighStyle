@@ -1,17 +1,17 @@
-//@ts-nocheck
+import PermissionFields from "@/CommonComponents/PermissionFields";
 import React, { Fragment, useEffect, useState } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
-import { Form, FormGroup, Input, Label, Row, Col, Button } from "reactstrap";
+import { Button } from "reactstrap";
 import AccountDetails from "./AccountDetails";
 import { useMutation, useQuery } from "@apollo/client";
-import { GET_ALL_PERMISSIONS, USER_BY_ID } from "../../../../GraphQL/Queries/userQueries";
+import { USER_BY_ID } from "../../../../GraphQL/Queries/userQueries";
 import { CREATE_USER, UPDATE_USER } from "../../../../GraphQL/Mutations/userMutations";
 import { toast } from "react-toastify";
 import { useSearchParams } from "next/navigation";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 
-interface Errors {
+export type Errors = {
   firstName?: string;
   lastName?: string;
   email?: string;
@@ -19,7 +19,7 @@ interface Errors {
   confirmPassword?: string;
 }
 
-interface FormData {
+export type UserFields = {
   firstName: string;
   lastName: string;
   email: string;
@@ -28,18 +28,12 @@ interface FormData {
   allowedPermissions: string[];
 }
 
-interface Permission {
-  id: string;
-  name: string;
-  module: string;
-}
-
 const UserTabs: React.FC = () => {
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
   const [activeTab, setActiveTab] = useState<number>(0);
   const [errors, setErrors] = useState<Errors>({});
-  const [formData, setFormData] = useState<FormData>({
+  const [formData, setFormData] = useState<UserFields>({
     firstName: "",
     lastName: "",
     email: "",
@@ -51,7 +45,7 @@ const UserTabs: React.FC = () => {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
 
-  const { data: userByID, refetch } = useQuery(USER_BY_ID, {
+  const { data: userByID } = useQuery<{ userById: { firstname: string; lastname: string; email: string; permissions: string[] } }>(USER_BY_ID, {
     variables: { userId: id },
     skip: !id,
   });
@@ -78,102 +72,35 @@ const UserTabs: React.FC = () => {
     }
   }, [userByID]);
 
-  const { data: allPermissions, loading, error } = useQuery(GET_ALL_PERMISSIONS);
-  const [createUser] = useMutation(CREATE_USER);
-  const [updateUser] = useMutation(UPDATE_USER);
+  const [createUser] = useMutation<{ createUser: { id: string } | null }>(CREATE_USER);
+  const [updateUser] = useMutation<{ updateUser: { id: string } | null }>(UPDATE_USER);
 
-  const handleNext = (e: React.MouseEvent) => {
-    console.log(id, "7878787");
-
-    if (validateForm() && id == '') {
-      if (activeTab < 1) {
-        setActiveTab((prev) => prev + 1);
-      }
-      e.preventDefault();
-    } else {
-      if (activeTab < 1) {
-        setActiveTab((prev) => prev + 1);
-      }
-      e.preventDefault();
-    }
+  const handleNext = () => {
+    if (validateForm()) setActiveTab(1);
   };
 
   const handleSave = async () => {
+    if (!validateForm()) { setActiveTab(0); return; }
+    const input = {
+      email: formData.email, firstname: formData.firstName, lastname: formData.lastName,
+      permissions: formData.allowedPermissions, ...(formData.password && { password: formData.password }),
+    };
     try {
-      if (id !== null) {
-        const { data } = await updateUser({
-          variables: {
-            userId: id,
-            input: {
-              email: formData.email,
-              firstname: formData.firstName,
-              lastname: formData.lastName,
-              password: formData.password,
-              permissions: formData.allowedPermissions
-            }
-          }
-        });
-
-        if (data) {
-          toast.success(t("toast.success.userUpdated"));
-        }
+      if (id) {
+        const { data } = await updateUser({ variables: { userId: id, input } });
+        if (!data?.updateUser?.id) throw new Error("Save failed");
+        toast.success(t("toast.success.userUpdated"));
       } else {
-        const { data } = await createUser({
-          variables: {
-            input: {
-              email: formData.email,
-              firstname: formData.firstName,
-              lastname: formData.lastName,
-              password: formData.password,
-              permissions: formData.allowedPermissions
-            }
-          }
-        });
-
-        if (data) {
-          toast.success(t("toast.success.userCreated"));
-          setFormData({
-            firstName: "",
-            lastName: "",
-            email: "",
-            password: "",
-            confirmPassword: "",
-            allowedPermissions: []
-          })
-          refetch();
-        }
+        const { data } = await createUser({ variables: { input } });
+        if (!data?.createUser?.id) throw new Error("Save failed");
+        setFormData({ firstName: "", lastName: "", email: "", password: "", confirmPassword: "", allowedPermissions: [] });
+        setActiveTab(0);
+        toast.success(t("toast.success.userCreated"));
       }
-    } catch (error) {
-      console.error("Error creating user:", error);
-
+    } catch {
       toast.error(t("toast.error.userCreateError"));
     }
   };
-
-  const handlePermissionChange = (permissionId: string, isAllowed: boolean) => {
-    setFormData((prevState) => {
-      const updatedPermissions = isAllowed
-        ? [...prevState.allowedPermissions, permissionId]
-        : prevState.allowedPermissions.filter((id) => id !== permissionId);
-
-      return {
-        ...prevState,
-        allowedPermissions: updatedPermissions
-      };
-    });
-  };
-
-  let groupedPermissions: Record<string, Permission[]> = {};
-  if (allPermissions && allPermissions.permissions) {
-    groupedPermissions = allPermissions.permissions.reduce((acc: Record<string, Permission[]>, permission: Permission) => {
-      const { module } = permission;
-      if (!acc[module]) {
-        acc[module] = [];
-      }
-      acc[module].push(permission);
-      return acc;
-    }, {});
-  }
 
   const validateForm = (): boolean => {
     const newErrors: Errors = {};
@@ -197,12 +124,12 @@ const UserTabs: React.FC = () => {
       isValid = false;
     }
 
-    if (!formData.password) {
+    if (!id && !formData.password) {
       newErrors.password = t("validateForm.passwordRequired");
       isValid = false;
     }
 
-    if (!formData.confirmPassword) {
+    if ((!id || formData.password) && !formData.confirmPassword) {
       newErrors.confirmPassword = t("validateForm.confirmPasswordRequired");
       isValid = false;
     } else if (formData.password !== formData.confirmPassword) {
@@ -216,9 +143,7 @@ const UserTabs: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (validateForm()) {
-      alert(t("alert.formSubmitted"));
-    }
+    handleNext();
   };
 
   return (
@@ -239,54 +164,7 @@ const UserTabs: React.FC = () => {
         </TabPanel>
 
         <TabPanel>
-          <Form className="needs-validation user-add" noValidate>
-            {loading ? (
-              <p>Loading permissions...</p>
-            ) : error ? (
-              <p>Error loading permissions: {error.message}</p>
-            ) : (
-              <div className="permission-block">
-                {Object.entries(groupedPermissions).map(([moduleName, permissions]) => (
-                  <div key={moduleName} className="attribute-blocks">
-                    <h5 className="f-w-600 mb-3">{`${moduleName} Permissions`}</h5>
-                    {permissions.map((permission) => (
-                      <Row key={permission.id} className="mb-3">
-                        <Col xl="3" sm="4">
-                          <Label className="form-label">{permission.name}</Label>
-                        </Col>
-                        <Col xl="9" sm="8">
-                          <FormGroup className="m-checkbox-inline mb-0 custom-radio-ml d-flex radio-animated">
-                            <Label className="d-block">
-                              <Input
-                                className="radio_animated"
-                                id={`allow-${permission.id}`}
-                                type="radio"
-                                checked={formData.allowedPermissions.includes(permission.id)}
-                                name={`permission-${permission.id}`}
-                                onChange={() => handlePermissionChange(permission.id, true)}
-                              />
-                              {t("user.create_user.permission.allow")}
-                            </Label>
-                            <Label className="d-block">
-                              <Input
-                                className="radio_animated"
-                                id={`deny-${permission.id}`}
-                                type="radio"
-                                checked={!formData.allowedPermissions.includes(permission.id)}
-                                name={`permission-${permission.id}`}
-                                onChange={() => handlePermissionChange(permission.id, false)}
-                              />
-                              {t("user.create_user.permission.deny")}
-                            </Label>
-                          </FormGroup>
-                        </Col>
-                      </Row>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
-          </Form>
+          <PermissionFields formData={formData} setFormData={setFormData} />
         </TabPanel>
       </Tabs>
 

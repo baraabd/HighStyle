@@ -1,27 +1,17 @@
+import type { CouponProps } from "./index";
 import { Col, Form, FormGroup, Input, Label, Row } from "reactstrap";
-import { useState, ChangeEvent } from "react";
+import { ChangeEvent } from "react";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 
-interface FormData {
-  usageLimit: number;
-  perCustomerLimit: number;
-}
-
-interface UsageFormProps {
-  formData: FormData;
-  setFormData: React.Dispatch<React.SetStateAction<FormData>>;
-  errors:any
-}
-
-const UsageForm: React.FC<UsageFormProps> = ({ formData, setFormData, errors }) => {
+const UsageForm = ({ formData, setFormData, errors }: CouponProps) => {
 
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: parseFloat(value) });
+    setFormData({ ...formData, [name]: value });
   };
 
   return (

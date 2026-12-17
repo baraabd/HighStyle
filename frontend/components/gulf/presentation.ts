@@ -1,5 +1,7 @@
-export const countries = ["SA", "AE", "KW", "QA", "BH", "OM"] as const;
-export type Country = typeof countries[number];
+import { secureLink } from "../storefront/commerce.ts";
+
+import { countries, type Country } from "../../../API/Domain/catalogMoney.ts";
+export { countries, type Country };
 export type Copy = (english: string, arabic: string) => string;
 
 export function copyFor(locale: string): Copy {
@@ -10,27 +12,11 @@ export function destination(value: unknown): Country {
   return countries.find(country => country === value) ?? "SA";
 }
 
-export function currencyScale(currency: string): number {
-  const options = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions();
-  return 10 ** (options.maximumFractionDigits ?? 2);
-}
-
 export function returnTime(deadline: string | null, now: number) {
   const remaining = deadline ? Date.parse(deadline) - now : 0;
   if (!Number.isFinite(remaining) || remaining <= 0) return null;
   const minutes = Math.ceil(remaining / 60_000);
   return { days: Math.floor(minutes / 1440), hours: Math.floor(minutes / 60) % 24, minutes: minutes % 60 };
-}
-
-export function secureLink(link?: string | null) {
-  if (!link) return null;
-  try {
-    const url = new URL(link);
-    if (url.protocol === "https:" && !url.username && !url.password) return url.href;
-  } catch {
-    return null;
-  }
-  return null;
 }
 
 export function nextAttempt(previous: { fingerprint: string; key: string } | null, fingerprint: string) {
@@ -39,10 +25,7 @@ export function nextAttempt(previous: { fingerprint: string; key: string } | nul
 
 export function tapDestination(value: unknown, configuredHost?: string) {
   if (typeof value !== "string" || !configuredHost || !/^([a-z0-9-]+\.)+tap\.company$/.test(configuredHost)) return null;
-  const href = secureLink(value);
-  if (!href) return null;
-  const url = new URL(href);
-  return url.hostname === configuredHost && !url.port ? href : null;
+  return secureLink(value, url => url.hostname === configuredHost && !url.port);
 }
 
 export type Installment = "TABBY" | "TAMARA";

@@ -1,69 +1,37 @@
-import { Href, ImagePath } from "@/Constants";
-import { MENUITEMS } from "@/Data/Sidebar";
+import { Href } from "@/Constants";
+import { MENUITEMS, type MenuItem } from "@/Data/Sidebar";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import UserPanel from "./UserPanel";
-import { LOGOUT_USER } from "@/GraphQL/Mutations/authMutations";
-import { useApolloClient, useMutation } from "@apollo/client";
-import { useRouter } from "next/navigation";
-import { toast } from "react-toastify";
+import { useQuery } from "@apollo/client";
+import { usePathname } from "next/navigation";
+import { GET_USER, type Me } from "@/GraphQL/Queries/userQueries";
+import { useSignOut } from "../Header/UserMenu";
 
-type MenuItem = {
-  sidebartitle?: string;
-  path?: string;
-  title: string;
-  icon: any;
-  type: "link" | "sub";
-  badgeType?: string;
-  active: boolean;
-  children?: MenuItem[];
-};
 const Sidebar = () => {
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { sidebar } = useAppSelector((store) => store.LayoutReducer);
   const { t } = useTranslation(i18LangStatus);
-  const [mainmenu, setMainMenu] = useState<any>([]);
-  const router = useRouter();
-  const client = useApolloClient();
-  const [logoutMutation] = useMutation(LOGOUT_USER);
-  const userDetail = localStorage.getItem('userDetail') || '{}';
+  const [mainmenu, setMainMenu] = useState<MenuItem[]>([]);
+  const { signOut, loading } = useSignOut();
+  const { data } = useQuery<Me>(GET_USER, { fetchPolicy: "cache-only" });
+  const staff = data?.me;
+  const pathname = usePathname();
 
-  let permissions: Record<string, unknown> = {};
-  let isAdmin = false;
-  try {
-    const profile = JSON.parse(userDetail);
-    permissions = profile.permissions || {};
-    isAdmin = profile.role === "Admin";
-  } catch (_) {}
-
-  const handleLogOut = async () => {
-    try {
-      const { data } = await logoutMutation();
-      if (data.logout) {
-        localStorage.removeItem("userDetail");
-        await client.clearStore();
-        router.replace("/auth/login");
-      }
-    } catch (error) {
-      console.error("Logout error:", error);
-      toast.error(error.message);
-    }
-  };
-
-  // Server-verified display permissions are ready before the menu mounts.
   useEffect(() => {
-    const modules = Object.keys(permissions);
-    const current = window.location.pathname.replace(/^\/(ar|en|sv|es|fr|pt)(?=\/)/, "");
+    const isAdmin = staff?.role === "Admin";
+    const modules = new Set(staff?.permissions?.map(permission => permission.module));
+    const current = pathname.replace(/^\/(ar|en|sv|es|fr|pt)(?=\/)/, "");
     const copy = (item: MenuItem): MenuItem => {
       const children = item.children
         ?.filter(child => child.path !== "/sales/gulf" || isAdmin)
         .map(copy);
       return { ...item, children, active: item.path === current || Boolean(children?.some(child => child.active)) };
     };
-    setMainMenu(MENUITEMS.filter((item: MenuItem) => modules.includes(item.title)).map(copy));
-  }, [userDetail, i18LangStatus]);
+    setMainMenu(MENUITEMS.filter((item: MenuItem) => modules.has(item.title)).map(copy));
+  }, [staff, pathname]);
   const setNavActive = (selected: MenuItem) => {
     const toggle = (item: MenuItem): MenuItem => ({ ...item, active: item === selected ? !item.active : item.active, children: item.children?.map(toggle) });
     setMainMenu((items: MenuItem[]) => items.map(toggle));
@@ -85,7 +53,7 @@ const Sidebar = () => {
             return setNavActive(menuItem);
           }}
         >
-          <menuItem.icon />
+          {menuItem.icon && <menuItem.icon />}
           <span>{t(menuItem.title)}</span>
           <i className="fa fa-angle-right pull-right"></i>
         </a>
@@ -98,9 +66,9 @@ const Sidebar = () => {
             key={i}
             className={`sidebar-header logout-btn ${menuItem.active ? "active" : ""
               }`}
-            onClick={handleLogOut}
+            onClick={signOut} disabled={loading}
           >
-            <menuItem.icon />
+            {menuItem.icon && <menuItem.icon />}
             <span>{t(menuItem.title)}</span>
           </button>
         ) : (
@@ -110,7 +78,7 @@ const Sidebar = () => {
             className={`sidebar-header ${menuItem.active ? "active" : ""}`}
             onClick={() => setNavActive(menuItem)}
           >
-            <menuItem.icon />
+            {menuItem.icon && <menuItem.icon />}
             <span>{t(menuItem.title)}</span>
             {menuItem.children ? (
               <i className="fa fa-angle-right pull-right"></i>
@@ -211,18 +179,15 @@ const Sidebar = () => {
     <Fragment>
       <div id="admin-navigation" className={`page-sidebar ${sidebar && "open"}`}>
         <div className="main-header-left d-none d-lg-block">
-          <div className="logo-wrapper md-logo-wrapper"><span className="md-admin-logo" aria-label="HighStyle"><span className="md-brand-mark" aria-hidden="true">HS</span><span className="md-brand-type">HighStyle<small>MERCHANT / ADMIN</small></span></span>
-            <Link href={`/${i18LangStatus}/dashboard`}>
-              <img
-                className="blur-up lazyloaded"
-                src={`${ImagePath}/dashboard/multikart-logo-black.png`}
-                alt=""
-              />
+          <div className="logo-wrapper">
+            <Link href={`/${i18LangStatus}/dashboard`} className="md-admin-logo" aria-label="HighStyle">
+              <span className="md-brand-mark" aria-hidden="true">HS</span>
+              <span className="md-brand-type">HighStyle<small>MERCHANT / ADMIN</small></span>
             </Link>
           </div>
         </div>
         <div className="sidebar custom-scrollbar">
-          <UserPanel />
+          <UserPanel staff={staff} />
           <ul className="sidebar-menu">{mainMenu}</ul>
         </div>
       </div>

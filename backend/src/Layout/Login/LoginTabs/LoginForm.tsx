@@ -13,11 +13,11 @@ import {
 } from "reactstrap";
 import { LOGIN_USER } from "@/GraphQL/Mutations/authMutations";
 import { useApolloClient, useMutation } from "@apollo/client";
-import { loginSchema } from "../../../utils/validation";
+import { loginSchema, validationErrors } from "../../../utils/validation";
 
 const LoginForm = () => {
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
-  const [login, { loading }] = useMutation(LOGIN_USER);
+  const [login, { loading }] = useMutation<{ login: { user: { id: string } } }>(LOGIN_USER);
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -55,43 +55,14 @@ const LoginForm = () => {
         },
       });
 
+      if (!data?.login.user.id) throw new Error("Missing staff identity");
       await client.clearStore();
-      const moduleWisePermissions = data.login.user.permissions.reduce(
-        (acc: any, permission: any) => {
-          const { module } = permission;
-          if (!acc[module]) {
-            acc[module] = [];
-          }
-          acc[module].push(permission);
-          return acc;
-        },
-        {}
-      );
-
-      const userData = {
-        ...data.login.user,
-        permissions: moduleWisePermissions,
-      };
-
-      await Promise.all([
-        localStorage.setItem("userDetail", JSON.stringify(userData)),
-        toast.success("Login successful"),
-      ]);
-
-      router.replace(`/${i18LangStatus}/dashboard`);
-    } catch (error: any) {
-      if (error.inner) {
-        const validationErrors: Errors = error.inner.reduce(
-          (acc: Errors, err: any) => {
-            acc[err.path as keyof Errors] = err.message;
-            return acc;
-          },
-          {}
-        );
-        setErrors(validationErrors);
-      } else {
-        toast.error(error.message || "An error occurred during login");
-      }
+      toast.success("Login successful");
+      router.replace("/" + i18LangStatus + "/dashboard");
+    } catch (error) {
+      const fields = validationErrors(error);
+      if (fields) setErrors(fields);
+      else toast.error(error instanceof Error ? error.message : "An error occurred during login");
     }
   };
 

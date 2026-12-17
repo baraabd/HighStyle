@@ -1,8 +1,6 @@
-'use client'
-import SubCategory from "@/Components/Products/Physical/SubCategory";
+"use client";
+import DataTable from "@/CommonComponents/DataTable";
 
-const ProductSubCategory = () => {
-  return <SubCategory />;
-};
-
-export default ProductSubCategory;
+export default function CategoryPage() {
+  return <DataTable kind="Physical" subcategory />;
+}

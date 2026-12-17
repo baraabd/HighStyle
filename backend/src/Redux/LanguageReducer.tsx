@@ -21,4 +21,3 @@ const LangReducer = createSlice({
 export const { setLanguage } = LangReducer.actions;
 
 export default LangReducer.reducer;
-export const selectCab = (state: any) => state.language;

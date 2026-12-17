@@ -47,7 +47,7 @@
 }
 .card > bdi { font-size: 18px; font-weight: 600; }
 .card > span { color: var(--quiet); font-size: 14px; }
-.card img, .gallery img {
+.card img {
   background: var(--sand);
   object-fit: cover;
   width: 100%;
@@ -66,10 +66,7 @@
   max-width: 1140px;
 }
 .detail h2 { font-size: clamp(27px, 3vw, 42px); margin-block: 4px; }
-.gallery > img { max-height: 75vh; object-fit: contain; }
-.thumbs { display: flex; gap: 10px; margin-block-start: 14px; overflow-x: auto; padding: 6px; }
-.thumbs button { flex: 0 0 64px; }
-.thumbs button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--brass); }
+.detail :global(.hs-gallery-main) { max-height: 75vh; }
 .stack[hidden] { display: none; }
 .stack { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .price { display: block; margin-block: 14px 4px; font-size: 22px; }
@@ -131,7 +128,7 @@
   .detail { grid-template-columns: minmax(0, 1fr); }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
   .card > bdi { font-size: 16px; }
-  .gallery > img { max-height: 52vh; }
+  .detail :global(.hs-gallery-main) { max-height: 52vh; }
 }
 @media (max-width: 490px) {
   .fields { grid-template-columns: minmax(0, 1fr); }

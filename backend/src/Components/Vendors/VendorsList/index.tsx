@@ -1,3 +1,4 @@
+import Pagination, { usePagination } from "@/CommonComponents/Pagination";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import { useMutation, useQuery } from "@apollo/client";
 import Link from "next/link";
@@ -10,14 +11,16 @@ import { VENDOR_LIST } from '../../../GraphQL/Queries/vendorQueries'
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 
+type Vendor = { id: string; name: string; businessType: string; contactNumber: string; email: string; address: string; status: string };
 const VendorsList = () => {
+  const pager = usePagination();
     const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
     const { t } = useTranslation(i18LangStatus);
   const [modalOpen, setModalOpen] = useState(false);
-  const [isDeleteId, setIsDeleteId] = useState(null);
+  const [isDeleteId, setIsDeleteId] = useState<string | null>(null);
 
-  const { data, loading, error, refetch } = useQuery(VENDOR_LIST);
-  const [deleteUser] = useMutation(DELETE_VENDOR)
+  const { data, loading, error, refetch } = useQuery<{ vendors: { vendors: Vendor[]; totalCount: number } }>(VENDOR_LIST, { variables: { page: pager.page, limit: pager.limit } });
+  const [deleteVendor] = useMutation<{ deleteVendor: { success: boolean } }>(DELETE_VENDOR)
 
   if (loading) return <div className="d-flex justify-content-center py-5">
     <Spinner style={{ color: '#ff8084' }} />
@@ -26,14 +29,13 @@ const VendorsList = () => {
 
   const handleDeleteVendor = async () => {
     try {
-      const { data } = await deleteUser({
+      const { data } = await deleteVendor({
         variables: { deleteVendorId: isDeleteId },
       });
-      if (data) {
-        toast.success(t("vendors.vendorList.deletedVendorSuccessfully"));
-        setModalOpen(false);
-        refetch()
-      }
+      if (!data?.deleteVendor.success) throw new Error("Deletion failed");
+      toast.success(t("vendors.vendorList.deletedVendorSuccessfully"));
+      setModalOpen(false);
+      await refetch();
     } catch (error) {
       console.error("Error deleting User:", error);
       toast.error(t("vendors.vendorList.failedToDeleteVendor"));
@@ -42,7 +44,7 @@ const VendorsList = () => {
 
   const toggleModal = () => setModalOpen(!modalOpen);
 
-  const lang = localStorage.getItem("i18nextLng")
+  const lang = i18LangStatus;
 
   return (
     <Fragment>
@@ -75,18 +77,12 @@ const VendorsList = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {data?.vendors?.vendors?.length > 0 ? (
-                    data.vendors.vendorList.vendors.vendorList.map((vendor: any) => (
+                  {data?.vendors?.vendors?.length ? (
+                    data.vendors.vendors.map((vendor) => (
                       <tr key={vendor.id}>
-                        <td>
-                          <img
-                            src={vendor.profileImage || '/assets/images/download.png'}
-                            alt="Profile"
-                            style={{ width: '50px', height: '50px' }}
-                          />
-                        </td>
                         <td className="align-middle">{vendor.name}</td>
                         <td className="align-middle">{vendor.businessType}</td>
+                        <td className="align-middle">{vendor.contactNumber}</td>
                         <td className="align-middle">{vendor.email}</td>
                         <td className="align-middle">{vendor.address}</td>
                         <td className="align-middle">{vendor.status}</td>
@@ -118,6 +114,7 @@ const VendorsList = () => {
 
               </table>
             </div>
+            <Pagination {...pager} count={data?.vendors?.totalCount} />
           </CardBody>
         </Card>
       </Container>

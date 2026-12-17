@@ -1,6 +1,6 @@
 import { Types, type Model } from 'mongoose';
 import { z } from 'zod';
-import { purchase, productId } from '../address';
+import { purchase, productId, validDestination } from '../address';
 import { carrier, check, methodIdTemplate } from '../pricing';
 import type { CreateOrder, SupplierCheckout, SupplierOrder, UploadLabel } from '../catalog/supplier';
 
@@ -21,7 +21,7 @@ const orderContract = z.object({
   products: z.tuple([z.object({ productId: z.instanceof(Types.ObjectId), quantity: purchase.shape.quantity })]),
   dispatchAttempts: z.number().int().nonnegative(),
   externalOrderId: positive.optional(),
-}).refine(row => row.shippingAddress.country !== 'SA' || /^[A-Z]{4}\d{4}$/.test(row.shortAddress ?? ''));
+}).refine(row => validDestination(row.shippingAddress.country, row.shippingAddress.postalCode, row.shortAddress));
 
 export type Purchase = z.infer<typeof orderContract>;
 type DispatchRow = Purchase & {

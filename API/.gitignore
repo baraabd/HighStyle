@@ -9,3 +9,4 @@ uploads
 !.env.example
 
 Gulf-build/
+dist/

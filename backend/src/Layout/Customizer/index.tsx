@@ -4,11 +4,10 @@ import { Button } from "reactstrap";
 
 const Customizer = () => {
   const initialState = {
-    ltr: true,
     divName: "RTL",
   };
 
-  const [side, setSide] = useState<any>(initialState);
+  const [side, setSide] = useState(initialState);
 
   const ChangeRtl = (divName: string) => {
     if (divName === "RTL") {

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo } from "react";
+import ProductGallery from "../storefront/ProductGallery";
 import { useRouter } from "next/router";
 import { useQuery } from "@apollo/client";
-import { formatMoney, imageSource } from "../storefront/commerce.mjs";
+import { formatMoney, imageSource } from "../storefront/commerce";
 import { copyFor, countries, destination, type Country } from "./presentation";
 import { CATALOG, type Item } from "./operations";
 import GulfCheckout from "./GulfCheckout";
@@ -10,20 +11,10 @@ import css from "./gulf.module.css";
 const pageSize = 12;
 
 function ItemDetail({ item, locale, country }: { item: Item; locale: string; country: Country }) {
-  const [index, select] = useState(0);
   const t = copyFor(locale);
-  const photos = item.images;
   return (
     <article className={css.detail}>
-      <div className={css.gallery}>
-        <img src={imageSource(photos[index])} alt={item.title} width="720" height="900" referrerPolicy="no-referrer" />
-        {photos.length > 1 && <div className={css.thumbs}>
-          {photos.map((photo, i) => <button key={photo} aria-pressed={i === index}
-            aria-label={t("Image", "صورة") + " " + (i + 1)} onClick={() => select(i)}>
-            <img src={imageSource(photo)} alt="" width="60" height="75" loading="lazy" referrerPolicy="no-referrer" />
-          </button>)}
-        </div>}
-      </div>
+      <ProductGallery title={item.title} images={item.images} />
       <div className={css.stack}>
         <header>
           <div className={css.caption}><bdi>{item.SKU}</bdi></div>
@@ -47,7 +38,7 @@ export default function GulfCollection({ locale }: { locale: string }) {
   const router = useRouter();
   const t = copyFor(locale);
   const country = destination(router.query.country);
-  const names = new Intl.DisplayNames(locale, { type: "region" });
+  const names = useMemo(() => new Intl.DisplayNames(locale, { type: "region" }), [locale]);
   const page = typeof router.query.page === "string" && /^[1-9]\d{0,4}$/.test(router.query.page) ? Number(router.query.page) : 1;
   const catalog = useQuery(CATALOG, {
     variables: { country, page, limit: pageSize }, fetchPolicy: "no-cache", ssr: false,

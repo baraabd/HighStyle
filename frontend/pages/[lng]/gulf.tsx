@@ -1,5 +1,6 @@
 import type { GetServerSidePropsContext } from "next";
-import { localeOf } from "../../components/storefront/commerce.mjs";
+import { validId } from "../../components/storefront/checkoutRecovery";
+import { localeOf } from "../../components/storefront/commerce";
 import CommonLayout from "../../components/shop/common-layout";
 import GulfCollection from "../../components/gulf/GulfCollection";
 import useStoreText from "../../components/storefront/useStoreText";
@@ -16,7 +17,7 @@ export default function GulfPage() {
 export function getServerSideProps({ query }: GetServerSidePropsContext) {
   if (process.env.NEXT_PUBLIC_GULF_ENABLED !== "true") return { notFound: true };
   const candidate = query.checkout_order;
-  if (typeof candidate === "string" && /^[a-f0-9]{24}$/i.test(candidate)) {
+  if (validId(candidate)) {
     const destination = `/${localeOf(query.lng)}/page/account/cart?checkout_order=${candidate}`;
     return { redirect: { destination, permanent: false } };
   }

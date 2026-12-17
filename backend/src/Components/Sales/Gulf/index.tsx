@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useApolloClient, useQuery } from "@apollo/client";
 import { RefreshCw, RotateCcw, Truck } from "react-feather";
-import { GET_USER } from "@/GraphQL/Queries/userQueries";
+import { isAccessDenied, GET_USER } from "@/GraphQL/Queries/userQueries";
 import { needsReview } from "./actions";
 import { label, money, time, type Translate } from "./format";
 import { mutations, OPERATIONS, type Execute, type Journey, type Operations, type SyncRun } from "./operations";
@@ -125,7 +125,7 @@ function Console({ locale, t }: Language) {
   const { data, error, loading, refetch } = useQuery<Operations>(OPERATIONS, {
     variables: { page, limit }, fetchPolicy: "no-cache", notifyOnNetworkStatusChange: true,
   });
-  const denied = error?.graphQLErrors.some(issue => ["UNAUTHENTICATED", "FORBIDDEN"].includes(String(issue.extensions?.code)));
+  const denied = error?.graphQLErrors.some(isAccessDenied);
   const execute: Execute = async (name, variables) => {
     if (lock.current || loading || error) return;
     lock.current = true;

@@ -1,27 +1,15 @@
-//@ts-nocheck
+import type { DigitalProps } from "./index";
 import { useTranslation } from "@/app/i18n/client";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { useAppSelector } from "@/Redux/Hooks";
 import MDEditor from "@uiw/react-md-editor";
-import { SetStateAction, useEffect, useState } from "react";
 import { Card, CardBody, FormGroup } from "reactstrap";
 
-const DescriptionForm = ({ formData, setFormData,errors }) => {
-  const [value, setValue] = useState<string | undefined>("");
+const DescriptionForm = ({ formData, setFormData, errors }: DigitalProps) => {
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
-  useEffect(() => {
-    setValue(formData.description);
-  }, [formData.description]);
-
-  const onChange = (e: SetStateAction<string | undefined>) => {
-    setValue(e);
-    setFormData({
-      ...formData,
-      description: e || "",
-    });
-  };
+  const onChange = (value: string | undefined) => setFormData(previous => ({ ...previous, description: value ?? "" }));
 
   return (
     <Card>
@@ -30,7 +18,7 @@ const DescriptionForm = ({ formData, setFormData,errors }) => {
         <div className="digital-add needs-validation">
           <FormGroup className="mb-0">
             <div className="description-sm">
-              <MDEditor value={value} onChange={onChange} />
+              <MDEditor value={formData.description} onChange={onChange} />
               {errors?.description && <div className="errorMsg">{errors?.description}</div>}
             </div>
           </FormGroup>

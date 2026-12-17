@@ -1,5 +1,11 @@
 import type { Journey, ReturnRequest } from "./operations";
 
+type Payment = Pick<Journey, "paymentStatus" | "refundedAmountMinor">;
+
+function settled(order: Payment) {
+  return ["CAPTURED", "PAID"].includes(order.paymentStatus) && order.refundedAmountMinor === 0;
+}
+
 export function needsReview(order: Journey) {
   return Boolean(order.reconciliationPending || order.dispatchError || order.trackingError || order.labelStatus === "REVIEW" ||
     order.paymentStatus === "DISPUTED" || ["REVIEW", "RETRY"].includes(order.dispatchStatus) ||
@@ -7,20 +13,20 @@ export function needsReview(order: Journey) {
 }
 
 export function shippingActions(order: Journey) {
-  const paid = !order.refundedAmountMinor && ["PAID", "CAPTURED"].includes(order.paymentStatus);
+  const paid = settled(order);
   const pending = !order.reconciliationPending && order.canDispatch && paid && order.orderStatus === "PENDING";
   const sent = order.dispatchStatus === "SENT";
   return {
     retry: pending && (["PENDING", "RETRY"].includes(order.dispatchStatus) || (sent && !!order.dispatchError)),
     reconcile: pending && order.dispatchStatus === "REVIEW",
     poll: sent && !!order.externalOrderId && ["PENDING", "SHIPPED"].includes(order.orderStatus),
-    label: pending && sent && !order.dispatchError && order.canUploadLabel,
+    label: pending && sent && !order.dispatchError && order.canUploadLabel === true,
   };
 }
 
-export function reviewActions(order: Journey, request: ReturnRequest, now: number) {
+export function reviewActions(order: Payment, request: Pick<ReturnRequest, "status" | "deadline" | "refundId">, now: number) {
   const { status, deadline, refundId } = request;
-  const refundable = ["CAPTURED", "PAID"].includes(order.paymentStatus) && !order.refundedAmountMinor;
+  const refundable = settled(order);
   const expired = !(Date.parse(deadline) > now);
   const allowed = order.paymentStatus !== "DISPUTED";
   return {

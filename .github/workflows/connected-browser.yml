@@ -28,9 +28,12 @@ jobs:
       - name: Install original locked applications
         run: |
           npm ci --ignore-scripts --prefix API
+          npm run build --prefix API
           npm ci --legacy-peer-deps --prefix frontend
           npm ci --legacy-peer-deps --prefix backend
-          npm install --no-save --ignore-scripts --package-lock=false playwright-core@1.65.2
+          npm ci --ignore-scripts
+      - name: Check strict TypeScript and source policy
+        run: npm run typecheck
       - name: Start isolated database and select installed browser
         run: |
           set -euo pipefail
@@ -47,7 +50,7 @@ jobs:
           done
           exit 1
       - name: Exercise real connected applications with payments disabled
-        run: node scripts/check-connected-browser.mjs
+        run: node --experimental-strip-types scripts/check-connected-browser.ts
       - name: Retain redacted screenshots and acceptance results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

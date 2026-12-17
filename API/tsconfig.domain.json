@@ -1,20 +1,11 @@
 {
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "CommonJS",
-    "allowJs": true,
-    "checkJs": true,
-    "strict": true,
     "noEmit": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
-    "types": [],
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": [
-    "Domain/**/*.js",
-    "GraphQL/support/*.js",
-    "test/types/commerce-contracts.ts"
-  ]
+  "include": ["Domain/**/*.ts", "GraphQL/support/commerceEnums.ts", "GraphQL/support/mergeResolvers.ts", "test/types/commerce-contracts.ts"]
 }

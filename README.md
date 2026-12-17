@@ -9,7 +9,8 @@ Automatic CI/CD is paused. All six retained GitHub workflows require manual
 dispatch; none run on pushes or pull requests in this development source.
 Do not dispatch cloud workflows or publish to Vercel/Railway during this phase.
 
-For Gulf commerce, use `feat/gulf-commerce`. Read the
+The strict TypeScript development branch is `refactor/strict-typescript-commerce`.
+It extends `feat/gulf-commerce` at `aaf9087`. Read the
 [Arabic audit, configuration and acceptance guide](docs/commerce/GULF_COMMERCE_AR.md)
 before enabling the optional modules. This branch builds on the commerce contracts
 from PR #32 at `681101a`.
@@ -23,18 +24,27 @@ The [Windows development guide](docs/LOCAL_WINDOWS_DEVELOPMENT.md) remains the
 reference for MongoDB, environment setup and admin provisioning; the current
 local-only workflow supersedes its historical cloud-CI/merge policy statements.
 
-From the repository root, after installing each application's locked dependencies:
+Use Node.js 22.16 through 24 (`>=22.16 <25`). Install all four lockfiles
+from the repository root. The root package supplies TypeScript and the local
+browser driver.
 
 ```powershell
+npm.cmd ci
+npm.cmd ci --ignore-scripts --prefix API
+npm.cmd ci --legacy-peer-deps --prefix frontend
+npm.cmd ci --legacy-peer-deps --prefix backend
 npm.cmd run setup:local
-npm.cmd run verify:local:tests
 npm.cmd run verify:local
 ```
 
+The full check starts with `npm.cmd run typecheck`, which validates the source
+policy, root scripts, API, storefront and admin.
 `verify:local:tests` runs policy, local tooling, API, storefront and release-guard
-tests. `verify:local` also builds both Next.js applications locally; it does not
-deploy them. Database-dependent tests report skips unless an isolated test
-replica set is explicitly configured. A local pass is not production certification.
+tests. The API test hooks compile TypeScript into `API/dist`. The full
+`verify:local` also runs the admin suite and builds both Next.js applications locally.
+Use `npm.cmd run test:graphql --prefix API` for focused schema and client checks.
+Database-dependent tests report skips unless an isolated test replica set is
+explicitly configured. A local pass is not production certification.
 
 With the local development MongoDB running, use `npm.cmd run dev:local`.
 In another terminal use `npm.cmd run smoke:local` for read-only connectivity and
@@ -46,5 +56,7 @@ ones. Keep payments disabled and credentials out of Git. No staging, Railway,
 Vercel or real Stripe credentials are needed for ordinary local verification.
 
 For the first local administrator, follow the password-prompted
-`API/scripts/bootstrap-local-admin.js` procedure in the Windows guide.
+procedure in the Windows guide. Build `API/scripts/bootstrap-local-admin.ts`
+with `npm.cmd run build:api` before piping the local credentials to
+`node .\API\dist\scripts\bootstrap-local-admin.js`.
 No default administrator password is bundled.

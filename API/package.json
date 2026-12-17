@@ -2,15 +2,21 @@
   "name": "highstyle-api",
   "version": "1.0.0",
   "description": "",
-  "main": "server.js",
+  "main": "dist/server.js",
   "scripts": {
-    "start": "node server.js",
-    "test": "node --test test/*.test.js",
-    "test:unit": "node --test test/access.test.js test/pricing.test.js test/http.test.js test/policy.test.js test/auth.test.js",
-    "bootstrap:local-admin": "node scripts/bootstrap-local-admin.js",
-    "build:gulf": "tsc -p tsconfig.gulf.json",
-    "prestart": "npm run build:gulf",
-    "pretest": "npm run build:gulf"
+    "start": "node dist/server.js",
+    "test": "node --test dist/test/*.test.js",
+    "test:unit": "node --test dist/test/access.test.js dist/test/pricing.test.js dist/test/http.test.js dist/test/policy.test.js dist/test/auth.test.js",
+    "bootstrap:local-admin": "node dist/scripts/bootstrap-local-admin.js",
+    "build:gulf": "npm run build",
+    "prestart": "npm run build",
+    "pretest": "npm run build",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.domain.json && tsc --noEmit -p tsconfig.gulf.json",
+    "pretest:unit": "npm run build",
+    "prebootstrap:local-admin": "npm run build",
+    "test:graphql": "node --test dist/test/architecture-runtime.test.js dist/test/client-contracts.test.js dist/test/commerce-schema-source.test.js dist/test/resolver-assembly.test.js",
+    "pretest:graphql": "npm run build"
   },
   "repository": {
     "type": "git",
@@ -34,12 +40,10 @@
     "csv-parse": "7.0.3",
     "dotenv": "^17.0.0",
     "express": "^4.22.3",
-    "fuse.js": "^3.4.3",
     "graphql": "^16.11.0",
     "graphql-tag": "^2.12.7",
     "graphql-upload": "^17.1.0",
     "jsonwebtoken": "^9.0.2",
-    "lodash": "^4.17.24",
     "mongoose": "9.13.3",
     "nodemailer": "^10.6.0",
     "reflect-metadata": "0.2.2",
@@ -56,7 +60,13 @@
     "@graphql-tools/utils": "12.0.2"
   },
   "devDependencies": {
+    "@types/cookie-parser": "1.4.10",
+    "@types/cors": "2.8.19",
+    "@types/express": "4.17.25",
+    "@types/graphql-upload": "17.0.0",
+    "@types/jsonwebtoken": "9.0.10",
     "@types/node": "22.20.8",
+    "@types/nodemailer": "8.0.2",
     "typescript": "5.9.3"
   }
 }

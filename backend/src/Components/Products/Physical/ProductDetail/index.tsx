@@ -5,14 +5,15 @@ import { Card, CardBody, Container, Row, Spinner } from "reactstrap";
 import ProductDetailSlider from "./ProductDetailSlider";
 import ProductInformation from "./ProductInformation";
 import { useQuery } from "@apollo/client";
-import { PHYSICAL_PRODUCT_BY_ID } from "@/GraphQL/Queries/productQueries";
+import { PHYSICAL_PRODUCT_BY_ID, type PhysicalProduct } from "@/GraphQL/Queries/productQueries";
 import { useSearchParams } from "next/navigation";
 
 const ProductDetail = () => {
   const searchParams = useSearchParams()
   const id = searchParams.get('id');
 
-  const { data: physicalProductByID, loading, error } = useQuery(PHYSICAL_PRODUCT_BY_ID, {
+  const { data: physicalProductByID, loading, error } = useQuery<{ physicalProduct: PhysicalProduct | null }>(PHYSICAL_PRODUCT_BY_ID, {
+    skip: !id,
     variables: {
       physicalProductId: id,
     }
@@ -38,6 +39,9 @@ const ProductDetail = () => {
     );
   }
 
+  const product = physicalProductByID?.physicalProduct;
+  if (!product) return <p role="status">Product unavailable</p>;
+
   return (
     <>
       <CommonBreadcrumb title="Product Detail" parent="Physical" />
@@ -45,8 +49,8 @@ const ProductDetail = () => {
         <Card>
           <CardBody>
             <Row className="product-page-main">
-              <ProductDetailSlider data={physicalProductByID?.physicalProduct.images} />
-              <ProductInformation data={physicalProductByID?.physicalProduct} />
+              <ProductDetailSlider title={product.title} data={product.images} />
+              <ProductInformation data={product} />
             </Row>
           </CardBody>
         </Card>

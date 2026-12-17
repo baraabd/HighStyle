@@ -60,39 +60,7 @@ jobs:
       # opt-in after staging is initialized, and fail explicitly instead of skip.
       # Only presence booleans, never secret values, enter this diagnostic step.
       - name: Validate protected staging acceptance configuration
-        run: |
-          node --input-type=module <<'NODE'
-          import { appendFileSync } from 'node:fs';
-          const env = process.env;
-          const errors = [];
-          if (!['push', 'workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)) {
-            errors.push('Unsupported hosted acceptance trigger.');
-          }
-          if (env.GITHUB_EVENT_NAME !== 'workflow_dispatch' && env.HOSTED_ACCEPTANCE_ENABLED !== 'true') {
-            errors.push('Set HIGHSTYLE_HOSTED_ACCEPTANCE_ENABLED=true in repository or staging variables after configuring protected test acceptance, or dispatch the reviewed workflow manually.');
-          }
-          if (!['full', 'browser-smoke'].includes(env.ACCEPTANCE_MODE)) {
-            errors.push('ACCEPTANCE_MODE must be full or browser-smoke.');
-          }
-          const variables = ['STAGING_API_ORIGIN', 'STAGING_STOREFRONT_ORIGIN'];
-          const secrets = ['RELEASE_GUARD_TOKEN'];
-          if (env.ACCEPTANCE_MODE === 'full') {
-            variables.push('STAGING_SMTP_API_ORIGIN');
-            secrets.push('STAGING_STRIPE_SECRET_KEY', 'STAGING_STRIPE_WEBHOOK_SECRET', 'STAGING_MONGODB_URI');
-          }
-          for (const name of variables) {
-            if (!env[name]?.trim()) errors.push(`Missing staging variable: ${name}.`);
-          }
-          for (const name of secrets) {
-            if (env[`HAS_${name}`] !== 'true') errors.push(`Missing protected staging secret: ${name}.`);
-          }
-          const summary = errors.length
-            ? '## Hosted acceptance blocked before provider access\n\n' + errors.map(error => `- ${error}`).join('\n') + '\n\nNo checkout acceptance or merge approval was produced.\n'
-            : '## Hosted acceptance configuration present\n\nProtection, exact source and genuine provider acceptance must still pass; this is not purchase evidence.\n';
-          if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
-          for (const error of errors) console.error(`::error title=Hosted acceptance configuration::${error}`);
-          if (errors.length) process.exitCode = 1;
-          NODE
+        run: node --experimental-strip-types scripts/release/hosted-configuration.ts
         env:
           HOSTED_ACCEPTANCE_ENABLED: ${{ vars.HIGHSTYLE_HOSTED_ACCEPTANCE_ENABLED }}
           HAS_RELEASE_GUARD_TOKEN: ${{ secrets.RELEASE_GUARD_TOKEN != '' }}
@@ -100,22 +68,22 @@ jobs:
           HAS_STAGING_STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_STRIPE_WEBHOOK_SECRET != '' }}
           HAS_STAGING_MONGODB_URI: ${{ secrets.STAGING_MONGODB_URI != '' }}
       - name: Verify exact reviewed commit and staging secret protection
-        run: |
-          node --input-type=module -e "import {requireSha} from './scripts/release/evidence.mjs'; import {githubClient,verifyProtectedEnvironment} from './scripts/release/github.mjs'; if(requireSha(process.env.RELEASE_SHA)!==process.env.GITHUB_SHA) throw new Error('Staging source differs from the workflow commit'); await verifyProtectedEnvironment(githubClient(), 'staging');"
+        run: node --experimental-strip-types scripts/release/workflow.ts staging
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_GUARD_TOKEN }}
       - name: Install reviewed API and browser test dependencies
         run: |
           set -euo pipefail
           npm ci --ignore-scripts --prefix API
+          npm run build --prefix API
           npm install --prefix "$RUNNER_TEMP/highstyle-playwright" --ignore-scripts --no-audit --no-fund playwright@1.65.1
           node "$RUNNER_TEMP/highstyle-playwright/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
       - name: Run genuine hosted acceptance or explicitly limited browser smoke
         run: |
           set -euo pipefail
           case "$ACCEPTANCE_MODE" in
-            full) node scripts/acceptance/hosted-purchase.mjs ;;
-            browser-smoke) node scripts/acceptance/hosted-purchase.mjs --browser-smoke ;;
+            full) node --experimental-strip-types scripts/acceptance/hosted-purchase.ts ;;
+            browser-smoke) node --experimental-strip-types scripts/acceptance/hosted-purchase.ts --browser-smoke ;;
             *) exit 1 ;;
           esac
         env:
@@ -126,7 +94,7 @@ jobs:
           STAGING_VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.STAGING_VERCEL_AUTOMATION_BYPASS_SECRET }}
       - name: Validate complete provider evidence before uploading
         if: env.ACCEPTANCE_MODE == 'full'
-        run: node scripts/release/check-acceptance.mjs
+        run: node --experimental-strip-types scripts/release/check-acceptance.ts
       - name: Store sanitized successful purchase evidence
         if: env.ACCEPTANCE_MODE == 'full'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -152,7 +120,7 @@ jobs:
     steps:
       - name: Require full completed provider acceptance for merge
         run: |
-          node -e "if(process.env.ACCEPTANCE_RESULT !== 'success' || process.env.ACCEPTANCE_MODE !== 'full') { console.error('Merge is blocked until full hosted Stripe test acceptance succeeds; browser-only or skipped checks cannot satisfy this gate.'); process.exit(1); }"
+          node --experimental-strip-types --input-type=module-typescript -e "if(process.env.ACCEPTANCE_RESULT !== 'success' || process.env.ACCEPTANCE_MODE !== 'full') { console.error('Merge is blocked until full hosted Stripe test acceptance succeeds; browser-only or skipped checks cannot satisfy this gate.'); process.exit(1); }"
         env:
           ACCEPTANCE_RESULT: ${{ needs.acceptance.result }}
           ACCEPTANCE_MODE: ${{ inputs.mode || 'full' }}

@@ -1,3 +1,4 @@
+import { orderDate } from "@/utils/orderMoney";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { COUPON_LIST } from "../../../GraphQL/Queries/couponQueries";
@@ -9,17 +10,18 @@ import { Button, Card, CardBody, Col, Container, Modal, ModalBody, ModalFooter, 
 import { DELETE_COUPON } from "@/GraphQL/Mutations/couponMutations";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import Pagination from "@/CommonComponents/Pagination";
+import Pagination, { usePagination } from "@/CommonComponents/Pagination";
+
+type Coupon = { id: string; name: string; code: string; statusActive: boolean; discountType: string; discountValue: number; startDate: string; endDate: string };
 
 const ListCoupons = () => {
-  const [isDeleteId, setIsDeleteId] = useState(null);
+  const [isDeleteId, setIsDeleteId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [page, setPage] = useState(0);
+  const pager = usePagination();
 
-  const { data: allCouponData, refetch, loading } = useQuery(COUPON_LIST);
-  const [deleteCoupon] = useMutation(DELETE_COUPON);
+  const { data: allCouponData, refetch, loading } = useQuery<{ getAllCoupons: { coupons: Coupon[]; total: number } }>(COUPON_LIST, { variables: { pagination: { page: pager.page, limit: pager.limit } } });
+  const [deleteCoupon] = useMutation<{ deleteCoupons: boolean }>(DELETE_COUPON);
 
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
@@ -30,38 +32,19 @@ const ListCoupons = () => {
       const { data } = await deleteCoupon({
         variables: { ids: [isDeleteId] },
       });
-      if (data) {
-        toast.success("Deleted Coupon successfully");
-        setModalOpen(false);
-        refetch();
-      }
+      if (!data?.deleteCoupons) throw new Error("Deletion failed");
+      toast.success("Deleted Coupon successfully");
+      setModalOpen(false);
+      await refetch();
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error instanceof Error ? error.message : "Request failed");
     } finally {
       setIsDeleting(false);
     }
   };
 
-  const formatedDate = (timestamp: number): string => {
-    const date = new Date(timestamp);
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}-${month}-${year}`;
-  };
-
   const toggleModal = () => setModalOpen(!modalOpen);
-  const lang = localStorage.getItem("i18nextLng")
-
-  const handlePageChange = (page: any) => {
-    setPage(page)
-    refetch({ page });
-  };
-
-  const handleRowsPerPageChange = ((event: any) => {
-    setRowsPerPage(parseInt(event.target.value, 10));
-    setPage(0);
-  });
+  const lang = i18LangStatus;
 
   return (
     <Fragment>
@@ -97,8 +80,8 @@ const ListCoupons = () => {
                             <td colSpan={8} className="text-center">{t("coupon.couponlist.no_coupon_found")}</td>
                           </tr>
                         ) : (
-                          allCouponData?.getAllCoupons?.coupons?.map((item: any, i: any) => (
-                            <tr key={i}>
+                          allCouponData?.getAllCoupons?.coupons?.map(item => (
+                            <tr key={item.id}>
                               <td className="align-middle">{item.name}</td>
                               <td className="align-middle">{item.code}</td>
                               <td className="align-middle">
@@ -106,8 +89,8 @@ const ListCoupons = () => {
                               </td>
                               <td className="align-middle">{item.discountType}</td>
                               <td className="align-middle">{item.discountValue}</td>
-                              <td className="align-middle">{formatedDate(parseInt(item.startDate))}</td>
-                              <td className="align-middle">{formatedDate(parseInt(item.endDate))}</td>
+                              <td className="align-middle">{orderDate(item.startDate)}</td>
+                              <td className="align-middle">{orderDate(item.endDate)}</td>
                               <td className="align-middle">
                                 <div style={{ display: "flex", justifyContent: "start", gap: "10px" }}>
                                   <Link href={`/${lang}/coupons/create-coupons?id=${item.id}`}>
@@ -130,11 +113,8 @@ const ListCoupons = () => {
                     </table>
                   )}
                   <Pagination
-                    count={allCouponData?.getAllCoupons?.coupons?.length}
-                    rowsPerPage={rowsPerPage}
-                    page={page}
-                    onPageChange={handlePageChange}
-                    onRowsPerPageChange={handleRowsPerPageChange}
+                    count={allCouponData?.getAllCoupons?.total}
+                    {...pager}
                   />
                 </div>
               </CardBody>
