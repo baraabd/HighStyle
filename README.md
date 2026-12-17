@@ -9,12 +9,12 @@ Automatic CI/CD is paused. All six retained GitHub workflows require manual
 dispatch; none run on pushes or pull requests in this development source.
 Do not dispatch cloud workflows or publish to Vercel/Railway during this phase.
 
-The strict TypeScript development branch is `refactor/strict-typescript-commerce`.
-It extends `feat/gulf-commerce` at `aaf9087`. Read the
+The S01–S10 review branches build on `refactor/strict-typescript-commerce` at `da1076c`.
+That baseline extends `feat/gulf-commerce` at `aaf9087`. Read the
 [Arabic audit, configuration and acceptance guide](docs/commerce/GULF_COMMERCE_AR.md)
 before enabling the optional modules. This branch builds on the commerce contracts
 from PR #32 at `681101a`.
-Review and acceptance for this phase are based on local test/build evidence.
+Run `npm run test:isolated -- all` for the integrated local gate after installing the locked dependencies and setting up the test binaries in the local workflow below.
 Hosted payment acceptance remains a future release requirement, not a prerequisite
 for working locally.
 
