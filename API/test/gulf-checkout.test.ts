@@ -144,7 +144,7 @@ test("complete Gulf GraphQL checkout → inventory → idempotent Stripe/Tap →
     bgCostCents: 1000, bgReturnable: true, bgHsCode: "610910", bgEan: "", stockQuantity: 4, sizes: ["S"], colors: [], images: [] };
   const catalogMock = t.mock.method(supplier, "catalog", async function* () { yield sku; });
   let available = false;
-  t.mock.method(supplier, "recheck", async () => { if (!available) throw new Error("Unavailable"); });
+  t.mock.method(supplier, "recheck", async () => { if (!available) throw new Error("Unavailable"); return sku.stockQuantity; });
   const sync = "mutation { syncGulfCatalog { id count } }";
   await run(sync, {}, buyer, 403);
   assert.equal(z.object({ count: z.number() }).parse((await run(sync, {}, admin)).syncGulfCatalog).count, 1);

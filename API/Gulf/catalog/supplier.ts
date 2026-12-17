@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { setTimeout as sleep } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { countries } from "../../Domain/catalogMoney";
 import { positiveId, product, productRows, vendorIds, type CatalogRow } from "./products";
@@ -49,7 +50,8 @@ export type SupplierOrder = z.output<typeof order>;
 export type CreateOrder = z.input<typeof create>;
 export type UploadLabel = z.input<typeof upload>;
 export type SupplierCheckout = z.output<typeof checkout>;
-type ExpectedSku = Pick<CatalogRow, "bgVendorId" | "bgHsCode"> & Partial<Pick<CatalogRow, "SKU" | "bgReturnable">>;
+type ExpectedSku = Pick<CatalogRow, "bgVendorId" | "bgHsCode"> &
+  Partial<Pick<CatalogRow, "SKU" | "bgReturnable" | "sizes" | "colors" | "bgEan">>;
 export class SupplierRejected extends Error {}
 
 function checkedInput<Schema extends z.ZodType>(schema: Schema, input: unknown): z.output<Schema> {
@@ -104,6 +106,14 @@ export function supplierWritesApproved() {
     LIVE_PAYMENTS_APPROVED === "true" && STRIPE_MODE === "live";
 }
 
+export function supplierCredentials(): { token: string; store: string } | undefined {
+  const token = process.env.BG_API_TOKEN?.trim();
+  const store = process.env.BG_STORE_ID ?? "";
+  if (token && /^[!-~]{1,4096}$/.test(token) && /^[1-9]\d*$/.test(store) && Number.isSafeInteger(Number(store))) {
+    return { token, store };
+  }
+}
+
 function requireWriteAccess() {
   if (!supplierWritesApproved()) {
     throw new SupplierRejected("BG_WRITES_DISABLED");
@@ -124,11 +134,9 @@ export class BrandsGatewayClient {
 
   private async request(path: string, method: "GET" | "POST" | "PATCH" = "GET", data?: object) {
     if (method !== "GET") requireWriteAccess();
-    const token = process.env.BG_API_TOKEN?.trim();
-    const store = process.env.BG_STORE_ID ?? "";
-    if (!token || !/^[!-~]{1,4096}$/.test(token) || !/^[1-9]\d*$/.test(store) || !Number.isSafeInteger(Number(store))) {
-      throw new SupplierRejected("BG_CREDENTIALS_REQUIRED");
-    }
+    const credentials = supplierCredentials();
+    if (!credentials) throw new SupplierRejected("BG_CREDENTIALS_REQUIRED");
+    const { token, store } = credentials;
     const url = new URL("https://nova.shopwoo.com/api/v1/" + path);
     url.searchParams.set("store_id", store);
     for (let attempt = 0; ; attempt++) {
@@ -174,18 +182,24 @@ export class BrandsGatewayClient {
   }
 
   async recheck(bgProductId: number, bgVariationId: number, quantity: number, expectedCostCents: number,
-    expected?: ExpectedSku): Promise<void> {
+    expected?: ExpectedSku): Promise<number> {
     const id = checkedInput(positiveId, bgProductId);
     checkedInput(positiveId, quantity);
     const item = await decode(product, await this.request("products/" + id));
     const selected = [...productRows(item, vendorIds())].find(row => row.bgVariationId === bgVariationId);
     if (item.id !== id || !selected || selected.stockQuantity < quantity) throw new Error("BG_OUT_OF_STOCK");
     if (selected.bgCostCents !== expectedCostCents) throw new Error("BG_PRICE_CHANGED");
-    if (expected && (selected.bgVendorId !== expected.bgVendorId || selected.bgHsCode !== expected.bgHsCode ||
-      (expected.SKU !== undefined && selected.SKU !== expected.SKU) ||
-      (expected.bgReturnable !== undefined && selected.bgReturnable !== expected.bgReturnable))) {
-      throw new Error("BG_PRODUCT_CHANGED");
+    if (expected) {
+      if (selected.bgVendorId !== expected.bgVendorId || selected.bgHsCode !== expected.bgHsCode) {
+        throw new Error("BG_PRODUCT_CHANGED");
+      }
+      for (const field of ["SKU", "bgReturnable", "bgEan", "sizes", "colors"] as const) {
+        if (expected[field] !== undefined && !isDeepStrictEqual(selected[field], expected[field])) {
+          throw new Error("BG_PRODUCT_CHANGED");
+        }
+      }
     }
+    return selected.stockQuantity;
   }
 
   async csv(): Promise<Response> {

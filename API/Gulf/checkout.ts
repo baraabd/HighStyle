@@ -58,14 +58,11 @@ function orderValues(input: Checkout, identity: Identity, sku: Sku, quote: Quote
   };
 }
 
-async function reserve(values: ReturnType<typeof orderValues>, sku: Sku) {
+async function reserve(values: ReturnType<typeof orderValues>, sku: Sku, verifiedStock: number) {
   try {
     return await connection.transaction(async session => {
-      const current = await Product.exists({ _id: sku._id, bgRunId: sku.bgRunId, bgCostCents: sku.bgCostCents,
-        status: "Available" }).session(session);
-      check(current, "Product changed, refresh your quote", 409);
       const [order] = await Order.create([values], { session });
-      await reserveInventory(order, session);
+      await reserveInventory(order, session, { sku, verifiedStock });
       return order;
     });
   } catch (error) {
@@ -123,10 +120,13 @@ export class GulfCheckoutService {
     check(input.paymentMethod ? quote.methods.includes(input.paymentMethod) :
       quote.methods.some(method => method !== "TAMARA" && method !== "TABBY"), "Payment method unavailable", 409);
     this.payments.assertConfigured(quote.provider);
-    try { await this.supplier.recheck(sku.bgProductId, sku.bgVariationId, input.quantity, sku.bgCostCents, sku); }
+    let verifiedStock: number;
+    try { verifiedStock = await this.supplier.recheck(sku.bgProductId, sku.bgVariationId, input.quantity, sku.bgCostCents, sku); }
     catch { check(false, "Supplier stock or price could not be confirmed", 409); }
+    check(this.pricing.policy(input.country) === policy && checkoutReady() && process.env.PAYMENTS_ENABLED === "true",
+      "Rates or payment availability changed during confirmation", 503);
     const values = orderValues(input, identity, sku, quote);
-    return this.redirect(await reserve(values, sku));
+    return this.redirect(await reserve(values, sku, verifiedStock));
   }
 
   async reconcileTap(order: SessionOrder, cancel = false) {
@@ -163,7 +163,10 @@ export class GulfCheckoutService {
     check(order.inventoryStatus === "RESERVED" && order.paymentStatus === "PENDING" && order.checkoutExpiresAt && order.checkoutExpiresAt > new Date(),
       "Checkout already closed", 409);
     check(order.checkoutLive === (process.env.STRIPE_MODE === "live") && checkoutReady(), "Checkout is unavailable", 409);
-    if (order.checkoutUrl) return { order: id, paymentIntentClientSecret: order.checkoutUrl };
+    if (order.checkoutUrl) {
+      this.payments.assertConfigured(order.paymentProvider);
+      return { order: id, paymentIntentClientSecret: order.checkoutUrl };
+    }
     if (order.paymentProvider === "TAP") return { order: id, paymentIntentClientSecret: await this.linkTap(order) };
     const session = await this.payments.start(order);
     return { order: id, paymentIntentClientSecret: session.url };
