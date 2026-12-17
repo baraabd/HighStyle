@@ -6,7 +6,7 @@ import { TapProvider } from "./tap";
 import type { SessionOrder } from "./checkout";
 
 import { ensureCheckoutSession } from "../Services/checkoutSession";
-import { getStripe } from "../Services/stripeClient";
+import { getStripe, stripeCheckoutReady } from "../Services/stripeClient";
 
 const payment = z.object({
   id: z.string(), status: z.literal("succeeded"), livemode: z.boolean(),
@@ -58,7 +58,7 @@ async function verifyPayment(stripe: Stripe, command: RefundCommand) {
   if (!result.success || result.data.metadata.orderId !== command.orderId ||
       result.data.livemode !== (process.env.STRIPE_MODE === "live") ||
       result.data.id !== command.intent || result.data.currency !== command.currency ||
-      result.data.amount_received !== command.paidMinor || command.amount > command.paidMinor) {
+      result.data.amount_received !== command.paidMinor) {
     fail("The original payment requires reconciliation");
   }
 }
@@ -71,7 +71,7 @@ export class PaymentService implements PaymentProvider {
     if (process.env.PAYMENTS_ENABLED !== "true") fail("Payments are unavailable", 503);
     if (provider === "TAP") return this.tap.assertConfigured();
     if (provider !== "STRIPE") fail("Verify the payment provider");
-    getStripe();
+    if (!stripeCheckoutReady()) fail("Stripe checkout is unavailable", 503);
   }
 
   async start(order: SessionOrder) {
@@ -86,7 +86,13 @@ export class PaymentService implements PaymentProvider {
     if (process.env.PAYMENTS_ENABLED !== "true") fail("Payments are unavailable", 503);
     if (command.provider === "TAP") return this.tap.refund(command);
     if (command.provider !== "STRIPE" || !/^pi_[a-zA-Z0-9_]+$/.test(command.intent)) fail("Verify the refund provider");
+    if (!Number.isSafeInteger(command.amount) || command.amount <= 0 || command.amount > command.paidMinor ||
+        !identifier.safeParse(command.reference).success ||
+        (command.refundId != null && !receipt.shape.id.safeParse(command.refundId).success)) {
+      fail("The refund requires provider reconciliation");
+    }
     const stripe = getStripe();
+    await verifyPayment(stripe, command);
     const { refunds } = stripe;
     if (command.refundId) {
       return validateReceipt(await refunds.retrieve(command.refundId), command);
@@ -101,7 +107,6 @@ export class PaymentService implements PaymentProvider {
     if (!command.allowCreate || !(age >= 0 && age < 23 * 60 * 60 * 1000)) {
       fail("Reconcile the refund with the provider before retrying");
     }
-    await verifyPayment(stripe, command);
     const value = await refunds.create({
       payment_intent: command.intent,
       amount: command.amount,

@@ -54,7 +54,7 @@ async function settleRefund(refund: Refund, charge: Charge) {
 }
 
 async function createRefund(command: RefundCommand, charge: Charge) {
-  check(command.allowCreate && charge.status === "CAPTURED", "Reconcile the refund before retrying", 409);
+  check(command.allowCreate, "Reconcile the refund before retrying", 409);
   withinRetryWindow(command.startedAt);
   const reference = { merchant: command.reference, idempotent: "hs_return_" + command.reference };
   const response = refundSchema.safeParse(await request("refunds/", {
@@ -131,7 +131,8 @@ export class TapProvider implements PaymentProvider {
       Number.isSafeInteger(command.amount) && command.amount > 0, "Invalid Tap refund");
     const charge = await fetchCharge(command.intent);
     check(command.orderId === charge.reference.order && charge.currency.toLowerCase() === command.currency &&
-      command.amount <= minor(charge), "Tap refund does not match original payment", 409);
+      charge.status === "CAPTURED" && minor(charge) === command.paidMinor && command.amount <= command.paidMinor,
+      "Tap refund does not match original payment", 409);
     const id = command.refundId ?? await createRefund(command, charge);
     const refund = await fetchRefund(id);
     check(refund.reference.merchant === command.reference && minor(refund) === command.amount &&
