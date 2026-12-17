@@ -43,7 +43,7 @@ function parcel(status: string, number = "ABC-12345", quantity = 2) {
 test("Shopwoo address, SKU and invoice checks protect dispatch and reconciliation", () => {
   assert.equal(orderBody(parsePurchase(order)).shipping.address_2, order.shortAddress);
   assert.ok(!Object.hasOwn(orderBody({ ...order, bgVariationId: 0 }).line_items[0], "variation_id"));
-  for (const changes of [{ shortAddress: "1234" }, { bgHsCode: "unknown" }, { bgInvoice: "" }, { products: [] }]) {
+  for (const changes of [{ phone: "+971501234567" }, { shortAddress: "1234" }, { bgHsCode: "unknown" }, { bgInvoice: "" }, { products: [] }]) {
     assert.throws(() => parsePurchase({ ...order, ...changes }));
   }
   assert.doesNotThrow(() => checkRemote(order, remote, 713));
@@ -59,6 +59,20 @@ test("Shopwoo address, SKU and invoice checks protect dispatch and reconciliatio
   assert.throws(() => methodId({ ...linked, bgMethodId: "{unknown}" }));
   assert.throws(() => selectVendor({ ...linked, bgMethodId: "unquoted" }, options));
   assert.throws(() => selectVendor({ ...linked, bgVendorId: 12 }, options));
+});
+
+test("only a unique quoted method and the selected checkout freight can authorize dispatch", () => {
+  const linked = { ...order, externalOrderId: 713 };
+  const checkout = structuredClone(options);
+  const [vendor] = checkout.vendors;
+  checkout.totals.shipping = "8.01";
+  assert.equal(selectVendor(linked, checkout), vendor);
+  vendor.selected_method = "express";
+  assert.throws(() => selectVendor(linked, checkout), /freight changed/);
+  checkout.totals.shipping = "8";
+  assert.equal(selectVendor(linked, checkout), vendor);
+  vendor.methods.push({ ...vendor.methods[0], cost: "8.01" });
+  assert.throws(() => selectVendor(linked, checkout), /unavailable/);
 });
 
 test("custom labels require a bounded PDF, approved carrier and tracking number", () => {
@@ -163,6 +177,7 @@ test("MongoDB atomic dispatch, retries and shipment timeline with durable milest
         assert.deepEqual([target, vendor, method], [713, 27, "express"]);
         patches++;
         checkout.vendors[0].selected_method = method;
+        checkout.totals.shipping = "0.00";
         return checkout;
       },
       uploadLabel: async () => { uploads++; },
@@ -196,7 +211,8 @@ test("MongoDB atomic dispatch, retries and shipment timeline with durable milest
     result.tracking_info[1].status = "pending";
     assert.equal(await tracking.pollOrder(id), true);
     assert.equal(await Receipt.countDocuments(), 2);
-    result.tracking_info[1].status = "delivered";
+    // The supplier can omit completed parcels from later snapshots.
+    result.tracking_info = [parcel("delivered", "SECOND001", 1)];
     await Promise.all([tracking.pollOrder(id), tracking.pollOrder(id)]);
     const done = await Order.findById(id).orFail();
     assert.equal(done.orderStatus, "DELIVERED");
@@ -233,14 +249,21 @@ test("MongoDB atomic dispatch, retries and shipment timeline with durable milest
       },
       getCheckout: async () => {
         if (++lookups === 1) throw new Error("CONNECTION_DROPPED_BEFORE_LOOKUP");
-        return { ...options, order_id: 714, currency: "EUR", vendors: [{ ...options.vendors[0], selected_method: "express_714_27",
+        if (lookups === 2) await Order.updateOne({ _id: queued._id }, { $set: { disputedAt: new Date() } });
+        const selected_method = lookups === 2 ? "standard" : "express_714_27";
+        return { ...options, order_id: 714, currency: "EUR", vendors: [{ ...options.vendors[0], selected_method,
           methods: [{ id: "express_714_27", label: "Express", cost: "8.00", own_label: false }] }] };
       },
+      patchCheckout: async () => { patches++; return options; },
     } satisfies Partial<BrandsGatewayClient>));
     await Promise.all([healthy.dispatchPending(), healthy.dispatchPending()]);
     const ack = await Order.findById(queued._id).orFail();
     assert.equal(ack.externalOrderId, 714);
     assert.equal(ack.dispatchError, "VERIFY_METHOD");
+    assert.equal(await healthy.retry(String(ack._id)), false);
+    assert.equal(patches, 1, "A disputed purchase must not change the supplier checkout");
+    assert.equal((await Order.findById(ack._id).orFail()).dispatchError, "VERIFY_METHOD");
+    await Order.updateOne({ _id: queued._id }, { $unset: { disputedAt: 1 } });
     assert.equal(await healthy.retry(String(ack._id)), true);
     assert.equal((await Order.findById(ack._id).orFail()).dispatchError, undefined);
     const stale = await Order.create({ ...queued, _id: new mongoose.Types.ObjectId(), bgOrderId: 393,

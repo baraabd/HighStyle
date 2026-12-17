@@ -1,7 +1,8 @@
 import { Types, type Model } from 'mongoose';
 import { z } from 'zod';
-import { purchase, productId, validDestination } from '../address';
+import { phoneMatches, purchase, productId, validDestination } from '../address';
 import { carrier, check, methodIdTemplate } from '../pricing';
+import { decimal } from '../catalog/products';
 import type { CreateOrder, SupplierCheckout, SupplierOrder, UploadLabel } from '../catalog/supplier';
 
 const nonEmpty = z.string().trim().min(1).max(200);
@@ -21,7 +22,8 @@ const orderContract = z.object({
   products: z.tuple([z.object({ productId: z.instanceof(Types.ObjectId), quantity: purchase.shape.quantity })]),
   dispatchAttempts: z.number().int().nonnegative(),
   externalOrderId: positive.optional(),
-}).refine(row => validDestination(row.shippingAddress.country, row.shippingAddress.postalCode, row.shortAddress));
+}).refine(row => validDestination(row.shippingAddress.country, row.shippingAddress.postalCode, row.shortAddress) &&
+  phoneMatches(row.shippingAddress.country, row.phone));
 
 export type Purchase = z.infer<typeof orderContract>;
 type DispatchRow = Purchase & {
@@ -94,13 +96,16 @@ export function selectVendor(order: Purchase, checkout: SupplierCheckout) {
   requireCondition(checkout.order_id === order.externalOrderId && checkout.vendors.length === 1 &&
     vendor?.id === order.bgVendorId, 'Supplier warehouse mismatch');
   const selected = methodId(order);
-  const method = vendor.methods.find(item => item.id === selected);
+  const methods = vendor.methods.filter(item => item.id === selected);
+  const [method] = methods;
   requireCondition(vendor.selected_method !== selected || vendor.own_label === order.ownLabel, 'Shipping label policy mismatch');
-  requireCondition(method && method.own_label === order.ownLabel && (!method.own_label || process.env.GULF_CUSTOM_LABELS_ENABLED === 'true'),
+  requireCondition(methods.length === 1 && method.own_label === order.ownLabel && (!method.own_label || process.env.GULF_CUSTOM_LABELS_ENABLED === 'true'),
     'Shipping method unavailable');
   // Own-label freight is purchased separately. Only the supplier's own fee may be zero.
   const quotedCents = order.ownLabel ? 0 : order.bgShippingCents;
-  requireCondition(checkout.currency === 'EUR' && Math.round(Number(method.cost) * 100) === quotedCents,
+  // Until PATCH the checkout total belongs to the previously selected method.
+  requireCondition(checkout.currency === 'EUR' && decimal.parse(method.cost) === quotedCents &&
+    (vendor.selected_method !== selected || decimal.parse(checkout.totals.shipping) === quotedCents),
     'Supplier freight changed. Reconcile the quote before fulfillment.');
   return vendor;
 }
