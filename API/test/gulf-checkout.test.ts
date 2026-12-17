@@ -13,6 +13,8 @@ import { calculate, rule, PricingService, ShippingService } from "../Gulf/pricin
 import { delivery } from "../Gulf/address";
 import { services } from "../Gulf";
 import { BrandsGatewayClient } from "../Gulf/catalog";
+import type { CreateOrder, SupplierCheckout, SupplierOrder } from "../Gulf/catalog/supplier";
+import { PaymentService, type RefundCommand } from "../Gulf/returns";
 import { applyPaymentEvent, applyTapEvent } from "../Services/paymentSettlement";
 import { calculateCart } from "../Services/catalogPricing";
 import Order = require("../Model/orderModel");
@@ -217,7 +219,8 @@ test("complete Gulf GraphQL checkout → inventory → idempotent Stripe/Tap →
   const sessions = new Map<string, FakeSession>();
   t.mock.method(stripeClient, "getStripe", () => ({ checkout: { sessions: {
     create: async (params: CheckoutParams, { idempotencyKey }: CheckoutOptions) => {
-      const session = fakeSession("cs_sandbox", params);
+      const livemode = process.env.STRIPE_MODE === "live";
+      const session = { ...fakeSession(livemode ? "cs_simulated" : "cs_sandbox", params), livemode };
       sessions.set(idempotencyKey, session);
       return session;
     },
@@ -238,6 +241,9 @@ test("complete Gulf GraphQL checkout → inventory → idempotent Stripe/Tap →
   process.env.GULF_RATE_SA = JSON.stringify(config);
   const response = await run(start, { input }, buyer);
   assert.deepEqual(await run(start, { input }, buyer), response);
+  delete process.env.STRIPE_WEBHOOK_SECRET;
+  await run(start, { input }, buyer, 503);
+  process.env.STRIPE_WEBHOOK_SECRET = "whsec_offline";
   assert.equal(sessions.size, 1);
   await run(start, { input: { ...input, city: "Another" } }, buyer, 409);
   const id = checkout.parse(response.startGulfCheckout).order;
@@ -313,6 +319,98 @@ test("complete Gulf GraphQL checkout → inventory → idempotent Stripe/Tap →
   assert.equal(await Transaction.countDocuments({ order: early.order }), 1);
   assert.ok(measures.some(m => m.operation === "startGulfCheckout" && m.failed));
   assert.ok(measures.some(m => m.operation === "syncGulfCatalog" && !m.failed && m.durationMs >= 0));
+  await t.test("one Saudi purchase from simulated capture through split delivery and RMA settlement", async flow => {
+    const saved = { ...process.env };
+    flow.after(() => { process.env = saved; });
+    const network = flow.mock.method(globalThis, "fetch", async () => assert.fail("Unexpected external request"));
+    const refund = flow.mock.method(api.ctx.get(PaymentService), "refund", async (command: RefundCommand) => {
+      assert.equal(command.intent, "pi_simulated");
+      assert.equal(command.amount, 5000, "One unit, excluding original freight");
+      assert.equal(command.allowCreate, true);
+      return { id: "re_simulated", succeeded: true };
+    });
+    let remote: SupplierOrder | undefined;
+    const post = flow.mock.method(supplier, "createOrder", async (body: CreateOrder) => {
+      assert.equal(body.shipping.address_2, sa.shortAddress);
+      assert.equal(body.line_items[0].quantity, 2);
+      remote = { ...body, id: 501, status: "on_hold", tracking_info: [],
+        shipping: { ...body.shipping, address_2: sa.shortAddress, state: sa.state, email: buyer.user.email } };
+      return remote;
+    });
+    const freight: SupplierCheckout = {
+      order_id: 501, status: "pending", currency: "EUR", payable: false, editable: false,
+      totals: { total: "25.01", shipping: "5.01", duties: "0" },
+      vendors: [{ id: sku.bgVendorId, selected_method: lane.methodId, own_label: false, labels: [],
+        methods: [{ id: lane.methodId, label: "Express", cost: "5.00", own_label: false }] }],
+    };
+    flow.mock.method(supplier, "getCheckout", async () => freight);
+    flow.mock.method(supplier, "getOrder", async () => { assert.ok(remote); return remote; });
+    // Model a separate live-mode event entirely in the disposable database.
+    // Never promote the test charges above or issue a supplier network request.
+    Object.assign(process.env, {
+      STRIPE_MODE: "live", STRIPE_SECRET_KEY: "sk_live_offline", APP_ENV: "production",
+      LIVE_PAYMENTS_APPROVED: "true", GULF_DISPATCH_ENABLED: "true", GULF_TRACKING_ENABLED: "true", BG_WRITES_APPROVED: "true",
+    });
+    const customer = principal("customer");
+    const [fresh] = quoteRows.parse((await run(quotes, { id: item.id, country: "SA" }, customer)).gulfQuotes);
+    const orderId = checkout.parse((await run(start, {
+      input: { ...input, requestKey: randomUUID(), quoteKey: fresh.key },
+    }, customer)).startGulfCheckout).order;
+    const payment = sessions.get("highstyle-checkout-" + orderId);
+    assert.ok(payment?.livemode);
+    assert.equal(await api.dispatch.dispatchPending(), 0);
+    const capture = { id: "evt_simulated", type: "checkout.session.completed", livemode: true,
+      data: { object: { ...payment, payment_status: "paid", payment_intent: "pi_simulated" } } };
+    await applyPaymentEvent(capture);
+    assert.deepEqual(await applyPaymentEvent(capture), { duplicate: true });
+    assert.equal((await Product.findById(item.id).orFail()).bgSold, 2);
+    process.env.GULF_RATE_SA = JSON.stringify({ ...config, lanes: [{ ...lane, shippingCents: 501 }] });
+    const retry = "mutation($orderId:ID!){retryGulfDispatch(orderId:$orderId)}";
+    assert.equal((await run(retry, { orderId }, admin)).retryGulfDispatch, false);
+    assert.equal((await Order.findById(orderId).orFail()).dispatchError, "VERIFY_METHOD");
+    freight.totals = { ...freight.totals, total: "25.00", shipping: "5.00" };
+    assert.equal((await run(retry, { orderId }, admin)).retryGulfDispatch, true);
+    assert.equal(post.mock.callCount(), 1);
+    assert.ok(remote);
+    const line = { ...remote.line_items[0], quantity: 1 };
+    const parcel = { company: lane.carrier, vendor_id: sku.bgVendorId, url: "", line_items: [line] };
+    remote.tracking_info = [
+      { ...parcel, number: "FIRST501", status: "delivered" },
+      { ...parcel, number: "SECOND501", status: "in_transit" },
+    ];
+    const poll = "mutation($orderId:ID!){pollGulfTracking(orderId:$orderId)}";
+    const request = "mutation($input:GulfReturnInput!){ requestGulfReturn(input:$input){status deadline} }";
+    const details = { orderId, reason: "SIZE", quantity: 1, unused: true, tags: true, packaging: true };
+    assert.equal((await run(poll, { orderId }, admin)).pollGulfTracking, true);
+    await run(request, { input: details }, customer, 409);
+    remote.tracking_info[1].status = "delivered";
+    assert.equal((await run(poll, { orderId }, admin)).pollGulfTracking, true);
+    const delivered = await Order.findById(orderId).orFail();
+    assert.ok(delivered.deliveredAt);
+    assert.equal((await Product.findById(item.id).orFail()).bgSold, 0);
+    const rma = z.object({ status: z.string(), deadline: z.string() }).parse((await run(request, { input: details }, customer)).requestGulfReturn);
+    assert.equal(Date.parse(rma.deadline) - delivered.deliveredAt.getTime(), 14 * 86400000);
+    const review = "mutation($input:GulfReviewInput!){reviewGulfReturn(input:$input){status}}";
+    const action = async (action: string, extra = {}) => z.object({ status: z.string() }).parse(
+      (await run(review, { input: { orderId, action, ...extra } }, admin)).reviewGulfReturn).status;
+    assert.equal(await action("APPROVE", { rma: "RMA-501", address: "Warehouse 1" }), "APPROVED");
+    const send = "mutation($input:GulfShipInput!){shipGulfReturn(input:$input){status}}";
+    const dispatch = { orderId, carrier: "DHL", trackingNumber: "BACK00501" };
+    await run(send, { input: dispatch }, customer);
+    for (const step of ["VERIFY", "RECEIVE", "INSPECT", "INSPECT"]) await action(step);
+    assert.equal(refund.mock.callCount(), 1);
+    const settlement = { id: "evt_simulated_return", type: "charge.refunded", livemode: true, data: { object: {
+      payment_intent: "pi_simulated", currency: payment.currency, amount: payment.amount_total, amount_refunded: 5000,
+    } } };
+    await applyPaymentEvent(settlement);
+    assert.deepEqual(await applyPaymentEvent(settlement), { duplicate: true });
+    const read = "query($orderId:ID!){gulfJourney(orderId:$orderId){paymentStatus refundedAmountMinor returnRequest{status refundId}}}";
+    const completed = z.object({ paymentStatus: z.literal("PARTIALLY_REFUNDED"), refundedAmountMinor: z.literal(5000),
+      returnRequest: z.object({ status: z.literal("REFUNDED"), refundId: z.null() }) });
+    completed.parse((await run(read, { orderId }, customer)).gulfJourney);
+    assert.equal((await Transaction.findOne({ order: orderId }).orFail()).transactionStatus, "PARTIALLY_REFUNDED");
+    assert.equal(network.mock.callCount(), 0);
+  });
   catalogMock.mock.mockImplementation(async function* () { throw new Error("private supplier details"); });
   await run(sync, {}, admin, 503);
   await run(sync, {}, admin, 429);

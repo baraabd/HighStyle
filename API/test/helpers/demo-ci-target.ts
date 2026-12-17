@@ -27,7 +27,8 @@ export function isolatedEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEn
     GULF_TRACKING_ENABLED: "false", GULF_CUSTOM_LABELS_ENABLED: "false", GULF_TAP_ENABLED: "false",
     SMTP_HOST: "", USER_EMAIL: "", USER_EMAIL_PASSWORD: "", OPENAI_API_KEY: "", MAISON_PRODUCT_AI_ENABLED: "false",
     NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_CHECKOUT_ENABLED: "false", NEXT_PUBLIC_PAYMENT_MODE: "test",
-    NEXT_PUBLIC_GULF_ENABLED: "true", API_ORIGIN: "http://127.0.0.1:2024", NEXT_PUBLIC_GRAPHQL_ENDPOINT: "/api/graphql",
+    NEXT_PUBLIC_GULF_ENABLED: "true", NEXT_PUBLIC_MERCHANT_ORIGIN: "http://localhost:3001",
+    API_ORIGIN: "http://127.0.0.1:2024", NEXT_PUBLIC_GRAPHQL_ENDPOINT: "/api/graphql",
   };
 }
 

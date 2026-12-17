@@ -178,6 +178,14 @@ body{background:var(--md-ivory)}
   .nav-menus .onhover-dropdown:focus-within .onhover-show-div { visibility: visible; opacity: 1; transform: none; }
   .footer .footer-copyright bdi { color: #51493f; }
 }
+@media (max-width: 991px) {
+  // A visibility transition prevents keyboard focus during the opening render.
+  .md-admin-shell #admin-tools {
+    &, > li, > li > :is(a, button, select) {
+      transition-property: color, background-color, border-color;
+    }
+  }
+}
 .md-admin-shell:is([data-gulf], [data-merchant]) .page-wrapper {
   display: flow-root;
   .page-sidebar {
@@ -199,7 +207,6 @@ body{background:var(--md-ivory)}
     .page-sidebar, .page-sidebar.open, .page-main-header, .footer,
     .page-sidebar ~ .page-body { margin-inline: 0; }
     .page-main-header .main-header-right .nav-right > ul.nav-menus {
-      transition: none;
       flex-wrap: wrap;
       padding-inline: 8px;
     }

@@ -12,13 +12,14 @@ test("isolated children inherit only tool paths and safe system settings", () =>
     ...env, BG_API_TOKEN: "private", GULF_RATE_SA: "private", GULF_TRACKING_ENABLED: "true",
     BG_OTHER: "private", SMTP_HOST: "smtp.invalid", USER_EMAIL_PASSWORD: "private",
     STRIPE_MODE: "live", NODE_OPTIONS: "--import=foreign", NEXT_PUBLIC_CHECKOUT_ENABLED: "true",
-    MONGODB_ATLAS: "mongodb://foreign.invalid", CHROME_BIN: "/path/to/chrome",
+    NEXT_PUBLIC_MERCHANT_ORIGIN: "https://foreign.invalid", MONGODB_ATLAS: "mongodb://foreign.invalid", CHROME_BIN: "/path/to/chrome",
   });
   for (const key of ["GITHUB_ACTIONS", "CI", "GULF_RATE_SA", "BG_OTHER", "NODE_OPTIONS"]) assert.equal(profile[key], undefined);
   for (const key of ["BG_API_TOKEN", "SMTP_HOST", "USER_EMAIL_PASSWORD", "TAP_SECRET_KEY"]) assert.equal(profile[key], "");
   for (const key of ["GULF_ENABLED", "GULF_TRACKING_ENABLED", "NEXT_PUBLIC_CHECKOUT_ENABLED"]) assert.equal(profile[key], "false");
   assert.equal(profile.MONGODB_ATLAS, CI_URI);
   assert.equal(profile.STRIPE_MODE, "test");
+  assert.equal(profile.NEXT_PUBLIC_MERCHANT_ORIGIN, "http://localhost:3001");
   assert.equal(profile.CHROME_BIN, "/path/to/chrome");
 });
 
