@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { documentLocale } from '../components/storefront/commerce.ts';
+import config from '../next.config.ts';
+
+test('SSR and hydration bind public navigation and checkout flags before server startup', () => {
+  const defaults = {
+    NEXT_PUBLIC_MERCHANT_ORIGIN: '',
+    NEXT_PUBLIC_PAYMENT_MODE: 'disabled',
+    NEXT_PUBLIC_GULF_ENABLED: 'false',
+    NEXT_PUBLIC_CHECKOUT_ENABLED: 'false',
+  };
+  for (const [name, fallback] of Object.entries(defaults)) {
+    assert.equal(config.env?.[name], process.env[name] ?? fallback, name);
+  }
+});
 
 test('SSR login and register routes retain Arabic and RTL locale without query parameters', () => {
   assert.equal(documentLocale({ query: {}, asPath: '/ar/page/account/login' }), 'ar');

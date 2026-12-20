@@ -8,6 +8,7 @@ import UserPanel from "./UserPanel";
 import { useQuery } from "@apollo/client";
 import { usePathname } from "next/navigation";
 import { GET_USER, type Me } from "@/GraphQL/Queries/userQueries";
+import { merchantAccess } from "@/utils/merchantCatalog";
 import { useSignOut } from "../Header/UserMenu";
 
 const Sidebar = () => {
@@ -22,11 +23,17 @@ const Sidebar = () => {
 
   useEffect(() => {
     const isAdmin = staff?.role === "Admin";
+    const { canAdd, canView } = merchantAccess(staff);
     const modules = new Set(staff?.permissions?.map(permission => permission.module));
-    const current = pathname.replace(/^\/(ar|en|sv|es|fr|pt)(?=\/)/, "");
+    const current = pathname.replace(/^\/(ar|en|sv|es|fr|pt)(?=\/)/, "").replace(/^\/merchant-studio$/, "/merchant");
     const copy = (item: MenuItem): MenuItem => {
       const children = item.children
-        ?.filter(child => child.path !== "/sales/gulf" || isAdmin)
+        ?.filter(({ path }) => {
+          if (path === "/sales/gulf") return isAdmin;
+          if (path === "/merchant") return canView;
+          if (path === "/products/physical/add-product") return canAdd;
+          return true;
+        })
         .map(copy);
       return { ...item, children, active: item.path === current || Boolean(children?.some(child => child.active)) };
     };
@@ -46,7 +53,7 @@ const Sidebar = () => {
       )}
       {menuItem.type === "sub" ? (
         <a
-          className="sidebar-header "
+          className="sidebar-header " aria-expanded={Boolean(menuItem.active)}
           href={Href}
           onClick={(event) => {
             event.preventDefault();
@@ -111,7 +118,7 @@ const Sidebar = () => {
               }
             >
               {childrenItem.type === "sub" ? (
-                <a
+                <a aria-expanded={Boolean(childrenItem.active)}
                   href={Href}
                   onClick={(event) => {
                     event.preventDefault();
@@ -119,7 +126,7 @@ const Sidebar = () => {
                   }}
                 >
                   <i className="fa fa-circle"></i>
-                  {childrenItem.title}{" "}
+                  {t(childrenItem.title)}{" "}
                   <i className="fa fa-angle-right pull-right"></i>
                 </a>
               ) : (
@@ -155,7 +162,7 @@ const Sidebar = () => {
                           onClick={() => setNavActive(childrenSubItem)}
                         >
                           <i className="fa fa-circle"></i>
-                          {childrenSubItem.title}
+                          {t(childrenSubItem.title)}
                         </Link>
                       ) : (
                         ""
@@ -180,8 +187,8 @@ const Sidebar = () => {
       <div id="admin-navigation" className={`page-sidebar ${sidebar && "open"}`}>
         <div className="main-header-left d-none d-lg-block">
           <div className="logo-wrapper">
-            <Link href={`/${i18LangStatus}/dashboard`} className="md-admin-logo" aria-label="HighStyle">
-              <span className="md-brand-mark" aria-hidden="true">HS</span>
+            <Link href={`/${i18LangStatus}/dashboard`} className="md-admin-logo">
+              <span className="md-brand-mark">HS</span>
               <span className="md-brand-type">HighStyle<small>MERCHANT / ADMIN</small></span>
             </Link>
           </div>

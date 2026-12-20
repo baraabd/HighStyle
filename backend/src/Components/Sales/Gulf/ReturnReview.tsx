@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { reviewActions } from "./actions";
 import { label, money, time, type Translate } from "./format";
 import type { Decision, Execute, Journey, ReturnRequest } from "./operations";
@@ -64,14 +64,6 @@ type ConfirmAction = Exclude<Decision["action"], "APPROVE" | "REJECT">;
 export default function ReturnReview(props: ReturnProps) {
   const { order, request, execute, t, locale } = props;
   const { status, reason, quantity, evidence, refundMinor, deductionMinor, deadline } = request;
-  const [, refreshClock] = useState(0);
-  useEffect(() => {
-    if (status !== "REQUESTED") return;
-    const remaining = Date.parse(deadline) - Date.now();
-    if (!(remaining > 0)) return;
-    const timer = window.setTimeout(() => refreshClock(Date.now()), remaining + 1);
-    return () => window.clearTimeout(timer);
-  }, [status, deadline]);
   const actions = reviewActions(order, request, Date.now());
   function confirm(action: ConfirmAction, heading: string, instruction: string) {
     return <form className={styles.form} onSubmit={event => {
@@ -101,9 +93,9 @@ export default function ReturnReview(props: ReturnProps) {
       <summary>{t("روابط الصور المقدمة من العميل", "Photo links supplied by customer")} ({evidence?.length})</summary>
       {evidence?.map((link, index) => <p dir="ltr" key={index}>{link}</p>)}
     </details>}
-    {status === "REQUESTED" && (actions.expired ? <p className={styles.warning}>{t("انتهت مهلة الشحن.", "The shipping deadline has passed.")}</p>
-      : actions.approve && <Approval {...props} />)}
-    {status === "APPROVED" && <p>{t("بانتظار رقم تتبع الشحنة من العميل.", "Awaiting return tracking from the customer.")}</p>}
+    {actions.expired && <p role="status" className={styles.warning}>{t("انتهت مهلة الشحن.", "The shipping deadline has passed.")}</p>}
+    {actions.approve && <Approval {...props} />}
+    {status === "APPROVED" && !actions.expired && <p>{t("بانتظار رقم تتبع الشحنة من العميل.", "Awaiting return tracking from the customer.")}</p>}
     {actions.verify && confirm("VERIFY", t("تأكيد التتبع", "Verify tracking"),
       t("تحققت من الناقل أن التتبع نشط والشحن تم قبل الموعد النهائي.", "I verified active tracking and timely dispatch with the carrier."))}
     {actions.receive && confirm("RECEIVE", t("تسجيل الاستلام", "Record receipt"),

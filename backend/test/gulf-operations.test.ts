@@ -72,3 +72,26 @@ test("held reservations needing payment reconciliation are flagged without permi
   assert.equal(shippingActions({ ...order, dispatchStatus: "REVIEW" }).reconcile, false);
   assert.equal(needsReview({ ...order, reconciliationPending: false }), false);
 });
+
+test("the worklist flags label retries and actionable returns without expiring an on-time shipment", () => {
+  const request = {
+    status: "APPROVED", reason: "SIZE", quantity: 1, note: null, evidence: [], rma: "RMA-1", address: "EU",
+    labelUrl: null, deductionMinor: null, refundMinor: null, reviewNote: null, carrier: null,
+    trackingNumber: null, deadline: new Date(5000).toISOString(), refundId: null,
+  };
+  const order = { ...paid, returnRequest: request };
+  assert.equal(needsReview({ ...paid, labelStatus: "RETRY" }), true);
+  assert.equal(needsReview(order, 4999), false);
+  assert.equal(needsReview(order, 5000), true);
+  assert.equal(reviewActions(paid, request, 5000).expired, true);
+  assert.equal(reviewActions(paid, { ...request, deadline: "invalid" }, 0).expired, true);
+  for (const status of ["REQUESTED", "SHIPPED", "VERIFIED", "RECEIVED", "REFUND_PENDING"]) {
+    assert.equal(needsReview({ ...paid, returnRequest: { ...request, status } }, 0), true);
+  }
+  for (const status of ["REJECTED", "REFUNDED"]) {
+    assert.equal(needsReview({ ...paid, returnRequest: { ...request, status } }, 6000), false);
+  }
+  const shipped = reviewActions(paid, { ...request, status: "SHIPPED" }, 6000);
+  assert.equal(shipped.expired, false);
+  assert.equal(shipped.verify, true);
+});

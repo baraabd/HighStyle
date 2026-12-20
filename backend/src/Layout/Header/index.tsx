@@ -1,10 +1,10 @@
-import { Href } from "@/Constants";
+import { merchantAccess } from "@/utils/merchantCatalog";
 import { useAppDispatch, useAppSelector } from "@/Redux/Hooks";
 import { setOpenCloseSidebar } from "@/Redux/LayoutReducer";
 import { setLanguage } from "@/Redux/LanguageReducer";
 import { fallbackLng, languages } from "@/app/i18n/settings";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { AlignLeft, Bell, Maximize2, MoreHorizontal } from "react-feather";
 import { Badge, Col, Row } from "reactstrap";
 import Language from "./Language";
@@ -22,34 +22,45 @@ const Header = () => {
 
   const [fullScreen, setFullScreen] = useState(false);
   const [navMenus, setNavMenus] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const tools = useRef<HTMLUListElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const segment = pathname.split("/")[1];
   const currentLanguage = languages.find(code => code === segment) ?? fallbackLng;
 
   const { data: notificationData } = useQuery<{ getAllNotification: NotificationItem[] }>(GET_ALL_NOTIFICATION);
   const merchantAccount = useQuery<Me>(GET_USER, { fetchPolicy: "cache-first" });
-  const merchantAccess = !merchantAccount.error && !!merchantAccount.data?.me?.company && (merchantAccount.data?.me?.permissions || []).some((p: { module?: string; name?: string }) => p.module === "Products" && ["Add Products", "Edit Products", "Delete Products"].includes(p.name || ""));
+  const { canView } = merchantAccess(merchantAccount.error ? null : merchantAccount.data?.me);
 
   useEffect(() => {
     dispatch(setLanguage(currentLanguage));
+    setNavMenus(false);
     const previous = document.documentElement.lang;
     document.documentElement.lang = currentLanguage;
     return () => { document.documentElement.lang = previous; };
-  }, [currentLanguage, dispatch]);
+  }, [currentLanguage, dispatch, pathname]);
 
-  const goFull = (isFullScreen: boolean) => {
-    setFullScreen(isFullScreen);
-    if (isFullScreen) {
-      document.documentElement.requestFullscreen();
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      }
-    }
-  };
+  useEffect(() => {
+    if (mobile && navMenus) tools.current?.querySelector<HTMLElement>("a, button, select")?.focus();
+  }, [mobile, navMenus]);
 
-  const toggle = () => {
-    setNavMenus(!navMenus);
-  };
+  useEffect(() => {
+    const viewport = window.matchMedia("(max-width: 991px)");
+    const resize = () => setMobile(viewport.matches);
+    const syncFullScreen = () => setFullScreen(Boolean(document.fullscreenElement));
+    resize();
+    viewport.addEventListener("change", resize);
+    document.addEventListener("fullscreenchange", syncFullScreen);
+    return () => {
+      viewport.removeEventListener("change", resize);
+      document.removeEventListener("fullscreenchange", syncFullScreen);
+    };
+  }, []);
+
+  function goFull() {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }
 
   return (
     <Fragment>
@@ -64,7 +75,7 @@ const Header = () => {
               <button
                 type="button"
                 aria-label={currentLanguage === "ar" ? "إظهار أو إخفاء القائمة" : "Toggle navigation"}
-                aria-controls="admin-navigation"
+                aria-controls="admin-navigation" aria-expanded={mobile ? sidebar : !sidebar}
                 className="border-0 bg-transparent p-2"
                 onClick={() => dispatch(setOpenCloseSidebar(!sidebar))}
               >
@@ -73,16 +84,30 @@ const Header = () => {
             </div>
           </div>
           <Col className="nav-right ">
-            <ul className={"nav-menus " + (navMenus ? "open" : "")}>
-              {merchantAccess && <li><Link className="md-header-merchant" href={"/" + currentLanguage + "/merchant"}>{currentLanguage === "ar" ? "بوابة التاجر" : "Merchant portal"}</Link></li>}
+            <button ref={trigger} type="button" className="d-lg-none mobile-toggle pull-right border-0 bg-transparent" onClick={() => setNavMenus(!navMenus)}
+              aria-label={currentLanguage === "ar" ? "أدوات الحساب" : "Account tools"}
+              aria-controls="admin-tools" aria-expanded={navMenus}>
+              <MoreHorizontal aria-hidden />
+            </button>
+            <ul id="admin-tools" ref={tools} className={"nav-menus " + (navMenus ? "open" : "")}
+              onKeyDown={event => {
+                if (event.key === "Escape" && mobile && navMenus) {
+                  setNavMenus(false);
+                  trigger.current?.focus();
+                }
+              }}>
+              {canView && <li><Link className="md-header-merchant" href={"/" + currentLanguage + "/merchant"}>{currentLanguage === "ar" ? "بوابة التاجر" : "Merchant portal"}</Link></li>}
               <li>
-                <a onClick={() => goFull(!fullScreen)} className="text-dark" href={Href}>
-                  <Maximize2 />
-                </a>
+                <button type="button" className="border-0 bg-transparent text-dark p-2" onClick={goFull}
+                  aria-pressed={fullScreen} aria-label={currentLanguage === "ar" ? "ملء الشاشة" : "Full screen"}>
+                  <Maximize2 aria-hidden />
+                </button>
               </li>
               <li><Language current={currentLanguage} /></li>
               <li className="onhover-dropdown">
-                <Bell />
+                <button type="button" className="border-0 bg-transparent p-2" aria-label={currentLanguage === "ar" ? "الإشعارات" : "Notifications"}>
+                  <Bell aria-hidden />
+                </button>
                 <Badge
                   color="primary"
                   pill
@@ -95,9 +120,6 @@ const Header = () => {
               </li>
               <UserMenu staff={merchantAccount.data?.me} />
             </ul>
-            <div className="d-lg-none mobile-toggle pull-right" onClick={toggle}>
-              <MoreHorizontal />
-            </div>
           </Col>
         </Row>
       </div>

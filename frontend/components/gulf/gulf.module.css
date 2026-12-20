@@ -10,6 +10,8 @@
 .collection header { background: transparent; }
 .collection { padding-block: clamp(32px, 5vw, 78px); min-height: 65vh; }
 .journey { margin-block-start: 20px; }
+.journey h3 { margin: 0; font-size: 1rem; letter-spacing: normal; }
+.journey [tabindex="-1"] { scroll-margin-block-start: 8rem; }
 .collection[dir=rtl] :is(h1, h2), .journey h2 { letter-spacing: normal; }
 .collection :is(button, input, select), .journey :is(button, input, select) { min-height: 44px; }
 .heading, .row, .actions {

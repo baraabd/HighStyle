@@ -19,7 +19,7 @@ export default function StoreHeader() {
   const merchantLabel = locale === "ar" ? "بوابة التاجر" : "Merchant portal";
   const router = useRouter();
   const client = useApolloClient();
-  const { customer } = useCustomer();
+  const { customer, ready } = useCustomer();
   const [search, setSearch] = useState("");
   const [logout, { loading: loggingOut }] = useMutation(LOGOUT_USER);
   const { data, refetch } = useQuery(GET_CART, {
@@ -60,7 +60,7 @@ export default function StoreHeader() {
     <div className="hs-announcement">{process.env.NEXT_PUBLIC_PAYMENT_MODE === "test" ? text("testStore") : text("tagline")}</div>
     <header className="hs-header">
       <div className="hs-container hs-header-main">
-        <LocalLink href="/" className="hs-wordmark" aria-label="HighStyle home"><HighStyleMark /></LocalLink>
+        <HighStyleMark label="HighStyle home" />
         <nav className="hs-desktop-nav" aria-label={text("shop")}>
           <LocalLink href="/#collection">{text("shop")}</LocalLink>
           {gulfLink}
@@ -85,7 +85,9 @@ export default function StoreHeader() {
         </div>
       </div>
       {(merchantHref || gulfLink) && <div className="hs-container hs-merchant-mobile">{gulfLink}{merchantHref && <a href={merchantHref}>{merchantLabel}</a>}</div>}
-      {customer && <div className="hs-container hs-account-row"><span>{customer.firstname}</span><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></div>}
+      {(!ready || customer) && <div className="hs-container hs-account-row">
+        {customer && <><bdi>{customer.firstname}</bdi><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></>}
+      </div>}
     </header>
   </>;
 }
