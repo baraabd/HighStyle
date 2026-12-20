@@ -11,14 +11,14 @@ import { disposableDatabase } from "./helpers/database";
 
 const now = new Date("2026-03-08T15:00:00Z");
 const purchase = {
-  orderStatus: "DELIVERED", paymentStatus: "PAID", paymentIntentId: "pi_exchange",
-  amountMinor: 2300, inventoryStatus: "COMMITTED", refundedAmountMinor: 0,
+  orderStatus: "DELIVERED" as const, paymentStatus: "PAID" as const, paymentIntentId: "pi_exchange",
+  amountMinor: 2300, inventoryStatus: "COMMITTED" as const, refundedAmountMinor: 0,
   deliveredAt: new Date("2026-03-01T15:00:00Z"),
   shippingAddress: { street: "1 Test", city: "London", country: "GB", state: "London", postalCode: "E1" },
 };
-const line = { productType: "PHYSICAL", unitAmountMinor: 2300, quantity: 1, size: "M", color: "red" };
+const line = { productType: "PHYSICAL" as const, unitAmountMinor: 2300, quantity: 1, size: "M", color: "red" };
 const catalog = {
-  status: "Available", stockQuantity: 3, reservedQuantity: 2,
+  status: "Available" as const, stockQuantity: 3, reservedQuantity: 2,
   sizes: ["S", "M", "L"], colors: ["red", "blue"], tags: [],
 };
 

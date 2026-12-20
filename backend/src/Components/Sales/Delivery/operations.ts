@@ -23,7 +23,7 @@ export const DELIVERY: TypedDocumentNode<Response, { orderId: string }> = gql`
     getOrderById(id: $orderId) {
       id orderStatus paymentStatus isGulf
       exchange { originalOrder lineIndex status deadline receivedAt }
-      products { productId quantity title size color }
+      products { productId productType quantity title size color }
     }
     manageOrderTracking(orderId: $orderId) {
       revision stage canSchedule canRecordStage allowedStages

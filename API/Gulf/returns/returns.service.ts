@@ -1,3 +1,4 @@
+import { isDuplicateKey } from "../../Utilities/databaseError";
 import { Inject, Injectable } from "@nestjs/common";
 import type { ClientSession, Model, Types } from "mongoose";
 import type { z } from "zod";
@@ -44,10 +45,6 @@ async function getOrder(orderId: string, customer?: string) {
 
 async function current(orderId: string) {
   return await ReturnRequest.findOne({ order: orderId }) ?? fail("Return not found", 404);
-}
-
-function duplicate(error: unknown) {
-  return error instanceof Error && "code" in error && error.code === 11000;
 }
 
 function replay(item: ReturnRecord, input: Request) {
@@ -140,7 +137,7 @@ export class ReturnsService {
     try {
       return await ReturnRequest.create({ ...fields, order: order._id, deadline });
     } catch (error) {
-      if (!duplicate(error)) throw error;
+      if (!isDuplicateKey(error)) throw error;
       return replay(await current(orderId), input);
     }
   }
@@ -155,7 +152,7 @@ export class ReturnsService {
     try {
       return await move(orderId, ["APPROVED"], "SHIPPED", { carrier, trackingNumber, shippedAt: new Date() });
     } catch (error) {
-      if (duplicate(error)) fail("The tracking reference is already registered");
+      if (isDuplicateKey(error)) fail("The tracking reference is already registered");
       throw error;
     }
   }

@@ -6,7 +6,7 @@ import { scaleFor } from "../shared/catalogMoney.js";
 function purchaseFilter(identity: Identity, orderId: string) {
   return {
     customer: requireCustomer(identity), _id: objectId(orderId, "Order"),
-    paymentStatus: { $in: ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"] },
+    paymentStatus: { $in: ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"] as const },
     exchange: { $exists: false },
   };
 }

@@ -74,4 +74,3 @@ export default function DeliveryDialog({ orderId, locale, close }: Props) {
         </fieldset>)}
   </dialog>;
 }
-

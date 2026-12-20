@@ -1,3 +1,4 @@
+import { isDuplicateKey } from "../Utilities/databaseError";
 import mongoose = require("mongoose");
 import type { ClientSession } from "mongoose";
 import Cart = require("../Model/cartModel");
@@ -79,10 +80,6 @@ export async function listPlans(customer: string) {
   return plans.map(view);
 }
 
-function duplicate(error: unknown) {
-  return error instanceof Error && "code" in error && error.code === 11000;
-}
-
 export async function subscribe(customer: string, args: Selection & { intervalDays: number }, now = new Date()) {
   const { intervalDays, orderId } = args;
   if (![14, 30, 60, 90].includes(intervalDays)) throw new CustomError("Unsupported replenishment interval", 400);
@@ -97,7 +94,7 @@ export async function subscribe(customer: string, args: Selection & { intervalDa
     });
     return view(plan);
   } catch (error) {
-    if (duplicate(error)) throw new CustomError("A plan already exists for this variant", 409);
+    if (isDuplicateKey(error)) throw new CustomError("A plan already exists for this variant", 409);
     throw error;
   }
 }
@@ -144,7 +141,7 @@ export async function reorder(customer: string, args: Selection) {
   try {
     return await mongoose.connection.transaction(session => prepareCart(customer, args, session), transaction);
   } catch (error) {
-    if (duplicate(error)) throw new CustomError("Cart changed. Refresh and retry.", 409);
+    if (isDuplicateKey(error)) throw new CustomError("Cart changed. Refresh and retry.", 409);
     throw error;
   }
 }

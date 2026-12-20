@@ -1,4 +1,4 @@
-import { accountJourney } from "./acceptance/account-journey.ts";
+import { accountJourney, assertMobileWidth } from "./acceptance/account-journey.ts";
 import { assertTestServer, demoCiTarget } from "../API/shared/demo-ci-target.ts";
 import { waitForLoginHydration } from "./browser-login.ts";
 /** Real local Next.js + API + MongoDB acceptance. Never targets a hosted deployment. */
@@ -154,7 +154,7 @@ try {
   }, "/uploads/" + filename);
   mark("Mobile product image actually decodes from the uploaded file, not the fallback placeholder");
   assert.equal(await store.locator("html").getAttribute("dir"), "rtl");
-  assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
+  await assertMobileWidth(store); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
   await store.screenshot({ path: resolve(evidence, "storefront-mobile-ar.png"), fullPage: true });
   const Order: typeof import("../API/Model/orderModel.js") = require("./dist/Model/orderModel");
   await Product.updateOne({ _id: product._id }, { $addToSet: { sizes: "L" } });

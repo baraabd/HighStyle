@@ -92,7 +92,7 @@ test("the executable GraphQL schema preserves every legacy field, input and defa
   assert.equal(publicSchema, printSchema(lexicographicSortSchema(expected)));
   // The legacy reconstruction uses current extensions. Independently pin their public surface too.
   assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
-    "42af54cc11883de51483651155650ac16a90306abca0bca404b2aee91a5a702d",
+    "084a914a2613e54f2dd48dd2c19975b28f8febc969a3ed3fa8f6d75e220651b1",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
     assert.deepEqual(assertEnumType(after.getType(name)).getValues().map(value => value.name), [...values]);

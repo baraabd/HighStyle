@@ -3,13 +3,17 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import type { Page } from "playwright-core";
 
+export async function assertMobileWidth(page: Page) {
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
+}
+
 export async function accountJourney(page: Page, orderId: string) {
   const panel = page.locator(".ac-panel");
   const section = (name: string) => page.locator(".ac-sections").getByRole("link", { name, exact: true }).click();
   await page.goto("http://localhost:3000/ar/page/account/orders?section=wallet&order=" + orderId, { waitUntil: "domcontentloaded" });
   await panel.getByText("فاتورة ضريبية", { exact: true }).waitFor();
   await panel.getByText(/الضمان سارٍ/).waitFor();
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
+  await assertMobileWidth(page);
   const [file] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: /تنزيل كتيّب/ }).click()]);
   assert.equal((await readFile(await file.path(), "utf8")).trim(), "Care instructions");
   await file.delete();
@@ -18,14 +22,12 @@ export async function accountJourney(page: Page, orderId: string) {
   await panel.getByRole("link", { name: "عرض حقيبتك" }).waitFor();
   await panel.getByRole("button", { name: "اشترك", exact: true }).click();
   const next = panel.getByText(/الإضافة التالية/);
-  const original = await next.innerText();
-  await panel.getByRole("button", { name: "تخطّي الشحنة" }).click();
-  await page.waitForFunction(value => !document.querySelector(".ac-panel")?.textContent?.includes(value), original);
-  const skipped = await next.innerText();
-  assert.notEqual(skipped, original);
-  await panel.getByRole("button", { name: "تأجيل ٧ أيام" }).click();
-  await page.waitForFunction(value => !document.querySelector(".ac-panel")?.textContent?.includes(value), skipped);
-  assert.notEqual(await next.innerText(), skipped);
+  for (const action of ["تخطّي الشحنة", "تأجيل ٧ أيام"]) {
+    const original = await next.innerText();
+    await panel.getByRole("button", { name: action }).click();
+    await page.waitForFunction(value => !document.querySelector(".ac-panel")?.textContent?.includes(value), original);
+    assert.notEqual(await next.innerText(), original);
+  }
   await section("الاستبدال");
   await panel.locator("select").first().selectOption("L");
   for (const name of ["unused", "tags", "packaging"]) await panel.locator('input[name="' + name + '"]').check();
@@ -52,6 +54,6 @@ export async function accountJourney(page: Page, orderId: string) {
   await panel.getByRole("radio").check();
   await panel.getByRole("button", { name: "تأكيد الموعد" }).click();
   await panel.getByText("تم تأكيد الموعد الجديد.").waitFor();
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
+  await assertMobileWidth(page);
   return id;
 }

@@ -49,7 +49,7 @@ export async function exchangeOptions(customer: string, orderId: string) {
     const existing = returns.get(lineIndex);
     if (existing) return registered(lineIndex, existing);
     const offer = exchangePolicy(order, item, catalog.get(String(item.productId)), now);
-    return { ...offer, lineIndex, deadline: offer.deadline?.toISOString() };
+    return { ...offer, lineIndex, replacementOrderId: null, returnStatus: null, deadline: offer.deadline?.toISOString() };
   });
 }
 
