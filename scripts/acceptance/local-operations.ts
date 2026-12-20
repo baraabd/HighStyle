@@ -65,6 +65,33 @@ async function snapshot(db: Db) {
   }
   return result;
 }
+// Use the runtime models so the backup drill exercises their real unique and partial indexes.
+async function seedGulf(db: Db, company: import('mongodb').ObjectId, order: import('mongodb').ObjectId) {
+  const mongoose: typeof import('mongoose') = require('mongoose');
+  const shipment: typeof import('../../API/Model/shipmentModel.ts') = require('./dist/Model/shipmentModel');
+  const returns: typeof import('../../API/Model/returnRequestModel.ts') = require('./dist/Model/returnRequestModel');
+  const sync: typeof import('../../API/Model/syncRunModel.ts') = require('./dist/Model/syncRunModel');
+  const payment: typeof import('../../API/Model/paymentEventModel.ts') = require('./dist/Model/paymentEventModel');
+  try {
+    await mongoose.connect(uri, { dbName: db.databaseName, autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 5000 });
+    assert.equal(mongoose.connection.name, db.databaseName);
+    assert.ok(mongoose.connection.db && lease);
+    assert.ok(await mongoose.connection.db.collection<Lease>('ops_lease').findOne({ _id: lease, fixture: true }));
+    for (const model of [shipment, returns, sync, payment]) {
+      await model.createCollection();
+      await model.createIndexes();
+    }
+    const deliveredAt = new Date('2026-01-03T00:00:00Z');
+    await sync.create({ company, source: 'CSV', status: 'SUCCEEDED', count: 50 });
+    await shipment.create({ order, carrier: 'DHL', trackingNumber: 'OPS-001', quantity: 1, status: 'DELIVERED',
+      trackingUrl: 'https://example.invalid/OPS-001', deliveredAt });
+    await returns.create({ order, reason: 'SIZE', unused: true, tags: true, packaging: true, quantity: 1,
+      deadline: new Date('2026-01-17T00:00:00Z') });
+    const event = { _id: 'evt_ops_test', order, type: 'payment_intent.succeeded' };
+    await payment.create(event);
+    return { payment: payment.collection.name, event, shipments: shipment.collection.name, returns: returns.collection.name };
+  } finally { await mongoose.disconnect(); }
+}
 async function sourceFingerprint() {
   const hashes: Record<string,string> = {};
   async function visit(directory: string) {
@@ -76,14 +103,14 @@ async function sourceFingerprint() {
       // Symlinks are deliberately not followed into dependencies or outside the source.
     }
   }
-  await visit('API'); await visit('scripts');
+  await visit('API'); await visit('scripts'); await visit('shared');
   let git: {available:boolean;commit?:string;dirty?:boolean} = { available: false };
   try {
     const { stdout } = await execute('git', ['rev-parse', 'HEAD'], { cwd: root, timeout: 5000 });
     const status = await execute('git', ['status', '--porcelain', '--untracked-files=normal'], { cwd: root, timeout: 5000 });
     git = { available: true, commit: stdout.trim(), dirty: Boolean(status.stdout.trim()) };
   } catch { /* Downloaded source archives legitimately have no Git directory. */ }
-  return { git, algorithm: 'sha256-sorted-api-and-scripts-file-map', digest: sha256(JSON.stringify(hashes)), files: hashes };
+  return { git, algorithm: 'sha256-sorted-api-scripts-shared-file-map', digest: sha256(JSON.stringify(hashes)), files: hashes };
 }
 async function availablePort() {
   const socket = createServer();
@@ -149,12 +176,14 @@ try {
   }));
   await source.collection('physicalproducts').insertMany(products);
   await source.collection('orders').createIndex({ checkoutKey: 1 }, { unique: true, sparse: true, name: 'checkoutKey_1' });
-  await source.collection('orders').insertMany(Array.from({ length: 10 }, (_, index) => ({
+  const orders = await source.collection('orders').insertMany(Array.from({ length: 10 }, (_, index) => ({
     _id: new BSON.ObjectId(), checkoutKey: `local-fixture-${index}`, amountMinor: 2500, currency: 'usd',
-    paymentStatus: 'PENDING', inventoryStatus: 'UNRESERVED',
+    paymentStatus: index === 0 ? 'PAID' : 'PENDING', inventoryStatus: index === 0 ? 'COMMITTED' : 'UNRESERVED',
     products: [{ productType: 'PHYSICAL', productId: products[index]._id, quantity: 1, unitAmountMinor: 2500, totalAmountMinor: 2500 }],
     createdAt: new Date('2026-01-01T00:00:00Z'),
   })));
+  const order = orders.insertedIds[0];
+  const gulf = await seedGulf(source, companyId, order);
   await source.collection('ops_bson_types').insertOne({
     _id: new BSON.ObjectId(), int64: BSON.Long.fromString('9223372036854775800'),
     decimal: BSON.Decimal128.fromString('19.99'), blob: new BSON.Binary(Buffer.from('fixture-only')),
@@ -184,6 +213,16 @@ try {
   assert.equal((await source.collection('physicalproducts').findOne({ _id: products[0]._id }))?.title, 'AFTER_BACKUP_SENTINEL');
   assert.equal((await restored.collection('physicalproducts').findOne({ _id: products[0]._id }))?.title, products[0].title);
   await assert.rejects(() => restored!.collection('physicalproducts').insertOne({ ...products[0], _id: new BSON.ObjectId() }), error => error instanceof Error && "code" in error && error.code === 11000);
+  const ledger = restored.collection<typeof gulf.event>(gulf.payment);
+  assert.deepEqual((await ledger.findOne({ _id: gulf.event._id }))?.order, order);
+  await assert.rejects(ledger.insertOne(gulf.event), { code: 11000 });
+  for (const name of [gulf.shipments, gulf.returns]) {
+    const collection = restored.collection(name);
+    const original = await collection.findOne({ order });
+    assert.ok(original);
+    await assert.rejects(collection.insertOne({ ...original, _id: new BSON.ObjectId() }), { code: 11000 });
+  }
+  report.checks.restoredGulfReplayProtection = 'passed';
   const restoreSeconds = (performance.now() - restoreStart) / 1000;
   assert.ok(restoreSeconds <= report.thresholds.recoverySeconds, 'Fixture restore exceeded the predefined threshold');
   report.recovery = {

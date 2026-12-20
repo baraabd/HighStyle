@@ -32,8 +32,10 @@ const email = `admin-${owner}@example.invalid`, customerEmail = `customer-${owne
 let db, owned = false, browser, admin, store, imageFile;
 const mark = (name: string) => { checks.push(name); console.log("PASS: " + name); };
 const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "development", APP_ENV: "development", MONGODB_ATLAS: uri, JWT_SECRET: jwtSecret, PORT: "2024", API_BIND_HOST: "127.0.0.1", PAYMENTS_ENABLED: "false", STRIPE_MODE: "test", LIVE_PAYMENTS_APPROVED: "false", STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "", OPENAI_API_KEY: "", MAISON_PRODUCT_AI_ENABLED: "false", COOKIE_SECURE: "false", COOKIE_SAME_SITE: "lax", COOKIE_DOMAIN: "", CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:3001", API_ORIGIN: "http://127.0.0.1:2024", NEXT_PUBLIC_GRAPHQL_ENDPOINT: "/api/graphql", NEXT_PUBLIC_CHECKOUT_ENABLED: "false", NEXT_PUBLIC_PAYMENT_MODE: "test", NEXT_PUBLIC_MERCHANT_ORIGIN: "http://localhost:3001", NEXT_TELEMETRY_DISABLED: "1", SMTP_HOST: "", USER_EMAIL: "" };
+const built = process.env.HIGHSTYLE_ISOLATED_BUILT === "true" && Boolean(process.env.HIGHSTYLE_ISOLATED_PATH);
 function start(directory: string, args: string[]) {
-  const child = spawn(process.execPath, args, { cwd: resolve(root, directory), env, stdio: ["ignore", "pipe", "pipe"] });
+  const childEnv = built && directory !== "API" ? { ...env, NODE_ENV: "production" } : env;
+  const child = spawn(process.execPath, args, { cwd: resolve(root, directory), env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
   children.push(child); child.on("error", error => errors.push(`Service ${directory}: ${"code" in error ? error.code : "unknown"}`));
   for (const stream of [child.stdout, child.stderr]) stream.on("data", data => { logs.push(`${directory}: ${data}`); if (logs.length > 200) logs.shift(); });
   return child;
@@ -78,8 +80,9 @@ try {
   await mkdir(dirname(imageFile), { recursive: true }); await copyFile(resolve(root, "frontend/public/assets/images/pro3/1.jpg"), imageFile);
   const product = await Product.create({ title: "Connected browser product", description: "Real browser integration fixture", SKU: "BROWSER-001", price: 25, discount: 20, stockQuantity: 12, status: "Available", category: category._id, subcategory: sub._id, company: company._id, colors: ["Navy"], sizes: ["M"], tags: ["browser"], metaTitle: "Browser product", metaDescription: "Browser integration product", images: ["/uploads/" + filename] });
   const api = start("API", ["dist/server.js"]); await ready("http://127.0.0.1:2024/health/ready", api);
-  const front = start("frontend", ["node_modules/next/dist/bin/next", "dev", "--webpack", "-H", "127.0.0.1", "-p", "3000"]);
-  const back = start("backend", ["node_modules/next/dist/bin/next", "dev", "--webpack", "-H", "127.0.0.1", "-p", "3001"]);
+  const next = ["node_modules/next/dist/bin/next", ...(built ? ["start"] : ["dev", "--webpack"]), "-H", "127.0.0.1", "-p"];
+  const front = start("frontend", [...next, "3000"]);
+  const back = start("backend", [...next, "3001"]);
   await Promise.all([ready("http://localhost:3000/en", front), ready("http://localhost:3001/auth/login", back)]);
   browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN, args: ["--disable-dev-shm-usage"] });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
@@ -96,7 +99,9 @@ try {
     assert.deepEqual(await response.body(), expectedPhoto, "Both applications must serve the original uploaded photo");
   }
   mark("Original uploaded photo is served byte-for-byte through both application proxies without redirects");
-  const watch = (page:Page) => page.on("pageerror", error => errors.push(error.message));
+  const watch = (page: Page) => page.on("pageerror", error => {
+    errors.push(new URL(page.url()).pathname + " — " + error.message);
+  });
   admin = await context.newPage(); watch(admin);
   await admin.goto("http://localhost:3001/auth/login", { waitUntil: "domcontentloaded", timeout: 120000 });
   await waitForLoginHydration(admin);
@@ -116,6 +121,9 @@ try {
   store = await context.newPage(); watch(store);
   await store.goto("http://localhost:3000/en/page/account/register", { waitUntil: "domcontentloaded", timeout: 90000 });
   await store.locator('[data-testid="register-form"][data-ready="true"]').waitFor();
+  const merchantLink = store.getByRole("link", { name: "Merchant portal", exact: true });
+  assert.equal(await merchantLink.getAttribute("href"), "http://localhost:3001/en/merchant");
+  mark("Hydrated storefront retains the merchant link configured at build time");
   for (const [name, value] of Object.entries({ firstname: "Browser", lastname: "Customer", email: customerEmail, password })) await store.locator(`[name="${name}"]`).fill(value);
   await Promise.all([store.waitForURL(/\/page\/account\/login/, { timeout: 90000 }), store.locator('[data-testid="register-form"] button[type="submit"]').click()]);
   await store.locator('[data-testid="login-form"][data-ready="true"]').waitFor();
@@ -152,8 +160,17 @@ try {
   await admin.goto("http://localhost:3001/en/merchant", { waitUntil: "domcontentloaded", timeout: 90000 });
   await admin.getByRole("heading", { name: title, exact: true }).waitFor(); mark("Customer logout leaves the merchant portal authenticated");
   await admin.screenshot({ path: resolve(evidence, "merchant-authenticated.png"), fullPage: true });
+  await admin.setViewportSize({ width: 390, height: 844 });
+  const toggle = admin.locator('[aria-controls="admin-tools"]');
+  await toggle.focus();
+  await admin.keyboard.press("Enter");
+  await admin.waitForSelector('#admin-tools .md-header-merchant:focus', { timeout: 5000 });
+  await admin.keyboard.press("Tab");
+  await admin.keyboard.press("Escape");
+  await admin.waitForSelector('[aria-controls="admin-tools"][aria-expanded="false"]:focus', { timeout: 5000 });
+  mark("Mobile account tools focus their first link and return focus on Escape");
   assert.deepEqual(errors, [], "Browser runtime exceptions occurred"); mark("No JavaScript page exceptions in connected journeys");
-  await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: true, checks, paymentAcceptance: false, environment: process.env.GITHUB_ACTIONS === "true" ? "GitHub CI, payments disabled" : "isolated local run, payments disabled" }, null, 2));
+  await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: true, checks, built, paymentAcceptance: false, environment: process.env.GITHUB_ACTIONS === "true" ? "GitHub CI, payments disabled" : "isolated local run, payments disabled" }, null, 2));
 } catch (cause) {
   const error = cause instanceof Error ? cause : new Error("Browser check failed");
   await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: false, error: error.message, errors, checks, paymentAcceptance: false }, null, 2)).catch(() => {});

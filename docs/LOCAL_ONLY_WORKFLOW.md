@@ -79,6 +79,15 @@ $env:MONGORESTORE_BIN = (Get-Command mongorestore.exe -ErrorAction Stop).Source
 npm.cmd run test:isolated -- all
 ```
 
+The full run starts both freshly built Next apps locally. It checks session separation,
+a merchant edit, storefront cart and images through the API. The recovery drill
+verifies the document and index hashes on restored collections and rejects replayed
+events, parcels and returns. Its 960 requests cover the catalog and readiness endpoint.
+This proves local fixture recovery only. For a code rollback, stop new dispatches and
+syncs first, reconcile uncertain provider writes, then revert dependent review
+commits in reverse order. Keep the financial event history and shipment IDs intact.
+Repeat the local gate on the version selected for rollback.
+
 If a binary is installed outside PATH, set the corresponding variable to its
 full executable path. The browser uses ports 2024, 3000 and 3001.
 

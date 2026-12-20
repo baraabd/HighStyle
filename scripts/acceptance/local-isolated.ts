@@ -88,6 +88,8 @@ try {
   const script = target === "all" ? "verify:local" : web || operations ? "build:api" : target;
   await run(npm, "run", script);
   profile.NODE_OPTIONS = "--experimental-strip-types --import=" + new URL("./loopback-only.ts", import.meta.url).href;
+  // The full gate drives precisely the Next builds produced by verify:local.
+  if (target === "all") profile.HIGHSTYLE_ISOLATED_BUILT = "true";
   if (web) await run("--experimental-strip-types", "scripts/check-connected-browser.ts");
   if (operations) {
     profile.LOCAL_OPERATIONS_ACK = "disposable-loopback-only";
