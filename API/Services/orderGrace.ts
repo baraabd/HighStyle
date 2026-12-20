@@ -97,6 +97,7 @@ async function reserveAddition(owner: Target, input: AddOrderItem, live: boolean
       const [addition] = await Order.create([{
         _id: id, checkoutKey, checkoutRequestKey, activeCartKey,
         parentOrder: parent._id, customer: parent.customer, checkoutEmail: parent.checkoutEmail,
+        recipientFirst: parent.recipientFirst, recipientLast: parent.recipientLast,
         shippingAddress: parent.shippingAddress, currency: parent.currency, checkoutLive: live,
         amountMinor: priced.amountMinor, finalTotal: priced.totalAmount,
         products: [{ productId: item.ProductID, productType: item.productType, title: item.title,

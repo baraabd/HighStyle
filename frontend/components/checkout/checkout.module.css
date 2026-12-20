@@ -50,6 +50,7 @@
 .panel :is(button,input,a):focus-visible, .back:focus-visible { outline: 3px solid #926529; outline-offset: 3px; }
 .member, .contact { padding: 1rem; background: #f3f2ea; border-radius: 12px; margin-bottom: 1.2rem; overflow-wrap: anywhere; }
 .panel .member { margin-bottom: 1.25rem; }
+.recipient { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .9rem; margin-bottom: .9rem; }
 .contact label, .wallet label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
 .contact input, .wallet input {
   background: white; color: var(--ink); width: 100%; min-width: 0; padding: .65rem .8rem; min-height: 48px;

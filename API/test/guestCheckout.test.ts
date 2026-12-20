@@ -8,6 +8,7 @@ import Product = require("../Model/physicalProductModel");
 import Cart = require("../Model/cartModel");
 import Order = require("../Model/orderModel");
 import { buildSchema } from "../app";
+import sales = require("../GraphQL/Resolver/salesResolver");
 import { authorize } from "../Security/resolverPolicy";
 import { COOKIES, type SessionWriter } from "../Security/session";
 import { checkoutEmail, bindGuestCheckout } from "../Services/checkoutEmail";
@@ -71,13 +72,21 @@ test("guest cart, verified payment, receipt and one-time activation preserve own
     ] });
     const args = {
       customerId, cartId: String(cart._id), guestEmail: email, locale: "ar",
-      shippingAddress: { street: "High Street 1", city: "Stockholm", state: "Stockholm", postalCode: "11122", country: "SE" },
+      recipientFirst: " نور ", recipientLast: "حسن",
+      shippingAddress: { street: "High Street 1", unit: "شقة ٢٤", city: "Stockholm", state: "Stockholm", postalCode: "11122", country: "SE" },
     };
     const stripe = { checkout: { sessions: { create: async (params: CheckoutParams) => {
       assert.equal(params.customer_email, email);
       return fakeSession("cs_guest", params);
     } } } };
+    await assert.rejects(createCheckout({ ...args, recipientFirst: " " }, context, stripe), { statusCode: 400 });
     const { order } = await createCheckout(args, context, stripe);
+    await assert.rejects(createCheckout({ ...args, recipientLast: "Changed" }, context, stripe), { statusCode: 409 });
+    const staffView = await sales.Query.getOrderById(null, { id: order });
+    assert.equal(staffView?.user.firstname, "نور");
+    assert.equal(staffView?.user.lastname, "حسن");
+    assert.equal(staffView?.shippingAddress?.street, "High Street 1, #24");
+    assert.equal((await Order.findById(order).orFail()).shippingAddress?.street, "High Street 1");
     const send = async (message: { to: string; text?: string }) => {
       assert.equal(message.to, email);
       const url = new URL(message.text?.split("\n").at(-1) ?? "");
@@ -116,6 +125,7 @@ test("guest cart, verified payment, receipt and one-time activation preserve own
     assert.equal(claims.filter(claim => claim.status === "fulfilled").length, 1);
     assert.equal((await browser.current()).userId, null);
     assert.equal((await activated.current()).user?.email, email);
+    assert.equal((await Customer.findById(customerId).orFail()).firstname, "نور");
     assert.equal(String((await Order.findById(order).orFail()).customer), customerId);
     await assert.rejects(claimGuestOrder(activated, token), { statusCode: 400 });
   });

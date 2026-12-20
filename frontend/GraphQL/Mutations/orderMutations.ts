@@ -2,7 +2,11 @@ import { gql, type TypedDocumentNode } from "@apollo/client";
 import type { Address, Order } from "../Queries/orderQueries";
 
 export type Confirmation = { order: string | null; paymentIntentClientSecret: string | null };
-type OrderInput = { customerId: string; cartId: string; shippingAddress: Address; locale?: string; walletMinor: number; expectedTotalMinor: number; guestEmail?: string };
+export type CheckoutDetails = {
+  shippingAddress: Address; walletMinor: number; expectedTotalMinor: number;
+  guestEmail?: string; recipientFirst?: string; recipientLast?: string;
+};
+type OrderInput = CheckoutDetails & { customerId: string; cartId: string; locale?: string };
 
 export const CREATE_ORDER: TypedDocumentNode<{ startCartCheckout: Confirmation | null }, OrderInput> = gql`
   mutation startCartCheckout(
@@ -11,6 +15,8 @@ export const CREATE_ORDER: TypedDocumentNode<{ startCartCheckout: Confirmation |
     $shippingAddress: ShippingAddressInput!
     $locale: String
     $guestEmail: String
+    $recipientFirst: String
+    $recipientLast: String
     $walletMinor: Int
     $expectedTotalMinor: Int!
   ) {
@@ -20,6 +26,8 @@ export const CREATE_ORDER: TypedDocumentNode<{ startCartCheckout: Confirmation |
       shippingAddress: $shippingAddress
       locale: $locale
       guestEmail: $guestEmail
+      recipientFirst: $recipientFirst
+      recipientLast: $recipientLast
       walletMinor: $walletMinor
       expectedTotalMinor: $expectedTotalMinor
     ) {

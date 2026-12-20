@@ -8,7 +8,12 @@ import { readPage, type ById, type PageArgs } from "../support/collection";
 type ChangeOrder = { orderId: string; orderStatus: OrderStatus; paymentStatus: PaymentStatus };
 type CustomerFields = { _id: unknown; email: string; firstname: string; lastname: string; guestEmail?: string | null };
 type CustomerJoin = { customer?: CustomerFields | null };
-type OrderRow = { _id: unknown } & CustomerJoin;
+type OrderRow = CustomerJoin & {
+  _id: unknown;
+  recipientFirst?: string | null;
+  recipientLast?: string | null;
+  shippingAddress?: { street?: string | null; unit?: string | null } | null;
+};
 type OrderJoin = { order?: OrderRow | null };
 const customerFields = "firstname lastname email guestEmail";
 const orderFields = { path: "order", populate: { path: "customer", select: customerFields } };
@@ -18,7 +23,21 @@ function orderView(row: OrderRow | null) {
   if (!row) return null;
   const customer = row.customer;
   if (!customer?._id || !customer.email) throw new CustomError("Legacy order requires customer-data reconciliation", 409);
-  return { ...row, id: String(row._id), user: { id: String(customer._id), email: customer.guestEmail ?? customer.email, firstname: customer.firstname, lastname: customer.lastname } };
+  // The staff invoice and delivery views still consume a single street line.
+  // Keep the address stored on the order separate for future customer edits.
+  const address = row.shippingAddress;
+  const unit = address?.unit?.trim();
+  const shippingAddress = unit && address?.street && !address.street.endsWith("#" + unit)
+    ? { ...address, street: address.street + ", #" + unit }
+    : address;
+  return {
+    ...row, id: String(row._id), shippingAddress,
+    user: {
+      id: String(customer._id), email: customer.guestEmail ?? customer.email,
+      firstname: row.recipientFirst || customer.firstname,
+      lastname: row.recipientLast || customer.lastname,
+    },
+  };
 }
 function transactionView(row: OrderJoin & { _id: unknown }) {
   return { ...row, id: String(row._id), order: orderView(row.order ?? null) };

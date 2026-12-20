@@ -9,7 +9,7 @@ import Cart = require("../Model/cartModel");
 import Order = require("../Model/orderModel");
 import { reserveInventory } from "./inventory";
 import { ensureCheckoutSession, type CheckoutClient } from "./checkoutSession";
-import { bindGuestCheckout, checkoutEmail } from "./checkoutEmail";
+import { bindGuestCheckout, checkoutEmail, guestRecipient } from "./checkoutEmail";
 import { MINIMUM_CARD_MINOR, reserveWallet, walletRequest } from "./wallet";
 import { isValidAddress, normalizeAddress } from "../shared/checkoutAddress.js";
 
@@ -27,6 +27,7 @@ type Urls = ReturnType<typeof checkoutUrls>;
 export type CheckoutInput = {
   customerId?: unknown; cartId: unknown; shippingAddress: unknown; locale?: string | null;
   guestEmail?: string | null; walletMinor?: number | null; expectedTotalMinor?: number | null;
+  recipientFirst?: string | null; recipientLast?: string | null;
 };
 const addressField = z.string().max(200).trim().min(1);
 const addressSchema = z.object({
@@ -64,9 +65,10 @@ async function createCheckout(args: CheckoutInput, context: Identity, stripeClie
   const stripe = stripeClient ?? getStripe();
   const guest = context.user?.isGuest === true;
   const email = checkoutEmail(context, args.guestEmail);
+  const recipient = guestRecipient(guest, args.recipientFirst, args.recipientLast);
   const walletMinor = walletRequest(args.walletMinor, guest);
   const order = await reserveCheckout({
-    customerId, cartId, email, guest, address, urls, walletMinor, expectedTotalMinor: args.expectedTotalMinor,
+    customerId, cartId, email, recipient, address, urls, walletMinor, expectedTotalMinor: args.expectedTotalMinor,
   });
   if (order.checkoutUrl && order.checkoutExpiresAt && order.checkoutExpiresAt > new Date()) {
     return { order: String(order._id), paymentIntentClientSecret: order.checkoutUrl };
@@ -77,10 +79,10 @@ async function createCheckout(args: CheckoutInput, context: Identity, stripeClie
 }
 
 type Reservation = {
-  customerId: string; cartId: string; email: string; guest: boolean; address: ReturnType<typeof shippingAddress>;
+  customerId: string; cartId: string; email: string; recipient: ReturnType<typeof guestRecipient>; address: ReturnType<typeof shippingAddress>;
   urls: Urls; walletMinor: number; expectedTotalMinor?: number | null;
 };
-async function reserveCheckout({ customerId, cartId, email, guest, address, urls, walletMinor, expectedTotalMinor }: Reservation) {
+async function reserveCheckout({ customerId, cartId, email, recipient, address, urls, walletMinor, expectedTotalMinor }: Reservation) {
   const session = await mongoose.startSession();
   try {
     // Concurrent first requests can hit the unique activeCartKey before MongoDB
@@ -92,7 +94,7 @@ async function reserveCheckout({ customerId, cartId, email, guest, address, urls
           if (!cart) throw new CustomError("Cart not found", 404);
           requireOwnership(cart.userId, customerId);
           const checkoutRequestKey = digest({
-            customerId, cartId, version: cart.__v, address, urls, ...(guest && { email }), ...(walletMinor && { walletMinor }),
+            customerId, cartId, version: cart.__v, address, urls, ...(recipient && { email, recipient }), ...(walletMinor && { walletMinor }),
           });
           const existing = await Order.findOne({ activeCartKey: cartId }).session(session);
           if (existing) {
@@ -107,7 +109,7 @@ async function reserveCheckout({ customerId, cartId, email, guest, address, urls
           const locked = await Cart.updateOne({ _id: cart._id, userId: customerId, __v: cart.__v }, { $inc: { checkoutRevision: 1 } }, { session });
           if (locked.modifiedCount !== 1) throw new CustomError("Cart changed; refresh and retry", 409);
           const id = new mongoose.Types.ObjectId();
-          if (guest) await bindGuestCheckout(customerId, email, session);
+          if (recipient) await bindGuestCheckout(customerId, email, session);
           await reserveWallet(customerId, walletMinor, session);
           const [order] = await Order.create([{
             _id: id, checkoutKey: `${checkoutRequestKey}:${id}`, checkoutRequestKey, activeCartKey: cartId,
@@ -115,7 +117,7 @@ async function reserveCheckout({ customerId, cartId, email, guest, address, urls
             products: priced.products.map(item => ({ productType: item.productType, productId: item.ProductID, quantity: item.quantity, title: item.title, unitAmountMinor: item.unitAmountMinor, totalAmountMinor: item.totalAmountMinor, color: item.color, size: item.size })),
             finalTotal: priced.totalAmount, amountMinor: priced.amountMinor, currency: "usd", shippingAddress: address,
             ...(walletMinor && { walletMinor, walletStatus: "HELD" as const }),
-            checkoutEmail: email, ...reservationDetails(urls, id, new Date()),
+            checkoutEmail: email, ...recipient, ...reservationDetails(urls, id, new Date()),
           }], { session });
           await reserveInventory(order, session);
           return order;

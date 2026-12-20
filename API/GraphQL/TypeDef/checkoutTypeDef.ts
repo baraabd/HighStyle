@@ -29,6 +29,8 @@ export = gql`
       shippingAddress: ShippingAddressInput!
       locale: String
       guestEmail: String
+      recipientFirst: String
+      recipientLast: String
       walletMinor: Int
       expectedTotalMinor: Int!
     ): CreateOrderResponses!

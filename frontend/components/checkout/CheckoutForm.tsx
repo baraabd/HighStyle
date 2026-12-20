@@ -4,6 +4,7 @@ import { useQuery } from "@apollo/client/react";
 import { isRecord } from "../../../shared/record.ts";
 import { addressFields, emptyAddress, isValidAddress, normalizeAddress, type DeliveryAddress } from "../../../API/shared/checkoutAddress.ts";
 import type { Customer } from "../../GraphQL/Mutations/authMutations";
+import type { CheckoutDetails } from "../../GraphQL/Mutations/orderMutations";
 import useStoreText from "../storefront/useStoreText";
 import { formatMoney } from "../storefront/commerce";
 import Icon from "../storefront/Icon";
@@ -33,12 +34,6 @@ function savedDelivery(customerId: string): DeliveryAddress {
   return emptyAddress;
 }
 
-export type CheckoutDetails = {
-  shippingAddress: DeliveryAddress;
-  walletMinor: number;
-  expectedTotalMinor: number;
-  guestEmail?: string;
-};
 type Props = {
   customer: Customer;
   total: number;
@@ -62,6 +57,8 @@ export default function CheckoutForm({ customer, total, count, busy, disabled, e
   const options = useQuery(OPTIONS, { variables: { member: !guest }, fetchPolicy: "no-cache" });
   const [address, setAddress] = useState(() => savedDelivery(customer.id));
   const [email, setEmail] = useState(customer.email);
+  const [recipientFirst, setFirst] = useState("");
+  const [recipientLast, setLast] = useState("");
   const [credit, setCredit] = useState("");
   const totalMinor = Math.round(total * 100);
   const balance = guest ? 0 : options.data?.walletBalanceMinor ?? 0;
@@ -81,7 +78,7 @@ export default function CheckoutForm({ customer, total, count, busy, disabled, e
     if (disabled || !enabled || !isValidAddress(address) || wallet === null || card < 50) return;
     void onCheckout({
       shippingAddress: normalizeAddress(address), walletMinor: wallet, expectedTotalMinor: totalMinor,
-      ...(guest && { guestEmail: email.trim() }),
+      ...(guest && { guestEmail: (customer.email || email).trim(), recipientFirst, recipientLast }),
     });
   }
 
@@ -94,6 +91,16 @@ export default function CheckoutForm({ customer, total, count, busy, disabled, e
           <div className={css.tag}>{t("Guest checkout", "شراء كضيف", "Handla som gäst")}</div>
           <p>{t("Your receipt arrives by email. You can create an account after payment.",
             "سنرسل الإيصال إلى بريدك. يمكنك إنشاء حساب بعد الدفع.", "Du får kvittot via e-post. Skapa ett konto efter betalningen om du vill.")}</p>
+          <div className={css.recipient}>
+            <label>{text("firstName")}
+              <input name="recipientFirst" autoComplete="given-name" maxLength={60} required disabled={busy}
+                dir="auto" value={recipientFirst} onChange={event => setFirst(event.target.value)} />
+            </label>
+            <label>{text("lastName")}
+              <input name="recipientLast" autoComplete="family-name" maxLength={60} required disabled={busy}
+                dir="auto" value={recipientLast} onChange={event => setLast(event.target.value)} />
+            </label>
+          </div>
           <label>{text("email")}
             <input name="email" type="email" dir="ltr" autoComplete="email" inputMode="email" maxLength={254}
               required readOnly={Boolean(customer.email)} disabled={busy} value={customer.email || email}
