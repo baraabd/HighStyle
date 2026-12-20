@@ -133,10 +133,16 @@ try {
   assert.ok(customer);
   assert.equal((await query(context, "http://localhost:3001", "admin", "{me{id}}")).me?.id, String(staff._id));
   mark("Customer registration/login through storefront proxy preserves simultaneous staff session");
-  await store.goto(`http://localhost:3000/en/product-details/${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
-  await store.getByRole("heading", { name: title, exact: true }).waitFor();
-  await store.getByRole("button", { name: "Navy", exact: true }).click(); await store.getByRole("button", { name: "M", exact: true }).click();
-  await store.getByTestId("buy-now").click(); await store.waitForURL(/\/page\/account\/cart/, { timeout: 30000 });
+  const buyFixture = async (page: Page) => {
+    await page.goto(`http://localhost:3000/en/product-details/${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    await page.getByRole("button", { name: "Navy", exact: true }).click();
+    await page.getByRole("button", { name: "M", exact: true }).click();
+    await page.getByTestId("buy-now").click();
+    await page.waitForURL(/\/page\/account\/cart/, { timeout: 30000 });
+  };
+  const fitsViewport = () => document.documentElement.scrollWidth <= window.innerWidth + 2;
+  await buyFixture(store);
   await store.getByText(title, { exact: true }).first().waitFor();
   const cart = (await query(context, "http://localhost:3000", "storefront", "query($id:ID!){getCart(userId:$id){totalAmount products{quantity title}}}", { id: customer.id })).getCart;
   assert.ok(cart);
@@ -153,7 +159,7 @@ try {
   }, "/uploads/" + filename);
   mark("Mobile product image actually decodes from the uploaded file, not the fallback placeholder");
   assert.equal(await store.locator("html").getAttribute("dir"), "rtl");
-  assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
+  assert.equal(await store.evaluate(fitsViewport), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
   await store.screenshot({ path: resolve(evidence, "storefront-mobile-ar.png"), fullPage: true });
   assert.ok((await query(context, "http://localhost:3000", "storefront", "mutation{logout}")).logout);
   const cookies = await context.cookies(); assert.ok(!cookies.some(cookie => cookie.name === "hs_customer_token")); assert.ok(cookies.some(cookie => cookie.name === "hs_staff_token"));
@@ -171,11 +177,7 @@ try {
   mark("Mobile account tools focus their first link and return focus on Escape");
   // The customer cookie was cleared above. A fresh product view must be
   // purchasable without registration, with its own server-scoped bag.
-  await store.goto(`http://localhost:3000/en/product-details/${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
-  await store.getByRole("button", { name: "Navy", exact: true }).click();
-  await store.getByRole("button", { name: "M", exact: true }).click();
-  await store.getByTestId("buy-now").click();
-  await store.waitForURL(/\/page\/account\/cart/, { timeout: 30000 });
+  await buyFixture(store);
   await store.getByTestId("cart-checkout").locator('[name="email"]').waitFor();
   const guest = (await query(context, "http://localhost:3000", "storefront", "{currentCustomer{id}}")).currentCustomer;
   assert.ok(guest && guest.id !== customer.id);
@@ -192,7 +194,7 @@ try {
   await unit.blur();
   await store.waitForFunction(() => document.querySelector<HTMLInputElement>('[name="unit"]')?.value === "04");
   assert.equal(await store.getByTestId("checkout-submit").isDisabled(), true);
-  assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true);
+  assert.equal(await store.evaluate(fitsViewport), true);
   await store.screenshot({ path: resolve(evidence, "checkout-guest-mobile-ar.png"), fullPage: true });
   mark("Guest bag and Arabic checkout validate the postal correction and apartment on mobile");
   assert.deepEqual(errors, [], "Browser runtime exceptions occurred"); mark("No JavaScript page exceptions in connected journeys");
