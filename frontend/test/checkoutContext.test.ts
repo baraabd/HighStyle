@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { paymentMessage, readAddress, readDestination, readEstimate } from "../components/storefront/checkoutContext.ts";
+import { readSellerDays, paymentMessage, readAddress, readDestination, readEstimate } from "../components/storefront/checkoutContext.ts";
 import { copyFor } from "../components/gulf/presentation.ts";
 
 const address = { street: "Al Noor", city: "Riyadh", state: "Riyadh", postalCode: "12345", country: "SA" };
@@ -34,4 +34,9 @@ test("checkout recovery gives local actions without echoing private provider err
   assert.match(paymentMessage(error("RATE_LIMITED"), copyFor("ar")), /دقيقة/);
   assert.match(paymentMessage(error("UNAUTHENTICATED"), copyFor("en")), /Sign in/);
   assert.doesNotMatch(paymentMessage(error("UNKNOWN"), copyFor("ar")), /private/);
+});
+
+test("a paid order displays only a supported seller deadline", () => {
+  assert.equal(readSellerDays({ sellerDays: 4 }), 4);
+  for (const sellerDays of [undefined, 0, "4", NaN, 1.5, 91]) assert.equal(readSellerDays({ sellerDays }), null);
 });

@@ -1,3 +1,4 @@
+import { sellerDeadline } from "../shared/catalogDiscovery.js";
 import { z } from "zod";
 import { digest } from "../Gulf/pricing";
 import { getStripe } from "./stripeClient";
@@ -103,6 +104,7 @@ async function reserveCheckout({ customerId, cartId, email, address, urls, quote
               unitAmountMinor: item.unitAmountMinor, totalAmountMinor: totals[index],
               color: item.color, size: item.size, fulfillmentGroup: item.fulfillmentGroup,
             })),
+            sellerDays: quote ? sellerDeadline(priced.arrivals, address.country) ?? undefined : undefined,
             couponApplied: !!quote?.offer, appliedCouponCode: quote?.offer?.code,
             finalTotal: amountMinor / 100, amountMinor, currency: "usd", shippingAddress: address,
             checkoutEmail: email, ...reservationDetails(urls, id, new Date()),

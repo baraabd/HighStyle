@@ -12,7 +12,7 @@ import useCustomer, { refreshCart } from "../../../components/storefront/useCust
 import { useExperience } from "../../../components/storefront/Experience";
 import { copyFor } from "../../../components/gulf/presentation";
 import useCheckoutContext from "../../../components/storefront/useCheckoutContext";
-import { readEstimate } from "../../../components/storefront/checkoutContext";
+import { readEstimate, readSellerDays, sellerMessage } from "../../../components/storefront/checkoutContext";
 import styles from "../../../components/storefront/checkout.module.css";
 import { readCheckoutRecovery, clearCheckoutRecovery, hasReservedCheckout, validId } from "../../../components/storefront/checkoutRecovery";
 
@@ -30,9 +30,10 @@ export default function OrderSuccess() {
   const failed = order?.paymentStatus === "FAILED" || order?.orderStatus === "CANCELED";
   const refunded = ["REFUNDED", "PARTIALLY_REFUNDED"].includes(order?.paymentStatus ?? "");
   const pending = order?.paymentStatus === "PENDING" && !failed;
-  const delivery = useCheckoutContext(customer?.id ?? "", enabled && customer && order?.isGulf && paid && !failed
+  const delivery = useCheckoutContext(customer?.id ?? "", enabled && customer && order && paid && !failed
     ? "window/" + order.id : null);
   const estimate = readEstimate(delivery.data);
+  const days = readSellerDays(delivery.data);
   useEffect(() => {
     setTimedOut(false);
     if (!id) return;
@@ -75,7 +76,7 @@ export default function OrderSuccess() {
           {estimate ? <>
             <strong>{t("Estimated delivery at checkout", "مدة التوصيل المقدّرة عند الشراء")}</strong>
             <p><bdi>{estimate.carrier} · {estimate.deliveryDaysMin}–{estimate.deliveryDaysMax}</bdi> {t("business days", "أيام عمل")}</p>
-          </> : <strong>{text("orderStatus")}</strong>}
+          </> : <strong>{days ? sellerMessage(days, locale) : text("orderStatus")}</strong>}
         </div>
         {order.isGulf
           ? <a href="#delivery" className="hs-text-button">{t("View tracking", "عرض التتبّع")}</a>

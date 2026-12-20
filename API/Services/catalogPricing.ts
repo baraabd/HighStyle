@@ -1,3 +1,4 @@
+import { commonArrival } from "../shared/catalogDiscovery.js";
 import type { ClientSession } from "mongoose";
 import type { ProductType } from "../Domain/commerceContracts";
 import { discountedMinor } from "../shared/catalogMoney.js";
@@ -8,7 +9,7 @@ import { availableQuantity } from "../Domain/inventory";
 export type CartLine = { ProductID?: unknown; _id?: unknown; quantity: unknown; color?: string | null; size?: string | null };
 type CatalogItem = {
   _id: unknown; title: string; price: unknown; discount?: unknown; status: string;
-  company?: unknown; bgProductId?: number | null; colors?: readonly string[]; sizes?: readonly string[]; images?: readonly string[] | null;
+  tags?: readonly string[] | null; company?: unknown; bgProductId?: number | null; colors?: readonly string[]; sizes?: readonly string[]; images?: readonly string[] | null;
   stockQuantity?: unknown; reservedQuantity?: unknown;
 };
 
@@ -43,6 +44,7 @@ function calculateCart(lines: CartLine[], physical: CatalogItem[], digital: Cata
   const quantities = new Map<string, number>();
   // Number merchants per cart without disclosing company identifiers.
   const groups = new Map<string, number>();
+  const estimates: CatalogItem["tags"][] = [];
   let amountMinor = 0;
   const products = lines.map(line => {
     const id = objectId(line.ProductID, "Product");
@@ -62,6 +64,7 @@ function calculateCart(lines: CartLine[], physical: CatalogItem[], digital: Cata
     const totalAmountMinor = unitAmountMinor * count;
     amountMinor += totalAmountMinor;
     if (!Number.isSafeInteger(amountMinor) || amountMinor > 99_999_999) throw new CustomError("Cart amount exceeds supported limit", 400);
+    if (type === "PHYSICAL") estimates.push(product.tags);
     const merchant = String(product.company ?? "");
     if (type === "PHYSICAL" && !groups.has(merchant)) groups.set(merchant, groups.size + 1);
     const fulfillmentGroup = type === "DIGITAL" ? 0 : groups.get(merchant) ?? null;
@@ -74,19 +77,19 @@ function calculateCart(lines: CartLine[], physical: CatalogItem[], digital: Cata
       totalAmount: totalAmountMinor / 100, unitAmountMinor, totalAmountMinor,
     };
   });
-  return { products, amountMinor, totalAmount: amountMinor / 100 };
+  return { products, arrivals: commonArrival(estimates), amountMinor, totalAmount: amountMinor / 100 };
 }
 
 async function priceCart(lines: CartLine[], { session }: { session?: ClientSession } = {}) {
   validateLines(lines);
   const ids = [...new Set(lines.map(line => objectId(line.ProductID, "Product")))];
-  if (!ids.length) return { products: [], amountMinor: 0, totalAmount: 0 };
+  if (!ids.length) return { products: [], arrivals: [], amountMinor: 0, totalAmount: 0 };
   const Physical: typeof import("../Model/physicalProductModel") = require("../Model/physicalProductModel");
   const Digital: typeof import("../Model/digitalProductModel") = require("../Model/digitalProductModel");
   const filter = { _id: { $in: ids } };
   const fields = { company: 1, title: 1, price: 1, discount: 1, status: 1, images: { $slice: 1 } };
   const physicalQuery = Physical.find(filter, {
-    ...fields, bgProductId: 1, colors: 1, sizes: 1, stockQuantity: 1, reservedQuantity: 1,
+    ...fields, tags: 1, bgProductId: 1, colors: 1, sizes: 1, stockQuantity: 1, reservedQuantity: 1,
   }).session(session ?? null).lean();
   const digitalQuery = Digital.find(filter, fields).session(session ?? null).lean();
   // MongoDB transactions require sequential operations on their shared session.

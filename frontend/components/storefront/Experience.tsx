@@ -84,7 +84,8 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
       observer = new PerformanceObserver(list => {
         for (const entry of list.getEntriesByName("first-contentful-paint")) track("paint_ms", entry.startTime);
       });
-      observer.observe({ type: "paint", buffered: true });
+      try { observer.observe({ type: "paint", buffered: true }); }
+      catch { observer.disconnect(); }
     }
     return () => {
       observer?.disconnect();

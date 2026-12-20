@@ -20,6 +20,7 @@ const orderSchema = new Schema(
     phone: String,
     shortAddress: String,
     carrier: String,
+    sellerDays: { type: Number, min: 1, max: 90 },
     deliveryDaysMin: { type: Number, min: 1, max: 60 },
     deliveryDaysMax: { type: Number, min: 1, max: 90 },
     shippingMinor: Number,

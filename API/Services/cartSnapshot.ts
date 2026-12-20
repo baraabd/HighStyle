@@ -37,7 +37,7 @@ export async function readBag(customerId: string): Promise<BagSnapshot | null> {
     };
   }
   return {
-    id, revision, totalAmount: priced.totalAmount,
+    id, revision, arrivals: priced.arrivals, totalAmount: priced.totalAmount,
     ...await quoteCart(priced, customerId, id, revision),
     products: priced.products.map((item, index) => ({
       _id: String(lines[index]._id), ProductID: item.ProductID, price: item.price, quantity: item.quantity,

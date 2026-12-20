@@ -53,3 +53,14 @@ export function paymentMessage(error: unknown, t: Copy) {
       "تعذّر تأكيد جلسة الدفع. تحقّق من اتصالك وراجع طلباتك قبل إعادة المحاولة.");
   }
 }
+
+export function sellerMessage(days: number, locale: string) {
+  const count = new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" }).format(days);
+  return locale === "ar" ? "تقدير البائع لوصول كل الشحنات خلال " + count : "Seller estimate for all shipments · within " + count;
+}
+
+export function readSellerDays(value: unknown) {
+  if (!isRecord(value)) return null;
+  const { sellerDays } = value;
+  return typeof sellerDays === "number" && Number.isInteger(sellerDays) && sellerDays >= 1 && sellerDays <= 90 ? sellerDays : null;
+}

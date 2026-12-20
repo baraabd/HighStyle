@@ -80,7 +80,7 @@ async function automaticOffer(priced: Pricing, customerId: string, session?: Cli
 
 export async function quoteCart(priced: Pricing, customerId: string, cartId: string, revision: number, session?: ClientSession) {
   const offer = await automaticOffer(priced, customerId, session);
-  const quoteKey = digest({ customerId, cartId, revision, lines: priced.products, offer });
+  const quoteKey = digest({ customerId, cartId, revision, lines: priced.products, arrivals: priced.arrivals, offer });
   return { offer, quoteKey };
 }
 

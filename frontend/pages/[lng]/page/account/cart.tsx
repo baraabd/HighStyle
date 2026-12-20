@@ -1,3 +1,5 @@
+import { sellerDeadline } from "../../../../../API/shared/catalogDiscovery.ts";
+import { sellerMessage } from "../../../../components/storefront/checkoutContext";
 import { isRecord } from "../../../../../shared/record.ts";
 import React, { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
@@ -93,6 +95,7 @@ function CartContents({ customerId }: { customerId?: string }) {
   const offer = enabled ? bag.cart?.offer : null;
   const net = ((Math.round((cart?.totalAmount ?? 0) * 100)) - (offer?.discountMinor ?? 0)) / 100;
   const needsSync = enabled && !bag.canPay;
+  const days = enabled && bag.canPay ? sellerDeadline(bag.cart?.arrivals, address.country) : null;
   const retryCart = () => enabled ? refresh() : refetch().catch(() => undefined);
   const items = cart?.products || [];
   const count = cartQuantity(items);
@@ -191,6 +194,7 @@ function CartContents({ customerId }: { customerId?: string }) {
           <div className="hs-summary-total"><dt>{text("total")}</dt><dd>{formatMoney(net, locale)}</dd></div>
         </dl>
         <p className="hs-small">{text("paymentTotal")}</p>
+        {days && <p role="status">{sellerMessage(days, locale)}</p>}
         {enabled && <LocalLink href="/page/account/orders" className={styles.tracking}>
           {locale === "ar" ? "تتبّع طلباتي" : "Track my orders"}
         </LocalLink>}

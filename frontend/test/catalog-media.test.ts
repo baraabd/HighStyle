@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { distance, supportedPhoto } from "../components/common/Collections/visualMatch.ts";
-import { discoveryQuery, estimatedDays, parseDiscovery } from "../../API/shared/catalogDiscovery.ts";
+import { commonArrival, sellerDeadline, discoveryQuery, estimatedDays, parseDiscovery } from "../../API/shared/catalogDiscovery.ts";
 
 test("image similarity favors matches in the central subject and rejects malformed grids", () => {
   const grid = new Uint8ClampedArray(256);
@@ -38,4 +38,14 @@ test("merchant transit estimates match the selected region and stay unknown if a
   assert.equal(estimatedDays(tags, "BH"), null);
   assert.equal(estimatedDays(tags, ""), null);
   assert.throws(() => estimatedDays(tags, ".*"), RangeError);
+});
+
+test("the cart retains the slowest estimate only for destinations shared by every physical item", () => {
+  const offers = commonArrival([["eta:SA:3", "eta:AE:4", "eta:SA:5"], ["eta:sa:6", "eta:AE:91"]]);
+  assert.deepEqual(offers, [{ region: "SA", days: 6 }]);
+  assert.equal(sellerDeadline(offers, "Saudi Arabia"), 6);
+  assert.equal(sellerDeadline(offers, " sa "), 6);
+  assert.equal(sellerDeadline(offers, "AE"), null);
+  assert.deepEqual(commonArrival([[], ["eta:SA:1"]]), []);
+  assert.deepEqual(commonArrival([]), []);
 });

@@ -55,8 +55,9 @@ export function checkoutContext(identify: Identify) {
   router.get("/window/:orderId", async (req, res) => {
     const customer = await owner(req);
     const order = await Order.findOne({
-      _id: objectId(req.params.orderId, "Order"), customer, bgOrderId: { $exists: true }, paymentStatus: "PAID",
-    }).select("carrier deliveryDaysMin deliveryDaysMax").lean();
+      _id: objectId(req.params.orderId, "Order"), customer, paymentStatus: "PAID",
+    }).select("carrier deliveryDaysMin deliveryDaysMax sellerDays").lean();
+    if (order?.sellerDays) return res.json({ sellerDays: order.sellerDays });
     // Never reconstruct a historical promise from a mutable live rate table.
     const estimate = deliveryWindow.safeParse(order);
     return res.json(estimate.success ? estimate.data : null);

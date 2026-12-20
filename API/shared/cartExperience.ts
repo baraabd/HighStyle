@@ -13,6 +13,7 @@ export type BagLine = {
 };
 
 export type BagSnapshot = {
+  arrivals?: import("./catalogDiscovery.js").Arrival[];
   id: string;
   revision: number;
   products: BagLine[];

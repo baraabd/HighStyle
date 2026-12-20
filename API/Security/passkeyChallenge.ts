@@ -18,8 +18,9 @@ async function collection() {
   const entries = db.collection<Challenge>("passkey_challenges");
   let ready = indexes.get(db);
   if (!ready) {
-    ready = entries.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-    indexes.set(db, ready);
+    const pending: Promise<string> = entries.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    indexes.set(db, pending);
+    ready = pending;
   }
   try { await ready; }
   catch (error) { indexes.delete(db); throw error; }

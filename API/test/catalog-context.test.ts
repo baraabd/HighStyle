@@ -26,6 +26,12 @@ test("public catalog operators are opt-in, bounded and literal", () => {
 test("stock, fit and discounted USD cap apply before pagination and missing ETAs sort last",
   { skip: process.env.RUN_DB_TESTS !== "true" }, async t => {
     t.after(await disposableDatabase());
+    const previous = process.env.HIGHSTYLE_MAISON_ENABLED;
+    process.env.HIGHSTYLE_MAISON_ENABLED = "true";
+    t.after(() => {
+      if (previous === undefined) delete process.env.HIGHSTYLE_MAISON_ENABLED;
+      else process.env.HIGHSTYLE_MAISON_ENABLED = previous;
+    });
     const base = {
       title: "Linen", company: new Types.ObjectId(), sizes: ["S", "M"], stockQuantity: 3,
       price: 40, discount: 25, status: "Available" as const,

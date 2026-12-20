@@ -38,9 +38,12 @@ export function parseDiscovery(search: string, physical: boolean): Discovery {
 
 // A seller publishes a whole-day upper estimate per destination. Missing data
 // must stay unknown. Checkout continues to be authoritative for shipping.
+const dayRange = "([1-9]|[1-8][0-9]|90)";
+const sellerTag = new RegExp("^eta:([a-z]{2}):" + dayRange + "$", "i");
+
 export function estimatePattern(region: string) {
   if (!/^[A-Z]{2}$/.test(region)) throw new RangeError("Invalid delivery region");
-  return new RegExp("^eta:" + region + ":([1-9]|[1-8][0-9]|90)$", "i");
+  return new RegExp("^eta:" + region + ":" + dayRange + "$", "i");
 }
 
 export function estimatedDays(tags: readonly (string | null)[] | null | undefined, region: string) {
@@ -49,6 +52,47 @@ export function estimatedDays(tags: readonly (string | null)[] | null | undefine
   for (const tag of tags) {
     const found = tag?.match(pattern);
     if (found) return Number(found[1]);
+  }
+  return null;
+}
+
+export type Arrival = { region: string; days: number };
+
+// Offer a whole-cart deadline only where every physical line has a seller estimate.
+export function commonArrival(tags: readonly (readonly string[] | null | undefined)[]): Arrival[] {
+  let shared: Map<string, number> | undefined;
+  for (const list of tags) {
+    const current = new Map<string, number>();
+    for (const tag of list ?? []) {
+      const match = typeof tag === "string" && sellerTag.exec(tag);
+      if (!match) continue;
+      const code = match[1].toUpperCase();
+      if (!current.has(code)) current.set(code, Number(match[2]));
+    }
+    if (!shared) shared = current;
+    else for (const [region, days] of shared) {
+      const next = current.get(region);
+      if (!next) shared.delete(region);
+      else shared.set(region, Math.max(days, next));
+    }
+    if (!shared.size) break;
+  }
+  return Array.from(shared ?? [], ([region, days]) => ({ region, days }));
+}
+
+const regionNames = new Map<string, Intl.DisplayNames>();
+
+export function sellerDeadline(arrivals: readonly Arrival[] | undefined, country: string): number | null {
+  if (!arrivals?.length || !country.trim()) return null;
+  const target = country.trim().toUpperCase();
+  const exact = arrivals.find(row => row.region === target);
+  if (exact) return exact.days;
+  if (typeof Intl.DisplayNames !== "function") return null;
+  for (const language of ["en", "ar", "sv", "fr", "es", "pt"]) {
+    const names = regionNames.get(language) ?? new Intl.DisplayNames(language, { type: "region" });
+    regionNames.set(language, names);
+    const row = arrivals.find(entry => /^[A-Z]{2}$/.test(entry.region) && names.of(entry.region)?.toUpperCase() === target);
+    if (row) return row.days;
   }
   return null;
 }

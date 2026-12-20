@@ -66,7 +66,7 @@ test("offline edits replay once, foreign or stale changes fail, and the quoted d
   const user = new mongoose.Types.ObjectId();
   const customerId = String(user);
   const context = { userId: customerId, principalType: "customer", user: { _id: user, email: "cart@example.invalid" } };
-  const item = await Product.create({ title: "Coat", SKU: "TEST-CART", price: 10, stockQuantity: 8, company: new mongoose.Types.ObjectId() });
+  const item = await Product.create({ title: "Coat", SKU: "TEST-CART", tags: ["eta:SE:4"], price: 10, stockQuantity: 8, company: new mongoose.Types.ObjectId() });
   const cart = await Cart.create({ userId: user, totalAmount: 10,
     products: [{ ProductID: item._id, price: 10, title: item.title, quantity: 1, totalAmount: 10 }] });
   await Coupon.create({ ...fixed, discountValue: 3.01, quantity: 1, statusActive: true, name: "Trial",
@@ -80,6 +80,7 @@ test("offline edits replay once, foreign or stale changes fail, and the quoted d
   const bag = await readBag(customerId);
   assert.ok(bag?.quoteKey);
   assert.equal(bag.totalAmount, 20);
+  assert.deepEqual(bag.arrivals, [{ region: "SE", days: 4 }]);
   assert.equal(bag.offer?.discountMinor, 301);
   const provider = { checkout: { sessions: { create: async (params: CheckoutParams) => fakeSession("cs_cart_test", params) } } };
   const args = { customerId, cartId: bag.id, quoteKey: bag.quoteKey,
@@ -89,6 +90,7 @@ test("offline edits replay once, foreign or stale changes fail, and the quoted d
   assert.deepEqual(await createCheckout(args, context, provider), checkout);
   const order = await Order.findById(checkout.order).orFail();
   assert.equal(order.amountMinor, 1699);
+  assert.equal(order.sellerDays, 4);
   assert.equal(order.products[0].totalAmountMinor, 1699);
   assert.equal(order.appliedCouponCode, "FIXED");
   assert.equal((await readBag(customerId))?.offer, null);

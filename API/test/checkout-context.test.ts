@@ -29,7 +29,7 @@ test("checkout defaults and quoted shipping are isolated by customer, settlement
   const paid = await Order.create({ ...base, customer, bgOrderId: 10 });
   const other = await Order.create({ ...base, customer: foreign, bgOrderId: 11 });
   await Order.create({ ...base, customer, bgOrderId: 12, paymentStatus: "PENDING", recipientFirst: "Unpaid" });
-  await Order.create({ ...base, customer, cart: new Types.ObjectId() });
+  const domestic = await Order.create({ ...base, customer, cart: new Types.ObjectId(), sellerDays: 4 });
 
   const app = express();
   app.use(checkoutContext(async () => ({ principalType: "customer", userId: String(customer), user: { _id: customer } })));
@@ -54,4 +54,5 @@ test("checkout defaults and quoted shipping are isolated by customer, settlement
   });
   assert.equal(await (await read("/window/" + other._id)).json(), null);
   assert.deepEqual(await (await read("/window/" + paid._id)).json(), estimate);
+  assert.deepEqual(await (await read("/window/" + domestic._id)).json(), { sellerDays: 4 });
 });

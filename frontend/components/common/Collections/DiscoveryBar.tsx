@@ -30,7 +30,7 @@ export default function DiscoveryBar({ physical, products, initial, onApply, onR
   const id = useId();
   const [values, setValues] = useState(initial);
   const [warning, setWarning] = useState("");
-  const names = new Intl.DisplayNames(locale, { type: "region" });
+  const names = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(locale, { type: "region" }) : null;
   const choices = new Set(products.flatMap(product => (physical ? product.sizes : product.compatibility) ?? []));
   function update(patch: Partial<Selection>) {
     setValues(previous => ({ ...previous, ...patch }));
@@ -73,7 +73,7 @@ export default function DiscoveryBar({ physical, products, initial, onApply, onR
       {physical && <label>{t("Deliver to", "وجهة التوصيل")}
         <select value={values.region} required={values.sort === "fastest"} onChange={event => update({ region: event.currentTarget.value })}>
           <option value="">{t("Select country", "اختر الدولة")}</option>
-          {[...countries, "SE", "SY", "US", "GB"].map(code => <option key={code} value={code}>{names.of(code)}</option>)}
+          {[...countries, "SE", "SY", "US", "GB"].map(code => <option key={code} value={code}>{names?.of(code) ?? code}</option>)}
         </select>
       </label>}
       <label>{text("sort")}

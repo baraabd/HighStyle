@@ -40,6 +40,12 @@ const config: NextConfig = {
   experimental: { externalDir: true },
   reactStrictMode: true,
   poweredByHeader: false,
+  async headers() {
+    return [{
+      source: "/assets/models/:name([a-zA-Z0-9_-]+).usdz",
+      headers: [{ key: "Content-Type", value: "model/vnd.usdz+zip" }],
+    }];
+  },
   async rewrites() {
     const value = process.env.API_ORIGIN || process.env.NEXT_PUBLIC_API_KEY;
     if (!value) return aliases;

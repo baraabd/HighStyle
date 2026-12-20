@@ -80,7 +80,8 @@ function listingOptions(args: CatalogFilter = {}, physical = false, publicCatalo
 
 async function listCatalog<T>(model: Model<T>, args: CatalogFilter, physical = false,
   verifiedCompany: Types.ObjectId | null = null, publishedOnly = false) {
-  const { query, sort, page, limit, skip, fastest } = listingOptions(args, physical, publishedOnly);
+  const discover = publishedOnly && process.env.HIGHSTYLE_MAISON_ENABLED === "true";
+  const { query, sort, page, limit, skip, fastest } = listingOptions(args, physical, discover);
   if (physical) query.bgProductId = { $exists: false };
   if (publishedOnly) query.status = "Available";
   if (verifiedCompany !== null) query.company = verifiedCompany; // server-owned only
