@@ -14,6 +14,8 @@ export const discoveryFixtures = [
   sizes: [String(38 + index)], stockQuantity: 8, status: "Available" as const,
 }));
 
+export const fitsViewport = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2);
+
 export async function checkDiscovery(page: Page, directory: string, mark: (check: string) => void) {
   await page.goto("http://localhost:3000/ar/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
   const collection = page.locator('#collection[aria-busy="false"]');
@@ -57,7 +59,7 @@ export async function checkDiscovery(page: Page, directory: string, mark: (check
   await table.waitFor();
   const labels = await table.getByRole("rowheader").allTextContents();
   assert.deepEqual(labels.sort(), ["السعر", "التوصيل المتوقع", "الألوان", "المقاسات"].sort());
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
+  assert.ok(await fitsViewport(page));
   await page.screenshot({ path: resolve(directory, "discovery-compare-mobile-ar.png") });
 
   await page.setViewportSize({ width: 1280, height: 900 });

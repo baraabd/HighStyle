@@ -7,13 +7,16 @@ import { disposableDatabase } from "./helpers/database";
 
 test("trust reads are batched and an exhausted aggregation budget omits the indicator", async t => {
   const ids = [new Types.ObjectId(), new Types.ObjectId()];
-  const aggregate = t.mock.method(Order, "aggregate", async () => {
-    throw Object.assign(new Error("MaxTimeMSExpired"), { code: 50 });
-  });
+  const budgetError = Object.assign(new Error("MaxTimeMSExpired"), { code: 50 });
+  const aggregate = t.mock.method(Order, "aggregate", async () => { throw budgetError; });
   assert.equal((await repurchaseRates([], true)).size, 0);
   assert.equal(aggregate.mock.callCount(), 0);
   assert.equal((await repurchaseRates(ids, true)).size, 0);
   assert.equal(aggregate.mock.callCount(), 1);
+  budgetError.code = 292;
+  assert.equal((await repurchaseRates(ids, false)).size, 0);
+  budgetError.code = 101;
+  await assert.rejects(repurchaseRates(ids, true), budgetError);
 });
 
 test("repurchases count distinct customers and orders, hide small samples and ignore ineligible payments", {

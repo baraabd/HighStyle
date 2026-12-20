@@ -1,6 +1,6 @@
 import { assertTestServer, demoCiTarget } from "../API/shared/demo-ci-target.ts";
 import { waitForLoginHydration } from "./browser-login.ts";
-import { checkDiscovery, discoveryFixtures } from "./acceptance/discovery-browser.ts";
+import { checkDiscovery, discoveryFixtures, fitsViewport } from "./acceptance/discovery-browser.ts";
 /** Real local Next.js + API + MongoDB acceptance. Never targets a hosted deployment. */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -164,7 +164,7 @@ try {
   }, "/uploads/" + filename);
   mark("Mobile product image actually decodes from the uploaded file, not the fallback placeholder");
   assert.equal(await store.locator("html").getAttribute("dir"), "rtl");
-  assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
+  assert.equal(await fitsViewport(store), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
   await store.screenshot({ path: resolve(evidence, "storefront-mobile-ar.png"), fullPage: true });
   await Product.insertMany(discoveryFixtures.map(item => ({
     ...item, category: category._id, subcategory: sub._id, company: company._id, images: ["/uploads/" + filename],
