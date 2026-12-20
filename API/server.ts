@@ -5,7 +5,6 @@ import { createServer } from "node:http";
 import DatabaseConnection = require("./Config/DataBase");
 import { createApp } from "./app";
 import { resolveListenHost } from "./Security/listenAddress";
-import { processGraceRefunds } from "./Services/graceRefunds";
 
 async function startServer() {
   if (!process.env.JWT_SECRET || (process.env.NODE_ENV === "production" && process.env.JWT_SECRET.length < 32)) throw new Error("A strong JWT_SECRET is required");
@@ -52,6 +51,7 @@ async function startServer() {
   }
   let reservationTimer: NodeJS.Timeout | undefined;
   if (process.env.PAYMENTS_ENABLED === "true") {
+    const { processGraceRefunds }: typeof import("./Services/graceRefunds") = require("./Services/graceRefunds");
     let reconciling = false;
     const reconcile = async () => {
       if (reconciling) return;
