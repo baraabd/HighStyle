@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { invoiceIssuer, purchaseSnapshot } from "../Utilities/purchaseFields";
 import { digest } from "../Gulf/pricing";
 import { getStripe } from "./stripeClient";
 import mongoose = require("mongoose");
@@ -84,7 +85,7 @@ async function reserveCheckout({ customerId, cartId, email, address, urls }: Res
             if (existing.checkoutRequestKey !== checkoutRequestKey) throw new CustomError("You have an unfinished checkout. Cancel it before changing the cart or delivery address.", 409);
             return existing;
           }
-          const priced = await priceCart(cart.products.map(item => item.toObject()), { session });
+          const priced = await priceCart(cart.products.map(item => item.toObject()), { session, includePurchaseFields: true });
           if (priced.amountMinor < 50) throw new CustomError("Order must total at least USD 0.50", 400);
           const locked = await Cart.updateOne({ _id: cart._id, userId: customerId, __v: cart.__v }, { $inc: { checkoutRevision: 1 } }, { session });
           if (locked.modifiedCount !== 1) throw new CustomError("Cart changed; refresh and retry", 409);
@@ -92,7 +93,12 @@ async function reserveCheckout({ customerId, cartId, email, address, urls }: Res
           const [order] = await Order.create([{
             _id: id, checkoutKey: `${checkoutRequestKey}:${id}`, checkoutRequestKey, activeCartKey: cartId,
             customer: customerId, cart: cart._id, cartVersion: cart.__v,
-            products: priced.products.map(item => ({ productType: item.productType, productId: item.ProductID, quantity: item.quantity, title: item.title, unitAmountMinor: item.unitAmountMinor, totalAmountMinor: item.totalAmountMinor, color: item.color, size: item.size })),
+            invoiceIssuer: invoiceIssuer(),
+            products: priced.products.map(item => ({
+              ...purchaseSnapshot(item), productType: item.productType, productId: item.ProductID,
+              quantity: item.quantity, title: item.title, color: item.color, size: item.size,
+              unitAmountMinor: item.unitAmountMinor, totalAmountMinor: item.totalAmountMinor,
+            })),
             finalTotal: priced.totalAmount, amountMinor: priced.amountMinor, currency: "usd", shippingAddress: address,
             checkoutEmail: email, ...reservationDetails(urls, id, new Date()),
           }], { session });

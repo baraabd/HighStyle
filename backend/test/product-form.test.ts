@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { careDraft, careInput, toggleConsumable, physicalproductSchema, digitalproductSchema, splitValues, validationErrors } from "../src/utils/validation.ts";
 import { searchAttributeChanges, searchAttributeFields } from "../src/utils/merchantCatalog.ts";
-import { digitalproductSchema, physicalproductSchema, splitValues, validationErrors } from "../src/utils/validation.ts";
 
 const product = {
   title: "Design book", SKU: "BOOK_1", category: "books", subcategory: "design",
@@ -30,6 +30,24 @@ test("invalid licenses, metadata, prices and discounts are reported against the 
     return true;
   });
   assert.equal(validationErrors(new Error("network")), null);
+});
+
+test("purchase care can be populated or cleared explicitly in both product editors", () => {
+  const saved = { warrantyMonths: 24, manualText: "دليل الاستخدام" };
+  assert.deepEqual(careInput(careDraft(saved)), saved);
+  assert.deepEqual(careInput({ ...careDraft(), manualText: "   " }), { warrantyMonths: null, manualText: null });
+  const keys: ("manualText" | "warrantyMonths")[] = ["manualText", "warrantyMonths"];
+  for (const fields of [digitalproductSchema.pick(keys), physicalproductSchema.pick(keys)]) {
+    for (const months of ["0", "1.5", "601", "foo"]) assert.equal(fields.isValidSync({ warrantyMonths: months }), false);
+    for (const months of ["", "1", "600"]) assert.equal(fields.isValidSync({ warrantyMonths: months }), true);
+    assert.equal(fields.isValidSync({ manualText: "A".repeat(20001) }), false);
+  }
+});
+
+test("consumable control changes only the reserved catalog tag and cannot add duplicates", () => {
+  const tags = toggleConsumable("beauty, soap, consumable, consumable", true);
+  assert.equal(tags, "beauty, soap, consumable");
+  assert.equal(toggleConsumable(tags, false), "beauty, soap");
 });
 
 test("physical product edits distinguish unknown, same-day delivery and a negative rain resistance claim", () => {

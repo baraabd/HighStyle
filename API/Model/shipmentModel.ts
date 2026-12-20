@@ -1,15 +1,16 @@
 import mongoose = require("mongoose");
+import { carrier, shipmentStages, trackingPattern } from "../Domain/shipment";
 const { Schema } = mongoose;
 
 const shipmentSchema = new Schema({
   order: { type: Schema.Types.ObjectId, ref: "Order", required: true },
-  carrier: { type: String, enum: ["DHL", "FEDEX", "UPS"], required: true },
-  trackingNumber: { type: String, required: true, match: /^[A-Z0-9-]{5,48}$/ },
+  carrier: { type: String, enum: carrier.options, required: true },
+  trackingNumber: { type: String, required: true, match: trackingPattern },
   trackingUrl: { type: String, required: true },
   quantity: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
   status: {
     type: String, required: true,
-    enum: ["LABEL_CREATED", "PICKED_UP", "IN_TRANSIT", "CUSTOMS_CLEARANCE", "OUT_FOR_DELIVERY", "DELIVERED", "EXCEPTION"],
+    enum: shipmentStages,
   },
   labelCreatedAt: Date,
   pickedUpAt: Date,

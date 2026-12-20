@@ -32,9 +32,12 @@ test("fulfillment uses a compare-and-set write without changing financial state"
   const result = await f.invoke("SHIPPED");
   assert.equal(result.orderStatus, "SHIPPED");
   assert.equal(f.writes.length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(f.writes[0])), {
+  const write = JSON.parse(JSON.stringify(f.writes[0]));
+  const shippedAt = write.update.$set.shippedAt;
+  assert.equal(new Date(shippedAt).toISOString(), shippedAt);
+  assert.deepEqual(write, {
     filter: { _id: f.order._id, orderStatus: "PENDING", paymentStatus: "PAID" },
-    update: { $set: { orderStatus: "SHIPPED" } }, options: { returnDocument: "after", runValidators: true },
+    update: { $set: { orderStatus: "SHIPPED", shippedAt } }, options: { returnDocument: "after", runValidators: true },
   });
 });
 
@@ -83,4 +86,11 @@ test("a concurrent state change is reported instead of claiming success", async 
   const f = fixture({}, true);
   await assert.rejects(f.invoke("SHIPPED"), { statusCode: 409 });
   assert.equal(f.writes.length, 1);
+});
+
+
+test("replaying a delivery does not reset the original returns deadline", async () => {
+  const f = fixture({ orderStatus: "DELIVERED", deliveredAt: new Date(0) });
+  await f.invoke("DELIVERED");
+  assert.deepEqual(JSON.parse(JSON.stringify(f.writes[0].update)), { $set: { orderStatus: "DELIVERED" } });
 });

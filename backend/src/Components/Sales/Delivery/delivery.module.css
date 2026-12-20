@@ -1,0 +1,78 @@
+.dialog {
+  --ink: #211f1a;
+  --line: #ded8ce;
+  color: var(--ink);
+  background: #fffefa;
+  padding: 0 clamp(16px, 4vw, 36px) 28px;
+  max-height: 90dvh;
+  width: min(810px, 96vw);
+  margin: auto;
+  border: 0;
+  border-top: 4px solid #977545;
+  box-shadow: 0 16px 70px #17140d3d;
+  text-align: start;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  font-size: 15px;
+}
+.dialog::backdrop { background: #1b1710a6; }
+.dialog header, .products > div, .range, .actions, .dialog label.check {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.dialog header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fffefa;
+  padding-block: 20px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.dialog :is(h2,h3,p,strong,fieldset) { margin: 0; letter-spacing: normal; text-transform: none; }
+.dialog h2 { font-size: clamp(20px, 2.7vw, 27px); }
+.dialog h3 { font-size: 19px; }
+.dialog section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.dialog fieldset { border: 0; padding: 0; min-width: 0; }
+.dialog p { margin-block: 12px; color: #4a453e; font-size: 15px; line-height: 1.65; }
+.dialog form { display: grid; gap: 12px; }
+.dialog form p { margin: 0; }
+.dialog form > button { justify-self: start; }
+.dialog form > p:first-child { margin-top: 8px; }
+.dialog label { display: grid; gap: 4px; font-size: 14px; margin: 0; }
+.dialog :is(input:not([type=checkbox]), select, button) {
+  background: white;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #af9e87;
+  border-radius: 4px;
+  font: inherit;
+  color: var(--ink);
+  padding: 8px 12px;
+}
+.dialog button { font-weight: 600; cursor: pointer; }
+.dialog :is(button[type=submit],button.primary) { color: white; background: var(--ink); border-color: var(--ink); }
+.dialog :is(input, select, button):focus-visible { outline: 3px solid #8e632b; outline-offset: 3px; }
+.dialog button:enabled:hover { background: #735733; border-color: #735733; color: white; }
+.dialog :disabled { opacity: .7; cursor: wait; }
+.dialog .check input { accent-color: var(--ink); width: 20px; height: 20px; }
+.range, .products { background: #f5f0e7; padding: 14px; }
+.products > div { justify-content: space-between; }
+.range { align-items: end; }
+.range strong { align-self: center; }
+.range label { min-width: 0; flex: 1 1 180px; }
+.notice { padding-block: 10px; color: #4c422f; }
+.dialog [role=alert] { color: #952b1b; }
+@media (max-width: 600px) {
+  .range { align-items: stretch; flex-direction: column; }
+  .range label { flex-basis: auto; }
+  .range strong { align-self: start; }
+  .dialog form > button { justify-self: stretch; }
+}

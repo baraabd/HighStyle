@@ -1,3 +1,4 @@
+import PurchaseCare from "../../PurchaseCare";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import { Fragment, useEffect, useState } from "react";
 import Spinner from "@/CommonComponents/Spinner";
@@ -12,9 +13,10 @@ import { useSearchParams } from "next/navigation";
 import { DIGITAL_PRODUCT_BY_ID, type DigitalProduct } from "@/GraphQL/Queries/productQueries";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import { digitalproductSchema, validationErrors, splitValues, type FormFields } from "@/utils/validation";
+import { digitalproductSchema, validationErrors, splitValues, careDraft, careInput, type FormFields } from "@/utils/validation";
 
 const initialForm = {
+    ...careDraft(),
     title: "",
     SKU: "",
     category: "",
@@ -60,6 +62,7 @@ const AddDigitalProduct = () => {
     if (digitalProductByID?.digitalProduct) {
       const product = digitalProductByID.digitalProduct;
       setFormData({
+        ...careDraft(product),
         title: product.title || "",
         SKU: product.SKU || "",
         category: product.category?.id || "",
@@ -88,7 +91,7 @@ const AddDigitalProduct = () => {
       const { images, deleteImages, ...fields } = formData;
       await digitalproductSchema.validate(fields, { abortEarly: false });
       const input = {
-        ...fields, price: Number(fields.price), discount: Number(fields.discount),
+        ...fields, ...careInput(fields), price: Number(fields.price), discount: Number(fields.discount),
         compatibility: splitValues(fields.compatibility), tags: splitValues(fields.tags),
       };
       const variables = { input, images: images.filter(image => image instanceof File) };
@@ -131,6 +134,7 @@ const AddDigitalProduct = () => {
             <CommonDropzone formData={formData} setFormData={setFormData} />
             <DescriptionForm formData={formData} setFormData={setFormData} errors={errors} />
             <MetaDataForm formData={formData} setFormData={setFormData} errors={errors} />
+            <PurchaseCare ar={i18LangStatus === "ar"} formData={formData} setFormData={setFormData} errors={errors} />
             <div className="offset-xl-3 offset-sm-4 mt-3 d-flex gap-2">
               <button className="btn btn-primary" type="submit" disabled={creating.loading || updating.loading} onClick={handleValidSubmit}>
                 {id ? t('digital.add_product.Update') : t('digital.add_product.Add')}

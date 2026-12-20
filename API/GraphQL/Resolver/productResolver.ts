@@ -13,8 +13,10 @@ import { aiEnabled, suggestProduct } from "../../Services/maisonProductAi";
 import { companyFor, type ById } from "../support/collection";
 import type { LicenseType, ProductStatus } from "../../Domain/commerceContracts";
 
+import type { PurchaseFields } from "../../Utilities/purchaseFields";
+
 type Kind = "physical" | "digital";
-type ProductFields = Partial<{
+type ProductFields = PurchaseFields & Partial<{
   title: string; description: string; SKU: string; price: number; discount: number;
   category: string; subcategory: string; status: ProductStatus; tags: string[];
   metaTitle: string; metaDescription: string; colors: string[]; sizes: string[];
@@ -110,8 +112,8 @@ export = {
     discoverCatalog: (_: unknown, args: DiscoveryRequest) => discoverCatalog(args),
     merchantPhysicalProducts: async (_: unknown, args: CatalogFilter, ctx: Identity) => listCatalog(PhysicalProduct, args, true, await merchantCompany(ctx)),
     merchantDigitalProducts: async (_: unknown, args: CatalogFilter, ctx: Identity) => listCatalog(DigitalProduct, args, false, await merchantCompany(ctx)),
-    merchantPhysicalProduct: async (_: unknown, { id }: ById, ctx: Identity) => PhysicalProduct.findOne({ bgProductId: { $exists: false }, _id: objectId(id), company: await merchantCompany(ctx) }),
-    merchantDigitalProduct: async (_: unknown, { id }: ById, ctx: Identity) => DigitalProduct.findOne({ _id: objectId(id), company: await merchantCompany(ctx) }),
+    merchantPhysicalProduct: async (_: unknown, { id }: ById, ctx: Identity) => PhysicalProduct.findOne({ bgProductId: { $exists: false }, _id: objectId(id), company: await merchantCompany(ctx) }).select("+manualText"),
+    merchantDigitalProduct: async (_: unknown, { id }: ById, ctx: Identity) => DigitalProduct.findOne({ _id: objectId(id), company: await merchantCompany(ctx) }).select("+manualText"),
     merchantProductAiEnabled: allowed("Add")((_: unknown, _args: unknown, ctx: Identity) => { requireStaff(ctx); return aiEnabled(); }),
     physicalProducts: (_: unknown, args: CatalogFilter) => listCatalog(PhysicalProduct, args, true, null, true),
     physicalProduct: (_: unknown, { id }: ById) => PhysicalProduct.findOne({ bgProductId: { $exists: false }, _id: objectId(id), status: "Available" }),

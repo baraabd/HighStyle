@@ -2,7 +2,8 @@ import { orderMoney, orderDate } from "@/utils/orderMoney";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { useQuery } from "@apollo/client/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import DeliveryDialog from "../Delivery";
 import Spinner from "@/CommonComponents/Spinner";
 import { GET_ORDER_LIST } from "@/GraphQL/Queries/transactionQueries";
 import { useAppSelector } from "@/Redux/Hooks";
@@ -17,14 +18,16 @@ type OrderTableProps = {
 
 export default function SalesOrders({ title, actions }: OrderTableProps) {
   const pager = usePagination();
+  const [deliveryId, setDeliveryId] = useState("");
   const { data, loading, error } = useQuery<OrderList>(GET_ORDER_LIST, {
-    variables: { page: pager.page, limit: pager.limit },
+    variables: { page: pager.page, limit: pager.limit }, fetchPolicy: "network-only",
   });
   const { i18LangStatus } = useAppSelector(store => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
   const arabic = i18LangStatus === "ar";
   const orders = data?.getAllOrders?.orders;
   return <>
+    {deliveryId && <DeliveryDialog key={deliveryId} orderId={deliveryId} locale={i18LangStatus} close={() => setDeliveryId("")} />}
     <CommonBreadcrumb title={title ?? t("sales.orders.title")} parent={t("sales.type")} />
     <div className="container-fluid">
       <div className="card">
@@ -49,9 +52,14 @@ export default function SalesOrders({ title, actions }: OrderTableProps) {
                     <td>{item.shippingAddress?.city || "—"}</td>
                     <td>{item.products.reduce((sum, product) => sum + product.quantity, 0)}</td>
                     <td><bdi>{orderDate(item.createdAt)}</bdi></td>
-                    <td>{actions ? actions(item) : item.isGulf && process.env.NEXT_PUBLIC_GULF_ENABLED === "true"
-                      ? <a href={`/${i18LangStatus}/sales/gulf`}>{t("Gulf operations")}</a>
-                      : arabic ? "حجز الاستلام غير متاح" : "Pickup unavailable"}</td>
+                    <td>{actions ? actions(item) : <div className="d-flex flex-wrap align-items-center gap-2">
+                      {item.products.some(product => product.productType === "PHYSICAL") ?
+                        <button className="btn btn-outline-dark" type="button" aria-haspopup="dialog" onClick={() => setDeliveryId(item.id)}>
+                          {item.exchange ? (arabic ? "استبدال" : "Exchange") : (arabic ? "التوصيل" : "Delivery")}
+                        </button> : "—"}
+                      {item.isGulf && process.env.NEXT_PUBLIC_GULF_ENABLED === "true" &&
+                        <a href={`/${i18LangStatus}/sales/gulf`}>{t("Gulf operations")}</a>}
+                    </div>}</td>
                   </tr>
                 ))}</tbody>
               </table>

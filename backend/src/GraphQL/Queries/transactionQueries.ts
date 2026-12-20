@@ -46,6 +46,7 @@ export const GET_ORDER_LIST = gql`
         finalTotal
         currency
         isGulf
+        exchange { status }
         paymentStatus
         orderStatus
         shippingAddress {

@@ -29,6 +29,25 @@ test("all non-public root policies reject anonymous callers before database acce
     for (const key of set) await assert.rejects(policy.authorize(key, {}, {}), { statusCode: 401 }, key);
   }
 });
+test("post-purchase data stays customer-only and fulfillment controls require a platform admin", async () => {
+  const staff = { userId: id, principalType: "staff", user: { _id: id, role: "User", company: other } };
+  for (const key of [
+    "Query.orderTracking", "Mutation.rescheduleDelivery", "Query.exchangeOptions", "Mutation.requestInstantExchange",
+    "Query.purchaseWallet", "Query.purchaseManual", "Query.replenishmentOptions", "Query.replenishmentPlans",
+    "Mutation.reorderItem", "Mutation.subscribeItem", "Mutation.changeReplenishment",
+  ]) {
+    assert.ok(policy.CUSTOMER.has(key), key);
+    await policy.authorize(key, {}, customer);
+    await assert.rejects(policy.authorize(key, {}, staff), { statusCode: 403 }, key);
+  }
+  for (const key of [
+    "Query.manageOrderTracking", "Mutation.setDeliveryWindows", "Mutation.recordParcelStage", "Mutation.receiveExchangeReturn",
+  ]) {
+    assert.ok(policy.PLATFORM.has(key), key);
+    await assert.rejects(policy.authorize(key, {}, customer), { statusCode: 403 }, key);
+    await assert.rejects(policy.authorize(key, {}, staff), { statusCode: 403 }, key);
+  }
+});
 test("GraphQL aliases and fragments do not bypass customer ownership checks", async () => {
   for (const source of [`{ other:getCart(userId:"${other}"){id} }`, `query { ...Private } fragment Private on Query { GetMyOrder(customerId:"${other}"){id} }`]) {
     const result = await graphql({ schema, source, contextValue: customer });

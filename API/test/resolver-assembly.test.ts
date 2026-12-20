@@ -95,7 +95,7 @@ test("actual schema boundary keeps the authorization wrapper outside the merger"
   const source = readFileSync(path.join(__dirname, "../../GraphQL/Resolver/index.ts"), "utf8");
   assert.match(source, /const resolver = mergeResolvers\(/);
   assert.match(source, /export = secureResolvers\(resolver\)/);
-  assert.equal((source.match(/resolvers: /g) || []).length, 21);
+  assert.equal((source.match(/resolvers: /g) || []).length, 25);
 });
 
 

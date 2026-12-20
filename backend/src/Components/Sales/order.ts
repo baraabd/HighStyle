@@ -5,6 +5,7 @@ export type SalesOrder = {
   finalTotal: number;
   currency: string | null;
   isGulf: boolean;
+  exchange: { status: string } | null;
   paymentStatus: string;
   orderStatus: string;
   shippingAddress: { city: string; country: string; postalCode: string; state: string; street: string } | null;

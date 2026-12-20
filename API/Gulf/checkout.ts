@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { invoiceIssuer, purchaseSnapshot, type PurchaseFields } from "../Utilities/purchaseFields";
 import { randomInt } from "node:crypto";
 import { connection, Types, type Model } from "mongoose";
 import { PaymentService } from "./payment";
@@ -12,7 +13,7 @@ import Run = require("../Model/syncRunModel");
 import { checkoutUrls, reservationDetails } from "../Services/checkout";
 import { availableQuantity, reserveInventory } from "../Services/inventory";
 
-type Item = CatalogRow & { company: Types.ObjectId; bgRunId: Types.ObjectId; bgSyncAt: Date;
+type Item = CatalogRow & PurchaseFields & { company: Types.ObjectId; bgRunId: Types.ObjectId; bgSyncAt: Date;
   reservedQuantity: number; status: string; description?: string };
 type Identity = { userId: string; user: { email: string } };
 export type SessionOrder = InstanceType<typeof Order>;
@@ -44,7 +45,8 @@ function orderValues(input: Checkout, identity: Identity, sku: Sku, quote: Quote
     bgOrderId: randomInt(1, 2 ** 47), bgInvoice: "HS-" + String(id).toUpperCase(),
     bgProductId: sku.bgProductId, bgVariationId: sku.bgVariationId, bgVendorId: sku.bgVendorId,
     bgCostCents: sku.bgCostCents, bgHsCode: sku.bgHsCode, bgReturnable: sku.bgReturnable,
-    products: [{ productId: sku._id, productType: "PHYSICAL" as const, title: sku.title, quantity,
+    invoiceIssuer: invoiceIssuer(),
+    products: [{ ...purchaseSnapshot(sku), productId: sku._id, productType: "PHYSICAL" as const, title: sku.title, quantity,
       size: sku.sizes[0], color: sku.colors[0], unitAmountMinor: quote.unitMinor, totalAmountMinor: quote.unitMinor * quantity }],
     recipientFirst: input.firstName, recipientLast: input.lastName, phone: input.phone, shortAddress: input.shortAddress,
     shippingAddress: { street, city, state, postalCode, country }, deliveryTerms: quote.terms,
@@ -94,7 +96,7 @@ export class GulfCheckoutService {
 
   private async item(id: string, quantity: number) {
     check(productId.safeParse(id).success && Number.isInteger(quantity) && quantity > 0 && quantity <= 99, "Invalid selection");
-    const sku = await Product.findOne({ _id: id, ...await catalogFilter() }).lean();
+    const sku = await Product.findOne({ _id: id, ...await catalogFilter() }).select("+manualText").lean();
     check(sku && availableQuantity(sku) >= quantity, "Insufficient supplier inventory", 409);
     return sku;
   }
