@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import type { Page } from "playwright-core";
+import { assertArabicViewport } from "./cart-browser.ts";
 
 // The last three products each violate exactly one part of the submitted query.
 export const discoveryFixtures = [
@@ -14,7 +15,12 @@ export const discoveryFixtures = [
   sizes: [String(38 + index)], stockQuantity: 8, status: "Available" as const,
 }));
 
-export const fitsViewport = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2);
+export async function setSearchAttributes(admin: Page) {
+  assert.equal(await admin.locator("#deliveryDays").inputValue(), "");
+  assert.equal(await admin.locator("#rainproof").inputValue(), "");
+  await admin.locator("#deliveryDays").fill("0");
+  await admin.locator("#rainproof").selectOption("false");
+}
 
 export async function checkDiscovery(page: Page, directory: string, mark: (check: string) => void) {
   await page.goto("http://localhost:3000/ar/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
@@ -59,7 +65,7 @@ export async function checkDiscovery(page: Page, directory: string, mark: (check
   await table.waitFor();
   const labels = await table.getByRole("rowheader").allTextContents();
   assert.deepEqual(labels.sort(), ["السعر", "التوصيل المتوقع", "الألوان", "المقاسات"].sort());
-  assert.ok(await fitsViewport(page));
+  await assertArabicViewport(page);
   await page.screenshot({ path: resolve(directory, "discovery-compare-mobile-ar.png") });
 
   await page.setViewportSize({ width: 1280, height: 900 });

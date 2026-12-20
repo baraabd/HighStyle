@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import { toast } from "react-toastify/unstyled";
-import { CREATE_ADD_TO_CART } from "../../GraphQL/Mutations/cartMutations";
+import { cartLine, CREATE_ADD_TO_CART } from "../../GraphQL/Mutations/cartMutations";
 import { discountedMinor } from "../../../API/shared/catalogMoney.ts";
 import { availableUnits, type Product, type ProductKind } from "./commerce";
 import useCustomer, { refreshCart } from "./useCustomer";
@@ -32,10 +32,7 @@ export default function useAddToCart() {
     pending.current = true;
     setBusyId(product.id);
     try {
-      const line = {
-        ProductID: product.id, title: product.title, price: minor / 100,
-        totalAmount: minor * quantity / 100, quantity, color, size,
-      };
+      const line = cartLine(product, minor, quantity, color, size);
       const { data } = await createCart({ variables: { input: { userId: customer.id, products: [line] } } });
       if (!data?.createCart?.id) throw new Error("Missing cart reference");
       refreshCart();

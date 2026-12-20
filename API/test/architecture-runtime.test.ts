@@ -83,15 +83,15 @@ test("the executable GraphQL schema preserves every legacy field, input and defa
   const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
   const original = legacy.compositionOrder.map(file => legacySources[file]);
   const before = makeExecutableSchema({
-    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), require("../GraphQL/TypeDef/discoveryTypeDef")], resolvers: { Upload },
+    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), require("../GraphQL/TypeDef/savedCartTypeDef"), require("../GraphQL/TypeDef/discoveryTypeDef")], resolvers: { Upload },
   });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   const publicSchema = printSchema(lexicographicSortSchema(after));
   assert.equal(publicSchema, printSchema(lexicographicSortSchema(before)));
-  // Legacy reconstruction imports the current Gulf and discovery extensions. Independently pin its public surface too.
+  // Legacy reconstruction imports the current additive extensions. Pin the full public surface too.
   assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
-    "85b7607646848da21f5768294759ed95738c1d55909082f33dfa12c2ef02445d",
+    "049c21523f16fdfd12167ea9ed2f5aff733fbc4c2e340220362a6a5fc19e6a09",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
     assert.deepEqual(assertEnumType(after.getType(name)).getValues().map(value => value.name), [...values]);
@@ -110,5 +110,8 @@ test("resolver assembly retains every existing operation and field resolver", ()
     assert.ok(fields && typeof fields === "object");
     expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
   }
+  expected.Cart = ["savedProducts"];
+  expected.Mutation.push("saveCartItem", "restoreCartItem", "deleteSavedItem");
+  expected.Mutation.sort();
   assert.deepEqual(actual, expected);
 });

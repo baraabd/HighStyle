@@ -1,3 +1,4 @@
+import savedCartTypeDef = require("./savedCartTypeDef");
 import discoveryTypeDef = require("./discoveryTypeDef");
 import gulfTypeDef = require("./gulfTypeDef");
 import { gql } from "graphql-tag";
@@ -44,6 +45,7 @@ const typeDefs = gql`
   ${emailTypeDef}
   ${dashboardTypeDef}
   ${gulfTypeDef}
+  ${savedCartTypeDef}
   ${discoveryTypeDef}
 `;
 

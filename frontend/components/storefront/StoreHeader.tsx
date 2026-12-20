@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useState } from "react";
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import LocalLink from "../LocalLink";
 import { isLocale, merchantPortalHref, supportedLocales } from "./commerce";
-import { GET_CART, cartQuantity } from "../../GraphQL/Queries/cartQueries";
+import { GET_CART_COUNT, cartQuantity } from "../../GraphQL/Queries/cartQueries";
 import { LOGOUT_USER } from "../../GraphQL/Mutations/authMutations";
 import useCustomer, { CART_CHANGED, CUSTOMER_CHANGED } from "./useCustomer";
 import useStoreText from "./useStoreText";
 import Icon from "./Icon";
 import HighStyleMark from "./HighStyleMark";
+
+const MiniCart = dynamic(() => import("../cart/MiniCart"), { ssr: false });
 
 export default function StoreHeader() {
   const { text, locale } = useStoreText();
@@ -20,12 +23,15 @@ export default function StoreHeader() {
   const router = useRouter();
   const client = useApolloClient();
   const { customer, ready } = useCustomer();
+  const [miniOwner, setMiniOwner] = useState<string>();
+  const closeCart = useCallback(() => setMiniOwner(undefined), []);
+  const onCartPage = router.pathname === "/[lng]/page/account/cart";
   const [search, setSearch] = useState("");
   const [logout, { loading: loggingOut }] = useMutation(LOGOUT_USER);
-  const { data, refetch } = useQuery(GET_CART, {
+  const { data, refetch } = useQuery(GET_CART_COUNT, {
     variables: { userId: customer?.id || "000000000000000000000000" },
     skip: !customer?.id,
-    fetchPolicy: "cache-and-network",
+    fetchPolicy: onCartPage ? "cache-only" : "cache-and-network",
   });
   useEffect(() => { setSearch(typeof router.query.q === "string" ? router.query.q : ""); }, [router.query.q]);
   useEffect(() => {
@@ -45,6 +51,8 @@ export default function StoreHeader() {
     void router.push(path.startsWith(`/${next}`) ? path : `/${next}`);
   }
 
+  const bagLabel = text("bag") + (count ? " (" + count + ")" : "");
+  const bagIcon = <><Icon name="bag" />{count > 0 && <span className="hs-count">{count > 99 ? "99+" : count}</span>}</>;
   const signOut = async () => {
     try {
       await logout();
@@ -81,7 +89,10 @@ export default function StoreHeader() {
             {supportedLocales.map(key => <option key={key} value={key}>{key === "ar" ? "عربي" : key.toUpperCase()}</option>)}
           </select>
           <LocalLink className="hs-icon-button hs-account-link" href={customer ? "/page/account/profile" : "/page/account/login"} aria-label={customer ? text("account") : text("signIn")}><Icon name="user" /></LocalLink>
-          <LocalLink className="hs-icon-button hs-bag-link" href="/page/account/cart" aria-label={`${text("bag")}${count ? ` (${count})` : ""}`}><Icon name="bag" />{count > 0 && <span className="hs-count">{count > 99 ? "99+" : count}</span>}</LocalLink>
+          {customer && !onCartPage ? <button className="hs-icon-button hs-bag-link" type="button"
+            data-testid="mini-cart-trigger" aria-label={bagLabel} aria-haspopup="dialog"
+            aria-expanded={miniOwner === customer.id} onClick={() => setMiniOwner(customer.id)}>{bagIcon}</button>
+            : <LocalLink className="hs-icon-button hs-bag-link" href="/page/account/cart" aria-label={bagLabel}>{bagIcon}</LocalLink>}
         </div>
       </div>
       {(merchantHref || gulfLink) && <div className="hs-container hs-merchant-mobile">{gulfLink}{merchantHref && <a href={merchantHref}>{merchantLabel}</a>}</div>}
@@ -89,5 +100,6 @@ export default function StoreHeader() {
         {customer && <><bdi>{customer.firstname}</bdi><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></>}
       </div>}
     </header>
+    {customer && customer.id === miniOwner && !onCartPage && <MiniCart customerId={customer.id} close={closeCart} />}
   </>;
 }
