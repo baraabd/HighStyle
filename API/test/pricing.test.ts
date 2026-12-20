@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateCart, moneyMinor, quantity } from "../Services/catalogPricing";
+import { calculateCart, moneyMinor, quantity, quoteSavedLines } from "../Services/catalogPricing";
 import { checkoutUrls, shippingAddress } from "../Services/checkout";
 const id = "111111111111111111111111";
 const product = { _id: id, title: "Catalog title", status: "Available", price: 12.34, discount: 0, stockQuantity: 10, images: ["/uploads/catalog.jpg"] };
@@ -15,6 +15,31 @@ test("prices, titles and images are derived only from the trusted catalog", () =
   assert.equal(result.products[0].title, product.title);
   assert.equal(result.products[0].image, product.images[0]);
 });
+test("category and kind come from the server even when client metadata is forged", () => {
+  const category = "222222222222222222222222";
+  const forged = { ...line, categoryId: id, productType: "DIGITAL" };
+  const [priced] = calculateCart([forged], [{ ...product, category }], []).products;
+  assert.equal(priced.categoryId, category);
+  assert.equal(priced.productType, "PHYSICAL");
+  assert.equal(calculateCart([line], [], [product]).products[0].productType, "DIGITAL");
+});
+
+test("saved price quotes preserve the baseline, isolate missing variants and count active stock only", () => {
+  const item = { ...product, price: 9.99, discount: 10, stockQuantity: 5, reservedQuantity: 1, sizes: ["S", "M"] };
+  const saved = Object.freeze({ ...line, size: "S", price: 12.34 });
+  const active = [{ ...line, size: "M" }];
+  const rows = quoteSavedLines([saved, { ...saved, size: "L" }, saved], active, [item], []);
+  assert.deepEqual(rows.map(row => [row.price, row.currentPrice, row.available]), [
+    [12.34, 8.99, true], [12.34, null, false], [12.34, 8.99, true],
+  ]);
+  assert.equal(quoteSavedLines([saved], [{ ...line, quantity: 3 }], [item], [])[0].available, false);
+  assert.equal(quoteSavedLines([saved], [], [{ ...item, sizes: [] }], [])[0].available, false);
+  assert.equal(quoteSavedLines([line], [], [], [product])[0].available, true);
+  assert.equal(quoteSavedLines([line], [], [product], [product])[0].currentPrice, null);
+  assert.equal(quoteSavedLines([line], [], [], [])[0].available, false);
+  assert.equal(quoteSavedLines([line], [], [{ ...product, bgProductId: 1 }], [])[0].available, false);
+});
+
 test("discount rounding happens on minor units before multiplication", () => {
   const result = calculateCart([{ ...line, quantity: 3 }], [{ ...product, price: 9.99, discount: 10 }], []);
   assert.equal(result.products[0].unitAmountMinor, 899);

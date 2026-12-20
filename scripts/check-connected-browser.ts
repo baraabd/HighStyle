@@ -1,5 +1,6 @@
 import { assertTestServer, demoCiTarget } from "../API/shared/demo-ci-target.ts";
 import { waitForLoginHydration } from "./browser-login.ts";
+import { assertArabicViewport, checkCartAndSave, editConnectedProduct, restoreInMobileCart } from "./acceptance/cart-browser.ts";
 /** Real local Next.js + API + MongoDB acceptance. Never targets a hosted deployment. */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -16,11 +17,16 @@ const require = createRequire(resolve(root, "API/package.json"));
 const mongoose: typeof import("mongoose") = require("mongoose"), bcrypt: typeof import("bcryptjs") = require("bcryptjs");
 const { z }: typeof import("zod") = require("zod");
 const identity = z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i) });
+const cartLine = z.object({
+  ProductID: identity.shape.id, quantity: z.number().int().positive(), title: z.string(),
+  color: z.string(), size: z.string(), price: z.number(),
+});
 const proxyResponse = z.object({
   currentCustomer: identity.optional(), me: identity.optional(), logout: z.literal(true).optional(),
-  getCart: z.object({ totalAmount: z.number(), products: z.array(z.object({
-    quantity: z.number().int().positive(), title: z.string(),
-  })).nonempty() }).optional(),
+  getCart: z.object({
+    totalAmount: z.number(), products: z.array(cartLine),
+    savedProducts: z.array(cartLine.extend({ currentPrice: z.number().nullable() })),
+  }).optional(),
 });
 const uri = demoCiTarget(process.env, "browser");
 if (!uri) throw Error("Connected browser acceptance requires the isolated test runner or GitHub CI profile");
@@ -78,7 +84,16 @@ try {
   const sub = await Subcategory.create({ name: "Browser category", type: "Physical", description: "CI subcategory", category_id: category._id, company: company._id });
   const filename = `ci-browser-${owner}.jpg`; imageFile = resolve(root, "API/uploads", filename);
   await mkdir(dirname(imageFile), { recursive: true }); await copyFile(resolve(root, "frontend/public/assets/images/pro3/1.jpg"), imageFile);
-  const product = await Product.create({ title: "Connected browser product", description: "Real browser integration fixture", SKU: "BROWSER-001", price: 25, discount: 20, stockQuantity: 12, status: "Available", category: category._id, subcategory: sub._id, company: company._id, colors: ["Navy"], sizes: ["M"], tags: ["browser"], metaTitle: "Browser product", metaDescription: "Browser integration product", images: ["/uploads/" + filename] });
+  const catalogFields = {
+    description: "Real browser integration fixture", stockQuantity: 12, status: "Available" as const,
+    category: category._id, subcategory: sub._id, company: company._id, tags: ["browser"],
+    metaTitle: "Browser product", metaDescription: "Browser integration product", images: ["/uploads/" + filename],
+  };
+  const product = await Product.create({
+    ...catalogFields, title: "Connected browser product", SKU: "BROWSER-001", price: 25, discount: 20,
+    colors: ["Navy"], sizes: ["M"],
+  });
+  const accessory = await Product.create({ ...catalogFields, title: "Silk scarf", SKU: "BROWSER-002", price: 80 });
   const api = start("API", ["dist/server.js"]); await ready("http://127.0.0.1:2024/health/ready", api);
   const next = ["node_modules/next/dist/bin/next", ...(built ? ["start"] : ["dev", "--webpack"]), "-H", "127.0.0.1", "-p"];
   const front = start("frontend", [...next, "3000"]);
@@ -109,14 +124,8 @@ try {
   await Promise.all([admin.waitForURL(/\/(en|ar)\/dashboard/, { timeout: 90000 }), admin.getByRole("button", { name: "Login", exact: true }).click()]);
   await admin.goto("http://localhost:3001/en/merchant", { waitUntil: "domcontentloaded", timeout: 90000 });
   await admin.getByRole("heading", { name: product.title, exact: true }).waitFor({ timeout: 90000 }); mark("Authenticated admin login and company merchant catalog");
-  await admin.goto(`http://localhost:3001/en/products/physical/add-product?id=${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
-  await admin.waitForFunction(() => document.querySelector<HTMLInputElement>('[name="product_name"]')?.value === "Connected browser product");
   const title = "Connected browser product edited";
-  await admin.locator('[name="product_name"]').fill(title);
-  await admin.locator('[name="product_stockquantity"]').waitFor();
-  assert.equal(await admin.locator('[name="product_stockquantity"]').inputValue(), "12");
-  await admin.getByTestId("save-physical-product").click();
-  await admin.getByText("Product updated successfully.", { exact: false }).waitFor({ timeout: 30000 });
+  await editConnectedProduct(admin, String(product._id), product.title, "name", title);
   assert.equal((await Product.findById(product._id).orFail()).title, title); mark("Existing product editor saves numeric discount and correct on-hand stock");
   store = await context.newPage(); watch(store);
   await store.goto("http://localhost:3000/en/page/account/register", { waitUntil: "domcontentloaded", timeout: 90000 });
@@ -138,11 +147,26 @@ try {
   await store.getByRole("button", { name: "Navy", exact: true }).click(); await store.getByRole("button", { name: "M", exact: true }).click();
   await store.getByTestId("buy-now").click(); await store.waitForURL(/\/page\/account\/cart/, { timeout: 30000 });
   await store.getByText(title, { exact: true }).first().waitFor();
-  const cart = (await query(context, "http://localhost:3000", "storefront", "query($id:ID!){getCart(userId:$id){totalAmount products{quantity title}}}", { id: customer.id })).getCart;
-  assert.ok(cart);
-  assert.equal(cart.totalAmount, 20); assert.equal(cart.products[0].title, title); mark("Edited product is visible to the customer and real cart uses server-discounted price");
+  const readCart = async () => (await query(context, "http://localhost:3000", "storefront", `
+    query BrowserCart($id: ID!) {
+      getCart(userId: $id) {
+        totalAmount
+        products { ProductID quantity title color size price }
+        savedProducts { ProductID quantity title color size price currentPrice }
+      }
+    }`, { id: customer.id })).getCart;
+  const variant = { ProductID: String(product._id), quantity: 1, title, size: "M", color: "Navy", price: 20 };
+  assert.deepEqual(await readCart(), { totalAmount: 20, products: [variant], savedProducts: [] });
+  mark("Edited product is visible to the customer and real cart uses server-discounted price");
   await store.evaluate(() => localStorage.removeItem("customerDetail")); await store.reload({ waitUntil: "domcontentloaded" });
   await store.getByText(title, { exact: true }).first().waitFor(); mark("Customer session recovers from server after local display storage is cleared");
+  await checkCartAndSave(store, accessory.title, evidence);
+  assert.deepEqual(await readCart(), { totalAmount: 0, products: [], savedProducts: [{ ...variant, currentPrice: 20 }] });
+  mark("Delivery estimates survive reload, one suggestion unlocks free shipping, and saving the last variant preserves its options");
+  await editConnectedProduct(admin, String(product._id), title, "price", "20");
+  assert.equal((await Product.findById(product._id).orFail()).price, 20);
+  assert.deepEqual(await readCart(), { totalAmount: 0, products: [], savedProducts: [{ ...variant, currentPrice: 16 }] });
+  mark("A real merchant price cut updates the watched unit price while retaining the original price");
   await store.setViewportSize({ width: 390, height: 844 });
   await store.goto("http://localhost:3000/ar", { waitUntil: "domcontentloaded", timeout: 90000 });
   await store.getByTestId("product-card").first().waitFor();
@@ -152,9 +176,12 @@ try {
     return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 100 && new URL(image.currentSrc).pathname === expected;
   }, "/uploads/" + filename);
   mark("Mobile product image actually decodes from the uploaded file, not the fallback placeholder");
-  assert.equal(await store.locator("html").getAttribute("dir"), "rtl");
-  assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
+  await assertArabicViewport(store);
+  mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
   await store.screenshot({ path: resolve(evidence, "storefront-mobile-ar.png"), fullPage: true });
+  await restoreInMobileCart(store, evidence);
+  assert.deepEqual(await readCart(), { totalAmount: 16, products: [{ ...variant, price: 16 }], savedProducts: [] });
+  mark("Arabic mobile mini-cart reports the drop, returns focus on Escape and restores the same variant at its live price");
   assert.ok((await query(context, "http://localhost:3000", "storefront", "mutation{logout}")).logout);
   const cookies = await context.cookies(); assert.ok(!cookies.some(cookie => cookie.name === "hs_customer_token")); assert.ok(cookies.some(cookie => cookie.name === "hs_staff_token"));
   await admin.goto("http://localhost:3001/en/merchant", { waitUntil: "domcontentloaded", timeout: 90000 });
