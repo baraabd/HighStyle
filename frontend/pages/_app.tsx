@@ -1,6 +1,7 @@
 import type { AppProps } from "next/app";
 import Head from "next/head";
 import "react-toastify/dist/ReactToastify.css";
+import "../../shared/maison.css";
 import "../styles/storefront.css";
 import "../styles/maison-editorial.css";
 import { ToastContainer } from "react-toastify/unstyled";

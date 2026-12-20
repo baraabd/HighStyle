@@ -10,6 +10,7 @@ import { buildSchema } from "../app";
 import contract = require("../Domain/commerceContracts");
 import { PUBLIC_COMMERCE_ENUMS } from "../GraphQL/support/commerceEnums";
 import { ownership, baseline as legacy, legacySources } from "./helpers/schema";
+import { expectedCatalogSource } from "./helpers/catalogContract";
 import { disposableDatabase } from "./helpers/database";
 
 // Missing dependencies must fail this suite. Never substitute stubs for these checks.
@@ -81,16 +82,21 @@ test("Mongoose validators consume the canonical tuples without changing their va
 
 test("the executable GraphQL schema preserves every legacy field, input and default", async () => {
   const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
-  const original = legacy.compositionOrder.map(file => legacySources[file]);
-  const before = makeExecutableSchema({
-    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef")], resolvers: { Upload },
+  const reconstruct = (sources: string[]) => makeExecutableSchema({
+    typeDefs: [...sources, require("../GraphQL/TypeDef/gulfTypeDef")], resolvers: { Upload },
   });
+  const before = reconstruct(legacy.compositionOrder.map(file => legacySources[file]));
+  const expected = reconstruct(legacy.compositionOrder.map(expectedCatalogSource));
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   const publicSchema = printSchema(lexicographicSortSchema(after));
-  assert.equal(publicSchema, printSchema(lexicographicSortSchema(before)));
-  // Legacy reconstruction imports the current Gulf extension. Independently pin its public surface too.
+  assert.equal(publicSchema, printSchema(lexicographicSortSchema(expected)));
   assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
+    "27659dbc558c9375a7767d0ff666e76f900c1298ac074c0ac1311429da9e6f6f",
+    "Review changes to the public catalog schema before updating this fingerprint");
+  // Legacy reconstruction imports the current Gulf extension. Independently pin its public surface too.
+  const legacySchema = printSchema(lexicographicSortSchema(before));
+  assert.equal(createHash("sha256").update(legacySchema).digest("hex"),
     "42af54cc11883de51483651155650ac16a90306abca0bca404b2aee91a5a702d",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
@@ -104,6 +110,10 @@ test("resolver assembly retains every existing operation and field resolver", ()
   const resolvers: Record<string, object> = require("../GraphQL/Resolver");
   const actual = Object.fromEntries(Object.keys(resolvers).sort().map(type => [type, Object.keys(resolvers[type]).sort()]));
   const expected = structuredClone(baseline);
+  expected.Query = [...expected.Query, "catalogCategories"].sort();
+  for (const type of ["PhysicalProduct", "DigitalProduct"]) {
+    expected[type] = [...expected[type], "averageRating", "reviewCount"].sort();
+  }
   for (const [type, fields] of Object.entries(require("../GraphQL/Resolver/gulfResolver"))) {
     assert.ok(fields && typeof fields === "object");
     expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();

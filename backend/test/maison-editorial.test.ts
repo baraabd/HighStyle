@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 test("admin theme loads after vendor SCSS", () => {
  const source = read("../src/index.scss");
- assert.ok(source.indexOf("app.scss") < source.indexOf("maison-admin.scss"));
+ assert.match(source, /app\.scss[\s\S]*maison-admin\.scss/);
 });
 test("catalog studio reads verified GraphQL products and does not invent sales", () => {
  const source=read("../src/Components/Maison/CatalogStudio.tsx");
@@ -38,23 +38,37 @@ test("admin login uses the complete HighStyle Maison panel without Multikart pla
  assert.match(form,/exampleInputPassword1/);
  assert.match(form,/md-auth-password-toggle/);
  assert.doesNotMatch(form,/SocialMediaIcons|Or log in with social platforms/);
- assert.match(theme,/\.md-auth-2027 \.md-auth-brand\{[^}]*background:#0E0E0E/);
+ assert.match(theme,/\.md-auth-brand\s*\{[^}]*background:\s*var\(--maison-deep\)/);
 });
 
-test("admin production build does not download Google Fonts", () => {
- const layout=read("../src/app/layout.tsx");
- assert.doesNotMatch(layout,/from\s+["']next\/font\/google["']/);
- assert.doesNotMatch(layout,/Inter\(\s*\{/);
+test("admin uses shared, locally served fonts without external or inline overrides", () => {
+  const layout = read("../src/app/layout.tsx");
+  const shared = read("../../shared/maison.css");
+  assert.match(layout, /index\.scss[\s\S]*shared\/maison\.css/);
+  assert.doesNotMatch(layout, /next\/font\/google|fonts\.(?:googleapis|gstatic)\.com|fontFamily/);
+  assert.match(shared, /--maison-sans:\s*[^;]*var\(--maison-arabic\)/);
+  assert.match(shared, /--maison-arabic:[^;]*sans-serif/);
+  const theme = read("../src/maison-admin.scss");
+  assert.match(theme, /body\s*\{[^}]*font-family:\s*var\(--maison-sans\)/);
+  assert.match(theme, /\[dir="rtl"\][^}]*letter-spacing:\s*normal/);
+  assert.match(theme, /:focus-visible\s*\{[^}]*outline:\s*3px solid/);
 });
 
-test("browser font loading preserves Inter, Maison typography and an offline fallback", () => {
- const layout=read("../src/app/layout.tsx");
- assert.match(layout,/family=Inter:wght@100\.\.900/);
- assert.match(layout,/fontFamily:\s*"'Inter', Arial, sans-serif"/);
- for (const family of ["Cairo", "Tajawal", "Cormorant+Garamond", "DM+Sans"]) {
-  assert.ok(layout.includes(`family=${family}:`));
- }
- assert.match(layout,/display=swap/);
+test("Sass colors used to compute vendor button states agree with shared brand and status colors", () => {
+  const variables = read("../public/assets/scss/theme/_variables.scss");
+  const shared = read("../../shared/maison.css");
+  const roles = {
+    "theme-deafult": "wine",
+    "secondary-color": "muted",
+    "success-color": "success",
+    "danger-color": "error",
+    "warning-color": "bronze",
+  };
+  for (const [variable, role] of Object.entries(roles)) {
+    const color = shared.match(new RegExp(`--maison-${role}:\\s*(#[a-f0-9]{6})`, "i"))?.[1];
+    assert.ok(color, `Missing shared color for ${role}`);
+    assert.match(variables, new RegExp(`\\$${variable}\\s*:\\s*${color}\\s*;`, "i"));
+  }
 });
 
 test("merchant catalog requires staff identity, company and a matching product permission", () => {

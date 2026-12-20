@@ -27,6 +27,8 @@ const physicalProductSchema = new Schema(
   { timestamps: true, optimisticConcurrency: true }
 );
 
+physicalProductSchema.index({ status: 1, category: 1, company: 1 });
+physicalProductSchema.index({ status: 1, subcategory: 1 });
 physicalProductSchema.index({ company: 1, bgRunId: 1, status: 1, _id: 1 });
 physicalProductSchema.index({ bgProductId: 1, bgVariationId: 1 }, {
   unique: true, partialFilterExpression: { bgProductId: { $exists: true } },

@@ -34,7 +34,7 @@ const AUTH_OPERATIONS = new Set(["login", "loginCustomer", "createCustomer", "fo
 
 const PUBLIC = new Set([
   "Query.gulfCatalog", "Query.gulfQuotes",
-  "Query.categories", "Query.category", "Query.subcategories", "Query.subcategory",
+  "Query.catalogCategories", "Query.categories", "Query.category", "Query.subcategories", "Query.subcategory",
   "Query.physicalProducts", "Query.physicalProduct", "Query.digitalProducts", "Query.digitalProduct", "Query.getReviews",
   "Mutation.login", "Mutation.loginCustomer", "Mutation.createCustomer", "Mutation.forgetPassword", "Mutation.resetPassword", "Mutation.notifyMe", "Mutation.logout",
 ]);

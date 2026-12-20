@@ -8,6 +8,7 @@ import path from "node:path";
 import contract = require("../Domain/commerceContracts");
 import { PUBLIC_COMMERCE_ENUMS, commerceEnumsSDL } from "../GraphQL/support/commerceEnums";
 import { baseline, legacySources } from "./helpers/schema";
+import { expectedCatalogSource } from "./helpers/catalogContract";
 
 const root = path.join(__dirname, "../../GraphQL/TypeDef");
 const normalize = (source: string) => source.replace(/\s+/g, " ").trim();
@@ -55,11 +56,12 @@ test("emitted public enum names and ordered values remain backward compatible", 
   assert.doesNotMatch(generated, /InventoryStatus/, "do not change the legacy String field to an enum");
 });
 
-for (const [file, previous] of Object.entries(legacySources)) {
+for (const file of Object.keys(legacySources)) {
   test(`source-level compatibility: unrelated definitions in ${file} remain unchanged`, () => {
     const current = fs.readFileSync(path.join(root, path.parse(file).name + ".ts"), "utf8").match(/gql`([\s\S]*?)`/);
     assert.ok(current, file);
-    assert.equal(normalize(withoutCentralDefinitions(current[1])), normalize(withoutCentralDefinitions(previous)));
+    const expected = expectedCatalogSource(file);
+    assert.equal(normalize(withoutCentralDefinitions(current[1])), normalize(withoutCentralDefinitions(expected)));
     for (const name of centralNames) assert.doesNotMatch(current[1], new RegExp(`enum ${name}\\b`));
     for (const name of ["ShippingAddressInput", "OrderProductInput"]) {
       assert.doesNotMatch(current[1], new RegExp(`input ${name}\\b`));

@@ -11,6 +11,8 @@ const productTypeDef = gql`
     SKU: String!
     price: Float!
     discount: Float
+    averageRating: Float
+    reviewCount: Int!
     stockQuantity: Int!
     availableQuantity: Int!
     metaTitle: String
@@ -74,6 +76,8 @@ const productTypeDef = gql`
     SKU: String!
     price: Float!
     discount: Float
+    averageRating: Float
+    reviewCount: Int!
     licenseType: LicenseType!
     fileFormat: String!
     fileSize: String!
@@ -147,16 +151,30 @@ const productTypeDef = gql`
     tags: [String!]!
   }
 
+  type CatalogCategory {
+    id: ID!
+    name: String!
+    image: String
+  }
+
+  type CatalogCategoryPage {
+    categories: [CatalogCategory!]!
+    currentPage: Int!
+    totalPages: Int!
+    total: Int!
+  }
+
   type Query {
+    catalogCategories(digital: Boolean!, pagination: PaginationInput): CatalogCategoryPage!
     merchantPhysicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean, status: ProductStatus): PhysicalProductPagination!
     merchantDigitalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean, status: ProductStatus): DigitalProductPagination!
     merchantPhysicalProduct(id: ID!): PhysicalProduct
     merchantDigitalProduct(id: ID!): DigitalProduct
     merchantProductAiEnabled: Boolean!
     physicalProduct(id: ID!): PhysicalProduct
-    physicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean): PhysicalProductPagination
+    physicalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean, categoryId: ID, subcategoryId: ID, minPrice: Float, maxPrice: Float, minRating: Float, onSale: Boolean): PhysicalProductPagination
     digitalProduct(id: ID!): DigitalProduct
-    digitalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean): DigitalProductPagination
+    digitalProducts(pagination: PaginationInput, search: String, sort: CatalogSort, inStock: Boolean, categoryId: ID, subcategoryId: ID, minPrice: Float, maxPrice: Float, minRating: Float, onSale: Boolean): DigitalProductPagination
   }
 
   enum CatalogSort {

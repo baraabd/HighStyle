@@ -1,0 +1,75 @@
+.campaign {
+  background: #e4d3bf;
+  position: relative;
+  isolation: isolate;
+}
+.campaign > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  z-index: -1;
+}
+.campaign:lang(ar) > img, .actions:lang(ar) svg { transform: scaleX(-1); }
+.content {
+  display: flex;
+  align-items: center;
+  min-height: clamp(310px, 28vw, 460px);
+  padding-block: 36px;
+}
+.copy { width: 54%; padding-inline-start: 4%; }
+.copy > span {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--maison-deep);
+  font-size: .8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .2em;
+}
+.copy > span::before { content: ""; height: 1px; width: 40px; background: currentColor; }
+.copy:lang(ar) > span { letter-spacing: normal; font-size: 1rem; }
+.campaign .copy h1 {
+  font-size: clamp(3rem, 6vw, 6rem);
+  line-height: 1.06;
+  font-weight: 500;
+  color: var(--maison-deep);
+  margin: 14px 0 32px;
+}
+.campaign .copy:lang(ar) h1 {
+  font-size: clamp(2.4rem, 4.7vw, 4.75rem);
+  line-height: 1.4;
+}
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 30px; }
+.actions a:last-child {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--maison-deep);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  font-weight: 600;
+  font-size: .9375rem;
+}
+.actions a:last-child:hover { text-decoration-thickness: 2px; }
+@media (max-width: 760px) {
+  .content { min-height: clamp(230px, 47vw, 300px); padding-block: 22px; }
+  .campaign > img { object-position: 64% center; }
+  .copy { padding-inline-start: 1%; }
+  .campaign .copy h1 { font-size: clamp(2.125rem, 7.6vw, 3.125rem); margin-block: 10px 18px; }
+  .campaign .copy:lang(ar) h1 { font-size: clamp(1.5625rem, 6.35vw, 2.5rem); }
+  .copy > span, .copy:lang(ar) > span { font-size: .75rem; letter-spacing: normal; gap: 8px; }
+  .copy > span::before { width: 18px; }
+  .actions { gap: 0 12px; }
+  .campaign .actions a:first-child { font-size: .875rem; padding: 9px 16px; min-height: 44px; }
+  .actions a:last-child { font-size: .8125rem; }
+}
+@media (max-width: 540px) {
+  .campaign > img { object-position: 68% center; }
+  .copy { width: 52%; }
+  .actions { align-items: flex-start; flex-direction: column; }
+  .content { padding-bottom: 10px; }
+}
