@@ -10,7 +10,10 @@ type ProductFields = Omit<Listing, "category" | "compatibility" | "fileFormat" |
   manualText: string | null; warrantyMonths: number | null;
   discount: number | null; description: string | null; metaTitle: string | null; metaDescription: string | null; tags: string[] | null;
 };
-export type PhysicalProduct = ProductFields & { sizes: string[] | null; colors: string[] | null; stockQuantity: number };
+export type PhysicalProduct = ProductFields & {
+  sizes: string[] | null; colors: string[] | null; stockQuantity: number;
+  deliveryDays: number | null; rainproof: boolean | null;
+};
 export type DigitalProduct = ProductFields & {
   fileFormat: string; fileSize: string; version: string | null; compatibility: string[] | null; licenseType: string;
 };
@@ -52,6 +55,8 @@ export const PHYSICAL_PRODUCT_BY_ID = gql`
       price
       discount
       stockQuantity
+      deliveryDays
+      rainproof
       metaTitle
       metaDescription
       colors

@@ -11,11 +11,13 @@ export async function assertArabicViewport(store: Page) {
 /** Reopen the real staff editor so a previous success toast cannot satisfy the next save. */
 export async function editConnectedProduct(
   admin: Page, id: string, title: string, field: "name" | "price", value: string,
+  editAttributes?: (page: Page) => Promise<void>,
 ) {
   await admin.goto(`http://localhost:3001/en/products/physical/add-product?id=${id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
   await admin.waitForFunction(expected => document.querySelector<HTMLInputElement>('[name="product_name"]')?.value === expected, title);
   assert.equal(await admin.locator('[name="product_stockquantity"]').inputValue(), "12");
   await admin.locator(`[name="product_${field}"]`).fill(value);
+  await editAttributes?.(admin);
   await admin.getByTestId("save-physical-product").click();
   await admin.getByText("Product updated successfully.", { exact: false }).waitFor();
 }

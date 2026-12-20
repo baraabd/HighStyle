@@ -15,6 +15,8 @@ const physicalProductSchema = new Schema(
     bgRunId: { type: Schema.Types.ObjectId, ref: "SyncRun" },
     bgSold: { type: Number, min: 0, validate: Number.isSafeInteger },
     ...productFields("Available"),
+    deliveryDays: { type: Number, min: 0, max: 365, validate: (days: number | null) => days === null || Number.isInteger(days) },
+    rainproof: Boolean,
     // On-hand stock includes units held by an unfinished checkout.
     stockQuantity: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
     reservedQuantity: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },

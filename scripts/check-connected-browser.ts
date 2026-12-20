@@ -2,6 +2,7 @@ import { accountJourney } from "./acceptance/account-journey.ts";
 import { assertTestServer, demoCiTarget } from "../API/shared/demo-ci-target.ts";
 import { waitForLoginHydration } from "./browser-login.ts";
 import { assertArabicViewport, checkCartAndSave, editConnectedProduct, restoreInMobileCart } from "./acceptance/cart-browser.ts";
+import { checkDiscovery, discoveryFixtures, setSearchAttributes } from "./acceptance/discovery-browser.ts";
 /** Real local Next.js + API + MongoDB acceptance. Never targets a hosted deployment. */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -126,8 +127,14 @@ try {
   await admin.goto("http://localhost:3001/en/merchant", { waitUntil: "domcontentloaded", timeout: 90000 });
   await admin.getByRole("heading", { name: product.title, exact: true }).waitFor({ timeout: 90000 }); mark("Authenticated admin login and company merchant catalog");
   const title = "Connected browser product edited";
-  await editConnectedProduct(admin, String(product._id), product.title, "name", title);
-  assert.equal((await Product.findById(product._id).orFail()).title, title); mark("Existing product editor saves numeric discount and correct on-hand stock");
+  await editConnectedProduct(admin, String(product._id), product.title, "name", title, setSearchAttributes);
+  const edited = await Product.findById(product._id).orFail();
+  assert.equal(edited.title, title);
+  assert.equal(edited.discount, 20);
+  assert.equal(edited.stockQuantity, 12);
+  assert.equal(edited.deliveryDays, 0);
+  assert.equal(edited.rainproof, false);
+  mark("Product editor preserves price and inventory and distinguishes unknown attributes from 0 and false");
   store = await context.newPage(); watch(store);
   await store.goto("http://localhost:3000/en/page/account/register", { waitUntil: "domcontentloaded", timeout: 90000 });
   await store.locator('[data-testid="register-form"][data-ready="true"]').waitFor();
@@ -215,6 +222,11 @@ try {
   assert.equal(replacement.products[0].size, "L");
   assert.equal(replacement.exchange?.status, "REQUESTED");
   mark("Arabic mobile wallet and manual, reorder, subscribe, skip, defer, instant replacement and rescheduling");
+  await store.setViewportSize({ width: 390, height: 844 });
+  await Product.insertMany(discoveryFixtures.map(item => ({
+    ...item, category: category._id, subcategory: sub._id, company: company._id, images: ["/uploads/" + filename],
+  })));
+  await checkDiscovery(store, evidence, mark);
   assert.ok((await query(context, "http://localhost:3000", "storefront", "mutation{logout}")).logout);
   const cookies = await context.cookies(); assert.ok(!cookies.some(cookie => cookie.name === "hs_customer_token")); assert.ok(cookies.some(cookie => cookie.name === "hs_staff_token"));
   await admin.goto("http://localhost:3001/en/merchant", { waitUntil: "domcontentloaded", timeout: 90000 });

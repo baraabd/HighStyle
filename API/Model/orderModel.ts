@@ -156,6 +156,9 @@ orderSchema.index({ "exchange.originalOrder": 1, "exchange.lineIndex": 1 }, {
 orderSchema.index({ dispatchStatus: 1, dispatchAfter: 1 });
 orderSchema.index({ dispatchStatus: 1, trackingAfter: 1 });
 orderSchema.index({ customer: 1, createdAt: -1 });
+orderSchema.index({ "products.productId": 1, inventoryCommittedAt: -1 }, {
+  partialFilterExpression: { paymentLive: true, paymentStatus: "PAID", orderStatus: "COMPLETED" },
+});
 orderSchema.index({ createdAt: -1, _id: -1 }, { partialFilterExpression: { bgOrderId: { $exists: true } } });
 
 const Order = mongoose.model("Order", orderSchema);

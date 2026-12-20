@@ -3,6 +3,7 @@ import exchangeTypeDef = require("./exchangeTypeDef");
 import walletTypeDef = require("./walletTypeDef");
 import replenishmentTypeDef = require("./replenishmentTypeDef");
 import savedCartTypeDef = require("./savedCartTypeDef");
+import discoveryTypeDef = require("./discoveryTypeDef");
 import gulfTypeDef = require("./gulfTypeDef");
 import { gql } from "graphql-tag";
 import commerceTypeDef = require("./commerceTypeDef");
@@ -53,6 +54,7 @@ const typeDefs = gql`
   ${walletTypeDef}
   ${replenishmentTypeDef}
   ${savedCartTypeDef}
+  ${discoveryTypeDef}
 `;
 
 export = typeDefs;

@@ -4,6 +4,7 @@ import DigitalProduct = require("../../Model/digitalProductModel");
 import CustomError = require("../../Utilities/CustomError");
 import Permission = require("../../Model/permissionModel");
 import { checkPermission } from "../../Utilities/permissionMiddleware";
+import { discoverCatalog, type DiscoveryRequest } from "../../Services/catalogDiscovery";
 import { listCatalog, type CatalogFilter } from "../../Services/catalogListing";
 import { stageProductImages } from "../../Services/productImages";
 import { companyId, refId, requireStaff, objectId, type Identity } from "../../Security/access";
@@ -19,6 +20,7 @@ type ProductFields = PurchaseFields & Partial<{
   title: string; description: string; SKU: string; price: number; discount: number;
   category: string; subcategory: string; status: ProductStatus; tags: string[];
   metaTitle: string; metaDescription: string; colors: string[]; sizes: string[];
+  deliveryDays: number | null; rainproof: boolean | null;
   stockQuantity: number; licenseType: LicenseType; fileFormat: string; fileSize: string;
   version: string; compatibility: string[];
 }>;
@@ -107,6 +109,7 @@ const remove = (kind: Kind) => allowed("Delete")((_: unknown, args: ById, ctx: I
 
 export = {
   Query: {
+    discoverCatalog: (_: unknown, args: DiscoveryRequest) => discoverCatalog(args),
     merchantPhysicalProducts: async (_: unknown, args: CatalogFilter, ctx: Identity) => listCatalog(PhysicalProduct, args, true, await merchantCompany(ctx)),
     merchantDigitalProducts: async (_: unknown, args: CatalogFilter, ctx: Identity) => listCatalog(DigitalProduct, args, false, await merchantCompany(ctx)),
     merchantPhysicalProduct: async (_: unknown, { id }: ById, ctx: Identity) => PhysicalProduct.findOne({ bgProductId: { $exists: false }, _id: objectId(id), company: await merchantCompany(ctx) }).select("+manualText"),
