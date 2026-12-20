@@ -12,13 +12,14 @@ export async function publishProductPage({ id, input }: Publication, context: Id
   if (!product) throw new CustomError("Product not found", 404);
   const conflict = () => new CustomError("Product changed. Reload the page before publishing.", 409);
   if ((product.__v ?? 0) !== input.revision) throw conflict();
-  if (!validEdit(input, product.images.length)) throw new CustomError("Invalid page content or discount", 400);
+  const photos = product.images ?? [];
+  if (!validEdit(input, photos.length)) throw new CustomError("Invalid page content or discount", 400);
 
   // The client can select an existing photo, never supply a replacement URL.
   // Leave price, availability, ownership, reservations and supplier fields alone.
   product.set("pageCopy", cleanCopy(input));
   product.discount = input.discount;
-  if (input.cover) product.images = orderedPhotos(product.images, input.cover);
+  if (input.cover) product.images = orderedPhotos(photos, input.cover);
   try {
     // optimisticConcurrency also covers changes between the read and this write.
     return await product.save();

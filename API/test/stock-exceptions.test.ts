@@ -49,6 +49,9 @@ test("only reported paid lines offer same-company alternatives and preference do
     user: { _id: staffId, company, permissions: permissions.map(entry => entry._id), role: "User" } };
   const buyer = (id: Types.ObjectId) => ({ principalType: "customer", userId: String(id), user: { _id: id } });
   const seed = { title: item.title, sizes: item.sizes, colors: item.colors, stockQuantity: 3, company, category, price: 99 };
+  await Product.insertMany(Array.from({ length: 42 }, (_, index) => ({
+    ...seed, SKU: "wrong-" + index, sizes: index % 2 ? ["L"] : ["M"], stockQuantity: index % 2 ? 3 : 1,
+  })));
   const [original, choice, other] = await Product.create([
     { ...seed, SKU: "sold", stockQuantity: 0 }, { ...seed, SKU: "free" }, { ...seed, SKU: "other", company: foreign },
   ]);

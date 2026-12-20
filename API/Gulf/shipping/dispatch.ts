@@ -11,7 +11,7 @@ const payable = {
   orderStatus: 'PENDING', disputedAt: null, refundedAmountMinor: 0,
 };
 const queued = {
-  ...payable, 'products.shortageAt': null, dispatchStatus: { $in: ['PENDING', 'RETRY'] }, externalOrderId: null,
+  ...payable, 'products.shortageAt': { $exists: false }, dispatchStatus: { $in: ['PENDING', 'RETRY'] }, externalOrderId: null,
 };
 const leaseMs = 5 * 60_000;
 const due = () => ({

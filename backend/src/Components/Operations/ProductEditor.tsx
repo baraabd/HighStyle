@@ -124,6 +124,10 @@ function EditionForm({ product, arabic, reload, onPublished, onClose }: FormProp
           {item.discount > 0 && <del><bdi>{money.format(item.price)}</bdi></del>}
           <strong><bdi>{discounted === null ? "—" : money.format(discounted / 100)}</bdi></strong>
         </div>
+        {discounted !== null && discounted < 50 && <p role="status">{tr(
+          "الحد الأدنى لإجمالي الطلب ٠٫٥٠ دولار. قد يحتاج المشتري إلى إضافة منتج آخر.",
+          "Checkout requires a USD 0.50 order total. Customers may need another item.",
+        )}</p>}
         <p>{product.status === "Available" ? tr("يشمل النشر السعر المعروض في المتجر.", "Publishing changes the storefront price.") :
           tr("سيبقى المنتج مخفيًا إلى أن تُغيّر حالة التوفر.", "This listing stays hidden until its availability changes.")}</p>
         {error && <div role="alert">

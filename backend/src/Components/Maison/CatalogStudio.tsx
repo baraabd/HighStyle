@@ -32,7 +32,8 @@ export default function CatalogStudio() {
   });
   const add = "/" + language + "/products/physical/add-product";
   const result = catalog.error ? undefined : catalog.data?.merchantPhysicalProducts;
-  const products = (result?.products ?? []).filter(product => product !== null);
+  const products = (result?.products ?? []).filter(product => product !== null)
+    .map(product => ({ ...product, units: availableUnits(product) }));
   const refresh = () => void catalog.refetch().catch(() => undefined);
 
   if (account.loading && !account.data) return <p role="status">{tr("جارٍ التحقق من الحساب…", "Checking access…")}</p>;
@@ -74,6 +75,11 @@ export default function CatalogStudio() {
           setPage(1); setTerm(""); setSearch(""); setStock(false);
         }}>{tr("إعادة ضبط", "Reset")}</button>}
       </div>
+      {result && !catalog.loading && <div className={styles.summary}>
+        <span>{tr("في هذه الصفحة", "On this page")}</span>
+        <span>{tr("منتجات متوفرة", "Available products")} <bdi>{products.filter(item => item.units > 0).length} / {products.length}</bdi></span>
+        <span>{tr("وحدات متاحة", "Free units")} <bdi>{products.reduce((sum, item) => sum + item.units, 0)}</bdi></span>
+      </div>}
       {notice && <p role="status" className={styles.success}>{notice}</p>}
       {catalog.error ? <div role="alert">{tr("تعذّر تحميل الكتالوج.", "Catalog unavailable.")}
         <button type="button" onClick={refresh}>{tr("إعادة المحاولة", "Retry")}</button></div> :
@@ -81,7 +87,7 @@ export default function CatalogStudio() {
         !products.length ? <p role="status">{tr("لا توجد منتجات مطابقة.", "No matching products.")}</p> :
         <div className={styles.grid}>{products.map(product => {
           const image = product.images?.find(path => path?.startsWith("/uploads/") && !/\.\.|\\|%2e|%2f|%5c/i.test(path));
-          const units = availableUnits(product);
+          const { units } = product;
           const cents = discountedMinor(product.price, product.discount ?? 0);
           return <article className={styles.product} key={product.id}>
             <div className={styles.portrait}>

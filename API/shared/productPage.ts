@@ -13,7 +13,9 @@ export type PageEdit = PageCopy & {
 };
 
 export function orderedPhotos(photos: readonly string[], cover: number): string[] {
-  return cover === 0 ? [...photos] : [photos[cover], ...photos.filter((_, position) => position !== cover)];
+  const first = photos[cover];
+  if (cover === 0 || first === undefined) return [...photos];
+  return [first, ...photos.filter((_, position) => position !== cover)];
 }
 
 export function validEdit(edit: PageEdit, photoCount: number): boolean {

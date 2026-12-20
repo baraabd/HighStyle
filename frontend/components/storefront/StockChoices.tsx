@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { gql, type TypedDocumentNode } from "@apollo/client";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { variantName, type StockLine } from "../../../shared/stock";
@@ -22,8 +22,17 @@ const REQUEST: TypedDocumentNode<{ requestAlternative: boolean }, Request> = gql
 export default function StockChoices({ orderId, arabic }: { orderId: string; arabic: boolean }) {
   const t = (ar: string, en: string) => arabic ? ar : en;
   const { data, error, loading, refetch } = useQuery(CHOICES, {
-    variables: { orderId }, fetchPolicy: "no-cache", notifyOnNetworkStatusChange: true,
+    variables: { orderId }, fetchPolicy: "no-cache", notifyOnNetworkStatusChange: false,
+    pollInterval: 120_000,
+    skipPollAttempt: () => typeof document === "undefined" || document.hidden,
   });
+  useEffect(() => {
+    const resume = () => {
+      if (document.visibilityState === "visible") void refetch().catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", resume);
+    return () => document.removeEventListener("visibilitychange", resume);
+  }, [refetch]);
   const [send, { loading: saving }] = useMutation(REQUEST);
   const [failed, setFailed] = useState(false);
   async function choose(lineId: string, productId: string) {

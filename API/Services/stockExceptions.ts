@@ -59,6 +59,7 @@ function loadRows(context: Identity, args: Lookup, merchant: boolean) {
 }
 
 async function liveSupplier() {
+  if (process.env.GULF_ENABLED !== "true") return null;
   try {
     const filter = await catalogFilter();
     return { ...filter, company: asId(filter.company) };
@@ -73,15 +74,19 @@ async function liveSupplier() {
 // Batch all lines in each catalog. Join only against the source tenant and
 // the same local category or supplier product family.
 async function findOptions(rows: Row[], supplier: boolean): Promise<Options[]> {
-  const ids = rows.filter(row => Boolean(row.bgOrderId) === supplier && row.products.shortageAt)
-    .map(row => row.products.productId);
-  if (!ids.length) return [];
+  const requests = rows.filter(row => Boolean(row.bgOrderId) === supplier && row.products.shortageAt)
+    .map(({ products }) => ({
+      line: products._id, source: products.productId, quantity: products.quantity,
+      size: products.size || null, color: products.color || null,
+    }));
+  if (!requests.length) return [];
   const selection = supplier ? await liveSupplier() : { bgProductId: { $exists: false } };
   if (!selection) return [];
   const family = supplier ? "bgProductId" : "category";
   const lookup: PipelineStage.Lookup = { $lookup: {
     from: Product.collection.name, as: "candidates",
-    let: { item: "$_id", company: "$company", family: "$" + family, vendor: "$bgVendorId" },
+    let: { item: "$_id", company: "$company", family: "$" + family, vendor: "$bgVendorId",
+      count: "$request.quantity", size: "$request.size", color: "$request.color" },
     pipeline: [
       { $match: {
         ...selection, status: "Available",
@@ -89,18 +94,31 @@ async function findOptions(rows: Row[], supplier: boolean): Promise<Options[]> {
           { $ne: ["$_id", "$$item"] }, { $eq: ["$company", "$$company"] },
           { $eq: ["$" + family, "$$family"] },
           ...(supplier ? [{ $eq: ["$bgVendorId", "$$vendor"] }] : []),
-          { $gt: ["$stockQuantity", { $ifNull: ["$reservedQuantity", 0] }] },
+          { $gte: [{ $ifNull: ["$reservedQuantity", 0] }, 0] },
+          { $gte: [{ $subtract: ["$stockQuantity", { $ifNull: ["$reservedQuantity", 0] }] }, "$$count"] },
+          { $cond: [
+            { $eq: ["$$size", null] },
+            { $eq: [{ $size: { $ifNull: ["$sizes", []] } }, 0] },
+            { $in: ["$$size", { $ifNull: ["$sizes", []] }] },
+          ] },
         ] },
       } },
-      { $sort: { _id: 1 } },
-      { $limit: 40 },
+      { $addFields: { sameColor: { $in: ["$$color", { $ifNull: ["$colors", []] }] } } },
+      { $sort: { sameColor: -1, _id: 1 } },
+      { $limit: 6 },
       { $project: { title: 1, status: 1, colors: 1, sizes: 1, stockQuantity: 1, reservedQuantity: 1 } },
     ],
   } };
   return Product.aggregate<Options>([
-    { $match: { _id: { $in: ids }, company: { $type: "objectId" }, [family]: { $ne: null } } },
+    { $match: { _id: { $in: requests.map(row => row.source) }, company: { $type: "objectId" }, [family]: { $ne: null } } },
+    // The same SKU may appear with different sizes or quantities. Keep each
+    // request distinct and apply eligibility before limiting the candidate set.
+    { $addFields: { request: { $filter: {
+      input: { $literal: requests }, as: "need", cond: { $eq: ["$$need.source", "$_id"] },
+    } } } },
+    { $unwind: "$request" },
     lookup,
-    { $project: { candidates: 1 } },
+    { $project: { _id: "$request.line", candidates: 1 } },
   ]).option({ maxTimeMS: 5000 }).exec();
 }
 
@@ -111,7 +129,7 @@ async function present(rows: Row[]) {
     orderId: String(_id), lineId: String(line._id), title: line.title || String(line.productId),
     quantity: line.quantity, color: line.color, size: line.size, reported: Boolean(line.shortageAt),
     requestedProductId: line.requestedProductId?.toString(), requestedTitle: line.requestedTitle,
-    alternatives: line.shortageAt ? rankAlternatives(line, options.get(String(line.productId)) ?? []) : [],
+    alternatives: line.shortageAt ? rankAlternatives(line, options.get(String(line._id)) ?? []) : [],
   }));
 }
 

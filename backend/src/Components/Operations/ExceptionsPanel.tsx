@@ -30,6 +30,8 @@ export default function ExceptionsPanel({ arabic }: { arabic: boolean }) {
   const [status, setStatus] = useState("");
   const { data, loading, error, refetch } = useQuery(QUEUE, {
     variables: args, fetchPolicy: "no-cache", notifyOnNetworkStatusChange: true,
+    pollInterval: 120_000,
+    skipPollAttempt: () => typeof document === "undefined" || document.hidden || Boolean(confirm),
   });
   const [mark, { loading: saving }] = useMutation(MARK);
   const lines = data?.merchantStockLines ?? [];
