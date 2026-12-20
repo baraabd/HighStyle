@@ -3,6 +3,8 @@
 HighStyle contains the storefront (`frontend`), Next.js administration app
 (`backend`), and GraphQL/MongoDB API (`API`).
 
+See [merchant operations](docs/commerce/MERCHANT_OPERATIONS.md) for product preview, checkout alerts and stock exceptions.
+
 ## Current mode: local development and testing
 
 Automatic CI/CD is paused. All six retained GitHub workflows require manual

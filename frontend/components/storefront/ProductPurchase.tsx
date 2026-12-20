@@ -5,7 +5,7 @@ import useStoreText from "./useStoreText";
 import Icon from "./Icon";
 import ProductPrice from "./ProductPrice";
 
-export default function ProductPurchase({ item: product }: { item: Product }) {
+export default function ProductPurchase({ item: product, preview = false }: { item: Product; preview?: boolean }) {
   const { text } = useStoreText();
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
@@ -16,7 +16,7 @@ export default function ProductPurchase({ item: product }: { item: Product }) {
   const stock = availableUnits(product, kind);
   const price = discountedAmount(product);
   const available = stock > 0 && price !== null;
-  const submit = (checkout: boolean) => add(product, { quantity, color, size, checkout, kind });
+  const submit = (checkout: boolean) => !preview && add(product, { quantity, color, size, checkout, kind });
   return <div className="hs-detail">
     <span className="hs-eyebrow">{product.category?.name || (digital ? text("digital") : "HIGHSTYLE")}</span>
     <h1>{product.title}</h1>
@@ -26,7 +26,7 @@ export default function ProductPurchase({ item: product }: { item: Product }) {
     {!!product.sizes?.length && <fieldset className="hs-options"><legend>{text("chooseSize")}</legend><div>{product.sizes.map(value => <button key={value} type="button" onClick={() => setSize(value)} aria-pressed={size === value} disabled={!!busyId}>{value}</button>)}</div></fieldset>}
     <div className="hs-detail-quantity"><span>{text("quantity")}</span><div className="hs-quantity"><button type="button" onClick={() => setQuantity(previous => previous - 1)} disabled={quantity <= 1 || !!busyId || !available} aria-label={text("decrease")}><Icon name="minus" size={18} /></button><output aria-label={text("quantity")}>{quantity}</output><button type="button" onClick={() => setQuantity(previous => previous + 1)} disabled={quantity >= stock || !!busyId || !available} aria-label={text("increase")}><Icon name="plus" size={18} /></button></div></div>
     {error && <p className="hs-notice hs-notice-error" role="alert">{error}</p>}
-    <div className="hs-detail-actions"><button data-testid="add-to-cart" type="button" className="hs-button hs-button-outline" disabled={!available || !!busyId} onClick={() => submit(false)}>{text(busyId ? "adding" : "add")}<Icon name="bag" size={19} /></button><button data-testid="buy-now" type="button" className="hs-button" disabled={!available || !!busyId} onClick={() => submit(true)}>{text("buyNow")}<Icon name="arrow" size={19} /></button></div>
+    <div className="hs-detail-actions"><button data-testid="add-to-cart" type="button" className="hs-button hs-button-outline" disabled={preview || !available || !!busyId} onClick={() => submit(false)}>{text(busyId ? "adding" : "add")}<Icon name="bag" size={19} /></button><button data-testid="buy-now" type="button" className="hs-button" disabled={preview || !available || !!busyId} onClick={() => submit(true)}>{text("buyNow")}<Icon name="arrow" size={19} /></button></div>
     <p className="hs-detail-note"><Icon name="info" size={16} />{text("stockNote")}</p>
     <section className="hs-detail-description"><h2>{text("description")}</h2><p>{product.description}</p>{product.SKU && <dl><div><dt>{text("sku")}</dt><dd>{product.SKU}</dd></div></dl>}{digital && <dl>{[["Format", product.fileFormat], ["Version", product.version], ["Size", product.fileSize], ["Compatibility", product.compatibility?.join(", ")]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}</section>
   </div>;

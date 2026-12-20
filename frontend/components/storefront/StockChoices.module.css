@@ -1,0 +1,9 @@
+.choices { background: #f8f5ed; border: 1px solid #e6decb; border-radius: 1.25rem; padding: clamp(1rem, 3vw, 2rem); text-align: start; color: #242721; overflow-wrap: anywhere; }
+.choices h2, .choices h3 { font-size: 1.2rem; margin-block: 0 .45rem; line-height: 1.45; }
+.choices h3 { font-size: 1rem; }
+.choices p { color: #4a5049; margin-block: .4rem; line-height: 1.65; }
+.choices article { border-block-start: 1px solid #ddd6c9; margin-block-start: 1rem; padding-block-start: 1rem; }
+.choices article > div { background: white; border-radius: .75rem; margin-block-start: .65rem; padding: .8rem; display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.choices button { min-height: 44px; padding: .6rem 1rem; border: none; border-radius: .7rem; color: white; background: #223b33; font: inherit; cursor: pointer; }
+.choices button:disabled { background: #e4ede8; color: #1b4c37; cursor: default; }
+.choices button:focus-visible { outline: 3px solid #996b3d; outline-offset: 3px; }

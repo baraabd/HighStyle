@@ -4,11 +4,11 @@ import { connection, Types, type Model } from "mongoose";
 import { PaymentService } from "./payment";
 import { type Checkout, delivery, productId } from "./address";
 import { BrandsGatewayClient } from "./catalog";
-import { type CatalogRow, vendorIds } from "./catalog/products";
+import { type CatalogRow } from "./catalog/products";
 import { check, checkoutReady, digest, PricingService, ShippingService } from "./pricing";
 import { TapProvider } from "./tap";
 import Order = require("../Model/orderModel");
-import Run = require("../Model/syncRunModel");
+import { catalogFilter } from "./catalog/live";
 import { checkoutUrls, reservationDetails } from "../Services/checkout";
 import { availableQuantity, reserveInventory } from "../Services/inventory";
 
@@ -19,14 +19,6 @@ export type SessionOrder = InstanceType<typeof Order>;
 type Quote = ReturnType<ShippingService["quotes"]>[number];
 type Sku = Item & { _id: Types.ObjectId };
 const Product: Model<Item> = require("../Model/physicalProductModel");
-
-async function catalogFilter() {
-  const company = process.env.GULF_COMPANY_ID;
-  check(productId.safeParse(company).success, "Gulf catalog configuration unavailable", 503);
-  const completed = await Run.findOne({ company, status: "SUCCEEDED" }).select("updatedAt").sort({ createdAt: -1 }).lean();
-  check(completed && completed.updatedAt.getTime() > Date.now() - 45 * 60_000, "Refresh supplier inventory before shopping", 503);
-  return { company, bgRunId: completed._id, bgVendorId: { $in: [...vendorIds()] }, status: "Available" };
-}
 
 function requestDigest(userId: string, input: Checkout) {
   const { requestKey: _key, ...details } = input;

@@ -15,6 +15,15 @@ const physicalProductSchema = new Schema(
     bgRunId: { type: Schema.Types.ObjectId, ref: "SyncRun" },
     bgSold: { type: Number, min: 0, validate: Number.isSafeInteger },
     ...productFields("Available"),
+    pageCopy: {
+      type: new Schema({
+        titleAr: { type: String, maxlength: 160, default: "" },
+        titleEn: { type: String, maxlength: 160, default: "" },
+        storyAr: { type: String, maxlength: 4000, default: "" },
+        storyEn: { type: String, maxlength: 4000, default: "" },
+      }, { _id: false }),
+      default: undefined,
+    },
     // On-hand stock includes units held by an unfinished checkout.
     stockQuantity: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
     reservedQuantity: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
@@ -27,6 +36,7 @@ const physicalProductSchema = new Schema(
   { timestamps: true, optimisticConcurrency: true }
 );
 
+physicalProductSchema.index({ company: 1, category: 1, status: 1, _id: 1 });
 physicalProductSchema.index({ company: 1, bgRunId: 1, status: 1, _id: 1 });
 physicalProductSchema.index({ bgProductId: 1, bgVariationId: 1 }, {
   unique: true, partialFilterExpression: { bgProductId: { $exists: true } },

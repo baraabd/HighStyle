@@ -7,7 +7,7 @@ import mongoose from "mongoose";
 import { OrderDispatchService, TrackingService } from "../Gulf/shipping";
 import { orderBody, checkRemote, methodId, labelBody, parsePurchase, selectVendor } from "../Gulf/shipping/contracts";
 import { parcels, advanceShipment } from "../Gulf/shipping/parcels";
-import { BrandsGatewayClient, SupplierRejected, type SupplierOrder, type SupplierCheckout, type CreateOrder } from "../Gulf/catalog/supplier";
+import { BrandsGatewayClient, SupplierRejected, SupplierShortage, type SupplierOrder, type SupplierCheckout, type CreateOrder } from "../Gulf/catalog/supplier";
 import Order = require("../Model/orderModel");
 import Product = require("../Model/physicalProductModel");
 import Shipment = require("../Model/shipmentModel");
@@ -143,6 +143,32 @@ test("dispatch switch is closed by default", async () => {
 });
 
 const enabled = process.env.RUN_DB_TESTS === "true";
+test("a confirmed supplier shortage holds the paid line and blocks retries before any supplier write", {
+  skip: !enabled, timeout: 30000,
+}, async t => {
+  const previous = { ...process.env };
+  t.after(() => { process.env = previous; });
+  process.env.GULF_DISPATCH_ENABLED = "true";
+  t.after(await disposableDatabase());
+  const id = String(order._id);
+  await Order.create({ ...order, inventoryStatus: "COMMITTED", paymentStatus: "PAID",
+    dispatchStatus: "PENDING", paymentLive: true,
+    products: [{ ...order.products[0], productType: "PHYSICAL", title: "Test" }] });
+  let checks = 0;
+  let writes = 0;
+  const provider = Object.assign(new BrandsGatewayClient(), {
+    recheck: async () => { checks++; throw new SupplierShortage("BG_OUT_OF_STOCK"); },
+    createOrder: async () => { writes++; return remote; },
+  } satisfies Partial<BrandsGatewayClient>);
+  const dispatch = new OrderDispatchService(provider);
+  assert.equal(await dispatch.dispatchPending(), 0);
+  const held = await Order.findById(id).orFail();
+  assert.ok(held.products[0].shortageAt instanceof Date);
+  assert.equal(held.dispatchError, "OUT_OF_STOCK");
+  assert.equal(await dispatch.retry(id), false);
+  assert.deepEqual({ checks, writes }, { checks: 1, writes: 0 });
+});
+
 test("MongoDB atomic dispatch, retries and shipment timeline with durable milestone notices", {
   skip: enabled ? false : "Requires a disposable replica set",
 }, async () => {

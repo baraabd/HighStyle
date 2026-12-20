@@ -27,13 +27,14 @@ function fixture(overrides = {}, concurrentWrite = false) {
   return { order, writes, invoke };
 }
 
-test("fulfillment uses a compare-and-set write without changing financial state", async () => {
+test("fulfillment rejects open shortages in its compare-and-set write and preserves financial state", async () => {
   const f = fixture();
   const result = await f.invoke("SHIPPED");
   assert.equal(result.orderStatus, "SHIPPED");
   assert.equal(f.writes.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(f.writes[0])), {
-    filter: { _id: f.order._id, orderStatus: "PENDING", paymentStatus: "PAID" },
+    filter: { _id: f.order._id, orderStatus: "PENDING", paymentStatus: "PAID",
+      "products.shortageAt": { $exists: false } },
     update: { $set: { orderStatus: "SHIPPED" } }, options: { returnDocument: "after", runValidators: true },
   });
 });

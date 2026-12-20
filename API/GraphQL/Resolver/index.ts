@@ -24,7 +24,10 @@ import { secureResolvers } from "../../Security/resolverPolicy";
 
 import gulfResolver = require("./gulfResolver");
 
+import operationsResolver = require("./operationsResolver");
+
 const resolver = mergeResolvers([
+  { name: "operations", resolvers: operationsResolver },
   { name: "gulf", resolvers: gulfResolver },
   { name: "users", resolvers: userResolver },
   { name: "customers", resolvers: customerResolver },
