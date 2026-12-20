@@ -255,3 +255,53 @@ test("MongoDB sync lease, reservations, committed stock, safe expiry and catalog
     await dispose();
   }
 });
+
+test("A malformed feed or a late unique-index conflict preserves the entire published snapshot", {
+  skip: process.env.RUN_DB_TESTS !== "true", timeout: 30000,
+}, async t => {
+  configure(t);
+  process.env.GULF_COMPANY_ID = String(new mongoose.Types.ObjectId());
+  process.env.GULF_CATALOG_SOURCE = "CSV";
+  process.env.BG_FEED_URL = "https://feed.example/catalog.csv";
+  t.after(await disposableDatabase());
+  let feed = csv;
+  const download = t.mock.method(globalThis, "fetch", async () => new Response(feed));
+  const client = new BrandsGatewayClient();
+  const catalog = new CatalogSyncService(client, new FeedService(client));
+  const initial = await catalog.sync();
+  const published = await Product.find().lean();
+  assert.equal(published.length, 1);
+  assert.equal(String(published[0].bgRunId), initial.id);
+
+  const firstBatch = csv.replace("11.99", "25.00") + Array.from({ length: 99 },
+    (_, index) => String(index + 5) + ",11,style-" + index + ",Shirt,4.00,2,New\n").join("");
+  for (const [lastRow, errorCode] of [
+    ["104,11,last,Shirt,broken,1,New", "BG_INVALID_RECORD"],
+    ["104,11,abc,Shirt,1.00,1,New", "BG_DUPLICATE_SKU"],
+    ["4,11,changed,Shirt,1.00,1,New", "BG_SKU_CONFLICT"],
+  ]) {
+    feed = firstBatch + lastRow;
+    await assert.rejects(catalog.sync(), { message: errorCode });
+    assert.deepEqual(await Product.find().lean(), published);
+    assert.equal(await Run.countDocuments({ status: "FAILED", errorCode }), 1);
+    assert.equal(await Run.countDocuments({ activeKey: { $exists: true } }), 0);
+  }
+  feed = firstBatch + "104,11,last,Shirt,1.00,1,New";
+  const timeout = t.mock.method(Product.collection, "bulkWrite", async () => {
+    throw Object.assign(new Error("MaxTimeMSExpired"), { code: 50 });
+  });
+  await assert.rejects(catalog.sync(), { message: "BG_PUBLISH_TIMEOUT" });
+  assert.deepEqual(await Product.find().lean(), published);
+  assert.equal(await Run.countDocuments({ status: "FAILED", errorCode: "BG_PUBLISH_TIMEOUT" }), 1);
+  timeout.mock.restore();
+  download.mock.mockImplementationOnce(async () => {
+    await Run.updateOne({ status: "RUNNING" }, { $set: { leaseUntil: new Date(0) } });
+    return new Response(feed);
+  });
+  await assert.rejects(catalog.sync(), { message: "BG_LEASE_EXPIRED" });
+  assert.deepEqual(await Product.find().lean(), published);
+  const updated = await catalog.sync();
+  assert.equal(updated.count, 101);
+  assert.equal(await Product.countDocuments({ bgRunId: updated.id }), updated.count);
+  assert.equal((await Product.findById(published[0]._id).orFail()).bgCostCents, 2500);
+});
