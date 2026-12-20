@@ -4,16 +4,16 @@ import Pagination, { usePagination } from "@/CommonComponents/Pagination";
 import { DELETE_USER } from "@/GraphQL/Mutations/userMutations";
 import { USER_LIST, type Staff } from "@/GraphQL/Queries/userQueries";
 import { useAppSelector } from "@/Redux/Hooks";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import Link from "next/link";
 import { Fragment, useState } from "react";
 import { toast } from "react-toastify";
-import { Button, Card, CardBody, CardHeader, Container, Modal, ModalBody, ModalFooter, ModalHeader, Spinner } from "reactstrap";
+import ActionDialog from "@/CommonComponents/ActionDialog";
+import Spinner from "@/CommonComponents/Spinner";
 
 const UserList = () => {
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [isDeleteId, setIsDeleteId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const pager = usePagination();
 
   const { data, loading, error, refetch } = useQuery<{ users: { users: Pick<Staff, "id" | "image" | "firstname" | "lastname" | "email">[]; totalCount: number } }>(USER_LIST, { variables: { page: pager.page, limit: pager.limit } });
@@ -28,13 +28,14 @@ const UserList = () => {
   if (error) return <p>{t("user.userlist.fetchError")}</p>;
 
   const handleDeleteUser = async () => {
+    if (!deleteId) return;
     try {
       const { data } = await deleteUser({
-        variables: { userId: isDeleteId },
+        variables: { userId: deleteId },
       });
       if (!data?.deleteUser.success) throw new Error("Deletion failed");
       toast.success(t("toast.success.userDeleted"));
-      setModalOpen(false);
+      setDeleteId(null);
       await refetch();
     } catch (error) {
       console.error("Error deleting User:", error);
@@ -42,23 +43,22 @@ const UserList = () => {
     }
   }
 
-  const toggleModal = () => setModalOpen(!modalOpen);
   const lang = i18LangStatus;
 
   return (
     <Fragment>
       <CommonBreadcrumb title={t("user.userlist.title")} parent={t("user.userlist.users")} />
-      <Container fluid>
-        <Card>
-          <CardHeader>
+      <div className="container-fluid">
+        <div className="card">
+          <div className="card-header">
             <h5>{t("user.userlist.title")}</h5>
-          </CardHeader>
-          <CardBody>
+          </div>
+          <div className="card-body">
             <div className="btn-popup pull-right">
               <Link href={`/${lang}/users/create-user`}>
-                <Button color="secondary">
+                <button className="btn btn-secondary" type="submit">
                   {t("user.userlist.create_user")}
-                </Button>
+                </button>
               </Link>
             </div>
             <div className="clearfix"></div>
@@ -94,10 +94,7 @@ const UserList = () => {
                                 <i className="fa fa-pencil" style={{ color: "rgb(40, 167, 69)", fontSize: "18px" }} />
                               </span>
                             </Link>
-                            <span style={{ cursor: "pointer" }} onClick={() => {
-                              setIsDeleteId(user.id);
-                              toggleModal();
-                            }}>
+                            <span style={{ cursor: "pointer" }} onClick={() => setDeleteId(user.id)}>
                               <i className="fa fa-trash" style={{ color: "#e4566e", fontSize: "18px" }} />
                             </span>
                           </div>
@@ -119,19 +116,19 @@ const UserList = () => {
               count={data?.users.totalCount}
               {...pager}
             />
-          </CardBody>
-        </Card>
-      </Container>
-      <Modal isOpen={modalOpen} toggle={toggleModal} className="modal-dialog-centered">
-        <ModalHeader toggle={toggleModal}>{t("user.userlist.confirm_deletion")}</ModalHeader>
-        <ModalBody>
-          {t("user.userlist.confirm_message")}
-        </ModalBody>
-        <ModalFooter>
-          <Button color="secondary" onClick={toggleModal}> {t("user.userlist.cancel")}</Button>
-          <Button color="primary" onClick={handleDeleteUser}> {t("user.userlist.delete")}</Button>
-        </ModalFooter>
-      </Modal>
+          </div>
+        </div>
+      </div>
+      {deleteId && <ActionDialog
+        title={t("user.userlist.confirm_deletion")}
+        confirm={t("user.userlist.delete")}
+        cancel={t("user.userlist.cancel")}
+        onDismiss={() => setDeleteId(null)}
+        onConfirm={handleDeleteUser}
+        destructive
+      >
+        {t("user.userlist.confirm_message")}
+      </ActionDialog>}
     </Fragment>
   );
 };

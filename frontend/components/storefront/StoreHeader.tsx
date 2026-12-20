@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useApolloClient, useMutation, useQuery } from "@apollo/client";
+import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import LocalLink from "../LocalLink";
 import { isLocale, merchantPortalHref, supportedLocales } from "./commerce";

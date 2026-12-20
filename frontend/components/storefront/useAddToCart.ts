@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import { useRouter } from "next/router";
-import { toast } from "react-toastify";
+import { toast } from "react-toastify/unstyled";
 import { CREATE_ADD_TO_CART } from "../../GraphQL/Mutations/cartMutations";
 import { discountedMinor } from "../../../API/Domain/catalogMoney";
 import { availableUnits, type Product, type ProductKind } from "./commerce";

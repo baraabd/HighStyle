@@ -1,8 +1,7 @@
 import SalesOrders from "@/Components/Sales/SaleOrders";
-import { Button } from "reactstrap";
 import { INVOICE_SEND_EMAIL } from "@/GraphQL/Mutations/invoiceMutations";
 import type { SalesOrder } from "@/Components/Sales/order";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import { useAppSelector } from "@/Redux/Hooks";
 import { toast } from "react-toastify";
 
@@ -40,12 +39,16 @@ export default function Invoice() {
   };
 
   return <SalesOrders title={arabic ? "الفواتير" : "Invoices"} actions={item => <>
-    <Button color="primary" size="sm" onClick={() => download(item)} disabled={item.paymentStatus === "PENDING" || !item.user}>
+    <button className="btn btn-primary btn-sm" type="button" onClick={() => download(item)} disabled={item.paymentStatus === "PENDING" || !item.user}>
       {arabic ? "تنزيل" : "Download"}
-    </Button>{" "}
-    {item.isGulf === false && <Button color="success" size="sm" onClick={() => sendEmail(item)}
-      disabled={loading || !item.user || !item.shippingAddress || item.paymentStatus === "PENDING"}>
+    </button>{" "}
+    {item.isGulf === false && <button
+                                className="btn btn-success btn-sm"
+                                type="button"
+                                onClick={() => sendEmail(item)}
+                                disabled={loading || !item.user || !item.shippingAddress || item.paymentStatus === "PENDING"}
+                              >
       {arabic ? "إرسال بالبريد" : "Send email"}
-    </Button>}
+    </button>}
   </>} />;
 }

@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useState, useRef } from "react";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { CREATE_PHYSICAL_PRODUCT, UPDATE_PHYSICAL_PRODUCT } from "../../../../GraphQL/Mutations/productMutation";
 import { PHYSICAL_PRODUCT_BY_ID, type PhysicalProduct } from "@/GraphQL/Queries/productQueries";
 import { useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
-import { Button, Card, CardBody, Col, Container, Row, Spinner } from "reactstrap";
+import Spinner from "@/CommonComponents/Spinner";
 import ProductCodePrice from "./ProductCodeAndPrice";
 import CommonDropzone from "@/CommonComponents/CommonDropzone";
 import ProductSizeAndDescription from "./ProductSizeAndDescription";
@@ -106,24 +106,24 @@ const AddProduct = () => {
           images: photo && images.length < 5 && !images.includes(photo) ? [...images, photo] : images };
       });
     }} />}
-    <Container fluid className="md-product-editor"><Row><Col sm="12"><Card className="md-editor-card">
+    <div className="container-fluid md-product-editor"><div className="row"><div className="col-sm-12"><div className="card md-editor-card">
       <CommonCardHeader title={id ? t("modalTitle.editProduct") : t("modalTitle.addProduct")} />
-      <CardBody><Row className="product-adding">
-        <Col xl="5">
+      <div className="card-body"><div className="row product-adding">
+        <div className="col-xl-5">
           <CommonDropzone formData={formData} setFormData={setFormData} />
           {errors.images && <p role="alert">{errors.images}</p>}
-        </Col>
-        <Col xl="7"><div className="needs-validation add-product-form">
+        </div>
+        <div className="col-xl-7"><div className="needs-validation add-product-form">
           <ProductCodePrice formData={formData} setFormData={setFormData} errors={errors} />
           <TotalProducts formData={formData} setFormData={setFormData} errors={errors} />
           <ProductSizeAndDescription formData={formData} setFormData={setFormData} errors={errors} />
           <div className="offset-xl-3 offset-sm-4">
-            <Button type="submit" data-testid="save-physical-product" disabled={saving} onClick={handleValidSubmit} color="primary">{id ? t("physical.addProduct.edit") : t("physical.addProduct.add")}</Button>
-            <Button type="button" color="light" disabled={saving} onClick={() => setFormData(initialFormState)}>{t("physical.addProduct.discard")}</Button>
+            <button className="btn btn-primary" type="submit" data-testid="save-physical-product" disabled={saving} onClick={handleValidSubmit}>{id ? t("physical.addProduct.edit") : t("physical.addProduct.add")}</button>
+            <button className="btn btn-light" type="button" disabled={saving} onClick={() => setFormData(initialFormState)}>{t("physical.addProduct.discard")}</button>
           </div>
-        </div></Col>
-      </Row></CardBody>
-    </Card></Col></Row></Container>
+        </div></div>
+      </div></div>
+    </div></div></div></div>
   </Fragment>;
 };
 export default AddProduct;

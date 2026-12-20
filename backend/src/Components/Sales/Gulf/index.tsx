@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useApolloClient, useQuery } from "@apollo/client";
+import { useApolloClient, useQuery } from "@apollo/client/react";
 import { RefreshCw, RotateCcw, Truck } from "react-feather";
 import { isAccessDenied, GET_USER } from "@/GraphQL/Queries/userQueries";
 import { needsReview, shippingDeadline } from "./actions";
@@ -134,7 +134,7 @@ function Console({ locale, t }: Language) {
   const { data, error, loading, refetch } = useQuery(OPERATIONS, {
     variables: { page, limit }, fetchPolicy: "no-cache", notifyOnNetworkStatusChange: true,
   });
-  const denied = error?.graphQLErrors.some(isAccessDenied);
+  const denied = isAccessDenied(error);
   const execute: Execute = async (name, variables) => {
     if (lock.current || loading || error) return;
     lock.current = true;

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
-import { toast } from "react-toastify";
+import { toast } from "react-toastify/unstyled";
 import CommonLayout from "../../../components/shop/common-layout";
 import LocalLink from "../../../components/LocalLink";
 import { orderDate } from "../../../components/storefront/OrderSummary";

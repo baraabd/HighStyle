@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": ">=22.16 <25"
+    "node": "^22.22.2 || ^24.15.0 || ^26.0.0"
   },
   "scripts": {
     "setup:local": "node --experimental-strip-types scripts/local-setup.ts",
@@ -38,8 +38,9 @@
   },
   "type": "module",
   "devDependencies": {
-    "@types/node": "22.20.8",
-    "playwright-core": "1.62.1",
-    "typescript": "5.9.3"
-  }
+    "@types/node": "26.6.12",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2"
+  },
+  "packageManager": "npm@12.2.3"
 }

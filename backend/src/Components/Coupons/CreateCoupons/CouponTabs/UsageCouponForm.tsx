@@ -1,5 +1,4 @@
 import type { CouponProps } from "./index";
-import { Col, Form, FormGroup, Input, Label, Row } from "reactstrap";
 import { ChangeEvent } from "react";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
@@ -15,15 +14,16 @@ const UsageForm = ({ formData, setFormData, errors }: CouponProps) => {
   };
 
   return (
-    <Form className="needs-validation" noValidate>
+    <form className="needs-validation" noValidate>
       <h4>{t("coupon.addcoupon.usage_limits")}</h4>
-      <FormGroup>
-        <Row>
-          <Col xl="3" md="4">
-            <Label>{t("coupon.addcoupon.per_limit")}</Label>
-          </Col>
-          <Col md="7">
-            <Input
+      <div className="mb-3">
+        <div className="row">
+          <div className="col-md-4 col-xl-3">
+            <label className="form-label">{t("coupon.addcoupon.per_limit")}</label>
+          </div>
+          <div className="col-md-7">
+            <input
+              className="form-control"
               id="validationCustom6"
               type="number"
               name="usageLimit"
@@ -31,16 +31,17 @@ const UsageForm = ({ formData, setFormData, errors }: CouponProps) => {
               onChange={handleInputChange}
             />
             {errors?.usageLimit && <div className="errorMsg">{errors?.usageLimit}</div>}
-          </Col>
-        </Row>
-      </FormGroup>
-      <FormGroup>
-        <Row>
-          <Col xl="3" md="4">
-            <Label>{t("coupon.addcoupon.per_customer")}</Label>
-          </Col>
-          <Col md="7">
-            <Input
+          </div>
+        </div>
+      </div>
+      <div className="mb-3">
+        <div className="row">
+          <div className="col-md-4 col-xl-3">
+            <label className="form-label">{t("coupon.addcoupon.per_customer")}</label>
+          </div>
+          <div className="col-md-7">
+            <input
+              className="form-control"
               id="validationCustom7"
               type="number"
               name="perCustomerLimit"
@@ -48,10 +49,10 @@ const UsageForm = ({ formData, setFormData, errors }: CouponProps) => {
               onChange={handleInputChange}
             />
             {errors?.perCustomerLimit && <div className="errorMsg">{errors?.perCustomerLimit}</div>}
-          </Col>
-        </Row>
-      </FormGroup>
-    </Form>
+          </div>
+        </div>
+      </div>
+    </form>
   );
 };
 

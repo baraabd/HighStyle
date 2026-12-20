@@ -56,7 +56,7 @@ Enter secrets directly in GitHub's protected environment and provider secret man
 
 Keep Stripe, webhook, SMTP, JWT and database secrets on the API service. Storefront/admin build settings may expose only their intended public API URL and other public configuration. The misleading legacy variable `NEXT_PUBLIC_API_KEY` is an API **base URL**, never a credential. The public GraphQL endpoint uses `NEXT_PUBLIC_GRAPHQL_ENDPOINT`.
 
-Configure Railway's API root directory as `/API`, startup as `npm start`, and readiness path `/health/ready`. The prestart hook compiles TypeScript, so its environment must include the locked API development dependencies, including the compiler. Verify `dist/server.js` starts with Node.js 22.16 through 24 before accepting this configuration. The CLI uploads the repository root to preserve that configured subdirectory. `.railwayignore` excludes browser applications, development outputs, local environment files and credential-like browser state. Keep production MongoDB, volumes, SMTP and domains isolated from staging. The workflow does not create databases, run destructive migrations, or copy customer records.
+Configure Railway's API root directory as `/API`, startup as `npm start`, and readiness path `/health/ready`. The prestart hook compiles TypeScript, so its environment must include the locked API development dependencies, including the compiler. Verify `dist/server.js` starts with Node.js 26.15.1 LTS before accepting this configuration. The CLI uploads the repository root to preserve that configured subdirectory. `.railwayignore` excludes browser applications, development outputs, local environment files and credential-like browser state. Keep production MongoDB, volumes, SMTP and domains isolated from staging. The workflow does not create databases, run destructive migrations, or copy customer records.
 
 The production Railway project must be named `highstyle-production`, its environment `production`, and the API service `highstyle-api`. The Vercel storefront project must be `highstyle-production-web`, `highstyle-web`, `highstyle-production-storefront`, or `highstyle-storefront`; the admin must be `highstyle-production-admin` or `highstyle-admin`. Explicit provider IDs, team membership, resource names, monorepo roots and API domain ownership are all checked. Known HighStyle staging project/service IDs are independently rejected even if renamed. An unrelated HSM resource cannot become a release target by changing only a workflow variable.
 
@@ -81,7 +81,7 @@ Reviewers remain responsible for the exact code they approve. An evidence schema
 
 ## Local verification
 
-Use Node.js 22.16 through 24 (`>=22.16 <25`) and install the four dependency
+Use Node.js 26.15.1 LTS and npm 12.2.3 and install the four dependency
 trees in the [local guide](LOCAL_ONLY_WORKFLOW.md). From the repository root run
 
 ```bash
@@ -102,7 +102,7 @@ SHA before a future, authorized acceptance run.
 
 In an approved hosted phase, build the API with `npm run build:api` first.
 The full suite uses `node --experimental-strip-types scripts/acceptance/hosted-purchase.ts`.
-Append `--browser-smoke` for the application browser journey alone. Set `PLAYWRIGHT_MODULE` to the installed Playwright `index.mjs` file and `HOSTED_ACCEPTANCE_OUTPUT` to a temporary JSON output path. The workflow installs pinned Playwright 1.65.1 and Chromium, Firefox and WebKit. It invokes real browser binaries; WebKit with a mobile viewport is not a physical iPhone or the Safari application.
+Append `--browser-smoke` for the application browser journey alone. Set `PLAYWRIGHT_MODULE` to the installed Playwright `index.mjs` file and `HOSTED_ACCEPTANCE_OUTPUT` to a temporary JSON output path. The workflow installs pinned Playwright 1.66.1 and Chromium, Firefox and WebKit. It invokes real browser binaries; WebKit with a mobile viewport is not a physical iPhone or the Safari application.
 
 Fixture writes require `ALLOW_STAGING_FIXTURES=true`, a healthy hosted release identifying itself as staging at the exact checked-out commit, and a writable replica-set database named `highstyle_staging` or `highstyle_staging_<suffix>`. A newly created product is read back through the hosted API to verify that the API and test database agree. The test leaves labeled synthetic audit records, expires its own unfinished checkouts where possible, and hides its unreserved test products afterward. It never drops databases or deletes financial history.
 

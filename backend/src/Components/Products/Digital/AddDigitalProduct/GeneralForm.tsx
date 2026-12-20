@@ -1,7 +1,6 @@
 import { textField, licenseTypes } from "@/utils/validation";
 import type { DigitalProps } from "./index";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
-import { Card, CardBody, FormGroup, Input, Label } from "reactstrap";
 import { useCategoryOptions } from "@/Components/Products/CategoryOptions";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
@@ -15,15 +14,16 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
   const { categories, subcategories } = useCategoryOptions("Digital", formData.category);
 
   return (
-    <Card>
+    <div className="card">
       <CommonCardHeader title={t("digital.add_product.General")} />
-      <CardBody>
+      <div className="card-body">
         <div className="digital-add needs-validation">
-          <FormGroup>
-            <Label className="col-form-label pt-0">
+          <div className="mb-3">
+            <label className="col-form-label pt-0">
               <span>*</span> {t("digital.add_product.Title")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom01"
               type="text"
               name="title"
@@ -32,12 +32,13 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.title && <div className="errorMsg">{errors?.title}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label pt-0">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label pt-0">
               <span>*</span> {t("digital.add_product.SKU")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom02"
               type="text"
               name="SKU"
@@ -46,11 +47,11 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.SKU && <div className="errorMsg">{errors?.SKU}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Categories")}
-            </Label>
+            </label>
             <select
               className="form-select"
               name="category"
@@ -62,11 +63,11 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               {categories}
             </select>
             {errors?.category && <div className="errorMsg">{errors?.category}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Subcategory")}
-            </Label>
+            </label>
             <select
               className="form-select"
               name="subcategory"
@@ -78,12 +79,13 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               {subcategories}
             </select>
             {errors?.subcategory && <div className="errorMsg">{errors?.subcategory}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Product Price")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom03"
               type="text"
               name="price"
@@ -92,12 +94,13 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.price && <div className="errorMsg">{errors?.price}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Compatibility")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom04"
               type="text"
               name="compatibility"
@@ -106,12 +109,13 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.compatibility && <div className="errorMsg">{errors?.compatibility}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Discount")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom05"
               type="text"
               name="discount"
@@ -120,12 +124,13 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.discount && <div className="errorMsg">{errors?.discount}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.File Format")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom06"
               type="text"
               name="fileFormat"
@@ -134,12 +139,13 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.fileFormat && <div className="errorMsg">{errors?.fileFormat}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.File Size")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom07"
               type="text"
               name="fileSize"
@@ -148,14 +154,14 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.fileSize && <div className="errorMsg">{errors?.fileSize}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.License Type")}
-            </Label>
-            <Input
+            </label>
+            <select
+              className="form-select"
               id="validationCustom08"
-              type="select"
               name="licenseType"
               value={formData.licenseType}
               onChange={change("licenseType")}
@@ -163,14 +169,15 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
             >
               <option value="" disabled>—</option>
               {licenseTypes.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}
-            </Input>
+            </select>
             {errors?.licenseType && <div className="errorMsg">{errors?.licenseType}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Tags")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom09"
               type="text"
               name="tags"
@@ -179,12 +186,13 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.tags && <div className="errorMsg">{errors?.tags}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Version")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom10"
               type="text"
               name="version"
@@ -193,11 +201,11 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.version && <div className="errorMsg">{errors?.version}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Status")}
-            </Label>
+            </label>
             <select
               className="form-select"
               name="status"
@@ -210,10 +218,10 @@ const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
               <option value="Unavailable">Unavailable</option>
             </select>
             {errors?.status && <div className="errorMsg">{errors?.status}</div>}
-          </FormGroup>
+          </div>
         </div>
-      </CardBody>
-    </Card>
+      </div>
+    </div>
   );
 };
 

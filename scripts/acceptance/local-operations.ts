@@ -20,7 +20,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const execute = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(join(root, 'API/package.json'));
-import type { Db } from 'mongodb';
+import type { Collection, Db, ObjectId, WithId } from 'mongodb';
 type Lease = { _id: string; fixture: true };
 const { MongoClient, BSON }: typeof import('mongodb') = require('mongodb');
 const sha256 = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
@@ -66,7 +66,7 @@ async function snapshot(db: Db) {
   return result;
 }
 // Use the runtime models so the backup drill exercises their real unique and partial indexes.
-async function seedGulf(db: Db, company: import('mongodb').ObjectId, order: import('mongodb').ObjectId) {
+async function seedGulf(db: Db, company: ObjectId, order: ObjectId) {
   const mongoose: typeof import('mongoose') = require('mongoose');
   const shipment: typeof import('../../API/Model/shipmentModel.ts') = require('./dist/Model/shipmentModel');
   const returns: typeof import('../../API/Model/returnRequestModel.ts') = require('./dist/Model/returnRequestModel');
@@ -216,9 +216,10 @@ try {
   const ledger = restored.collection<typeof gulf.event>(gulf.payment);
   assert.deepEqual((await ledger.findOne({ _id: gulf.event._id }))?.order, order);
   await assert.rejects(ledger.insertOne(gulf.event), { code: 11000 });
+  type OrderRecord = { order: ObjectId };
   for (const name of [gulf.shipments, gulf.returns]) {
-    const collection = restored.collection(name);
-    const original = await collection.findOne({ order });
+    const collection: Collection<OrderRecord> = restored.collection<OrderRecord>(name);
+    const original: WithId<OrderRecord> | null = await collection.findOne({ order });
     assert.ok(original);
     await assert.rejects(collection.insertOne({ ...original, _id: new BSON.ObjectId() }), { code: 11000 });
   }

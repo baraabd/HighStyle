@@ -3,16 +3,8 @@ import { useRouter } from "next/navigation";
 import { ChangeEvent, FormEvent, useState } from "react";
 import { Eye, EyeOff } from "react-feather";
 import { toast } from "react-toastify";
-import {
-  Button,
-  Form,
-  FormGroup,
-  Input,
-  InputGroup,
-  Label,
-} from "reactstrap";
 import { LOGIN_USER } from "@/GraphQL/Mutations/authMutations";
-import { useApolloClient, useMutation } from "@apollo/client";
+import { useApolloClient, useMutation } from "@apollo/client/react";
 import { loginSchema, validationErrors } from "../../../utils/validation";
 
 const LoginForm = () => {
@@ -67,14 +59,15 @@ const LoginForm = () => {
   };
 
   return (
-    <Form
+    <form
       className="form-horizontal auth-form"
       autoComplete="on"
       onSubmit={formSubmitHandle}
     >
-      <FormGroup>
-        <Label for="exampleInputEmail1">Email</Label>
-        <Input
+      <div className="mb-3">
+        <label className="form-label" htmlFor="exampleInputEmail1">Email</label>
+        <input
+          className="form-control"
           required
           onChange={handleUserValue}
           type="email"
@@ -85,12 +78,13 @@ const LoginForm = () => {
           autoComplete="username"
         />
         {errors.email && <div className="errorMsg">{errors.email}</div>}
-      </FormGroup>
+      </div>
 
-      <FormGroup>
-        <Label for="exampleInputPassword1">Password</Label>
-        <InputGroup>
-          <Input
+      <div className="mb-3">
+        <label className="form-label" htmlFor="exampleInputPassword1">Password</label>
+        <div className="input-group">
+          <input
+            className="form-control"
             required
             onChange={handleUserValue}
             type={showPassword ? "text" : "password"}
@@ -103,33 +97,32 @@ const LoginForm = () => {
           <button type="button" className="input-group-text md-auth-password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
             {showPassword ? <Eye /> : <EyeOff />}
           </button>
-        </InputGroup>
+        </div>
         {errors.password && <div className="errorMsg">{errors.password}</div>}
-      </FormGroup>
+      </div>
 
       <div className="form-terms">
         <div className="custom-control custom-checkbox me-sm-2">
-          <Label className="d-block">
-            <Input
-              className="checkbox_animated"
+          <label className="form-label d-block">
+            <input
+              className="form-check-input checkbox_animated"
               id="chk-ani2"
               type="checkbox"
               onChange={() => setRememberMe(!rememberMe)}
             />
             Remember Me
 
-          </Label>
+          </label>
         </div>
       </div>
 
       <div className="form-button">
-        <Button color="primary" type="submit" disabled={loading}>
+        <button className="btn btn-primary" type="submit" disabled={loading}>
           {loading ? <div className="loader"></div> : "Login"}
-        </Button>
+        </button>
       </div>
 
-
-    </Form>
+    </form>
   );
 };
 

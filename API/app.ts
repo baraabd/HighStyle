@@ -5,7 +5,7 @@ import cors = require("cors");
 import cookieParser = require("cookie-parser");
 import mongoose = require("mongoose");
 import { ApolloServer } from "@apollo/server";
-import { expressMiddleware } from "@as-integrations/express4";
+import { expressMiddleware } from "@as-integrations/express5";
 import { unwrapResolverError } from "@apollo/server/errors";
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import { GraphQLError, type GraphQLFormattedError, type ValidationContext, type OperationDefinitionNode, type SelectionSetNode } from "graphql";

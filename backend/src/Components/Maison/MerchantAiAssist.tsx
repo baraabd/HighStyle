@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { MERCHANT_AI_STATUS, SUGGEST_PHYSICAL_PRODUCT } from "@/GraphQL/Queries/maisonMerchantQueries";
 
 export type MerchantDraft={title:string;description:string;metaTitle:string;metaDescription:string;colors:string[];tags:string[]};

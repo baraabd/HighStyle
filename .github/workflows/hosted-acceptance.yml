@@ -30,7 +30,7 @@ jobs:
     if: >-
       github.repository == 'baraabd/HighStyle' &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migration/highstyle-staging-20261202')
-    # Playwright 1.65.1 browser dependencies require the Ubuntu 24.04 package set.
+    # Playwright 1.66.1 browser dependencies require the Ubuntu 24.04 package set.
     # ubuntu-latest moved to Ubuntu 26.04, where libavif16 is unavailable.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -51,9 +51,9 @@ jobs:
           printf 'HOSTED_ACCEPTANCE_OUTPUT=%s/highstyle-hosted-evidence/hosted-acceptance.json\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
           printf 'PLAYWRIGHT_MODULE=%s/highstyle-playwright/node_modules/playwright/index.mjs\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
           printf 'PLAYWRIGHT_BROWSERS_PATH=%s/highstyle-playwright-browsers\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           # Secret-bearing acceptance jobs must not restore dependency caches.
           package-manager-cache: false
       # Environment-scoped vars are unavailable in jobs.<job_id>.if. Check the
@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           npm ci --ignore-scripts --prefix API
           npm run build --prefix API
-          npm install --prefix "$RUNNER_TEMP/highstyle-playwright" --ignore-scripts --no-audit --no-fund playwright@1.65.1
+          npm install --prefix "$RUNNER_TEMP/highstyle-playwright" --ignore-scripts --no-audit --no-fund playwright@1.66.1
           node "$RUNNER_TEMP/highstyle-playwright/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
       - name: Run genuine hosted acceptance or explicitly limited browser smoke
         run: |
@@ -118,6 +118,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .nvmrc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Require full completed provider acceptance for merge
         run: |
           node --experimental-strip-types --input-type=module-typescript -e "if(process.env.ACCEPTANCE_RESULT !== 'success' || process.env.ACCEPTANCE_MODE !== 'full') { console.error('Merge is blocked until full hosted Stripe test acceptance succeeds; browser-only or skipped checks cannot satisfy this gate.'); process.exit(1); }"

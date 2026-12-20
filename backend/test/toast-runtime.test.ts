@@ -6,15 +6,22 @@ import { createRequire } from "node:module";
 const load = createRequire(import.meta.url);
 const backend = new URL("../", import.meta.url);
 
-test("locked React-Toastify version is the App Router-compatible v10 release", () => {
+test("React, React DOM and Toastify use their exact compatible releases throughout the install", () => {
   const pkg = JSON.parse(readFileSync(new URL("package.json", backend), "utf8"));
   const lock = JSON.parse(readFileSync(new URL("package-lock.json", backend), "utf8"));
+  for (const [name, major] of [["react", "19"], ["react-dom", "19"], ["react-toastify", "11"]]) {
+    const version: string = pkg.dependencies[name];
+    assert.match(version, /^\d+\.\d+\.\d+$/);
+    assert.equal(version.split(".")[0], major);
+    assert.equal(lock.packages[""].dependencies[name], version);
+    assert.equal(lock.packages["node_modules/" + name].version, version);
+    const copies = Object.keys(lock.packages).filter(p => p.endsWith("node_modules/" + name));
+    assert.deepEqual(copies, ["node_modules/" + name]);
+  }
+  assert.equal(pkg.dependencies.react, pkg.dependencies["react-dom"]);
   const toast = lock.packages["node_modules/react-toastify"];
 
-  assert.equal(pkg.dependencies["react-toastify"], "10.0.5");
-  assert.equal(lock.packages[""].dependencies["react-toastify"], "10.0.5");
-  assert.equal(toast.version, "10.0.5");
-  assert.equal(toast.dependencies.clsx, "^2.1.0");
+  assert.equal(toast.dependencies.clsx, "^2.1.1");
   assert.equal(lock.packages["node_modules/clsx"].version, "2.1.1");
   assert.equal(lock.packages["node_modules/react-toastify/node_modules/clsx"], undefined);
 });

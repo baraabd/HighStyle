@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { Edit, Trash2 } from "react-feather";
 import { toast } from "react-toastify";
-import { Button, Card, CardBody, Container, FormGroup, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader, Spinner } from "reactstrap";
+import ActionDialog from "@/CommonComponents/ActionDialog";
+import Spinner from "@/CommonComponents/Spinner";
 import {
   CREATE_CATEGORY, CREATE_SUB_CATEGORY, DELETE_CATEGORY, DELETE_SUB_CATEGORY, UPDATE_CATEGORY, UPDATE_SUB_CATEGORY,
 } from "@/GraphQL/Mutations/categoryMutations";
@@ -44,15 +45,13 @@ export default function DataTable({ kind, subcategory }: Props) {
   const selected = editor && editor.mode !== "create" ? editor.row : undefined;
   const close = () => { setEditor(null); setErrors({}); };
 
-  async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function save(form: FormData) {
     if (busy || !editor) return;
     try {
       if (editor.mode === "delete") {
         const { data } = await remove({ variables: subcategory ? { deleteSubcategoryId: editor.row.id } : { deleteCategoryId: editor.row.id } });
         if (!(subcategory ? data?.deleteSubcategory : data?.deleteCategory)) throw new Error(t("toast.error.delete"));
       } else {
-        const form = new FormData(event.currentTarget);
         const file = form.get("image");
         const values = {
           name: String(form.get("name") ?? "").trim(), description: String(form.get("description") ?? "").trim(),
@@ -81,10 +80,10 @@ export default function DataTable({ kind, subcategory }: Props) {
 
   return <>
     <CommonBreadcrumb title={title} parent={t(kind === "Physical" ? "type.physical" : "type.digital")} />
-    <Container fluid><Card>
+    <div className="container-fluid"><div className="card">
       <CommonCardHeader title={title} />
-      <CardBody>
-        <Button color="primary" onClick={() => setEditor({ mode: "create" })}>{add}</Button>
+      <div className="card-body">
+        <button className="btn btn-primary" type="button" onClick={() => setEditor({ mode: "create" })}>{add}</button>
         {source.error ? <p role="alert">{source.error.message}</p> : source.loading ? <Spinner /> :
           <div className="table-responsive">
             <table className="table align-middle mt-3">
@@ -109,48 +108,44 @@ export default function DataTable({ kind, subcategory }: Props) {
             {!visible.length && <p role="status">{t("no_data_found")}</p>}
           </div>}
         <Pagination {...pager} count={visible.length} />
-      </CardBody>
-    </Card></Container>
-    <Modal isOpen={Boolean(editor)} toggle={busy ? undefined : close}>
-      <form onSubmit={save}>
-        <ModalHeader toggle={busy ? undefined : close}>{selected ? selected.name : add}</ModalHeader>
-        <ModalBody>
-          {editor?.mode === "delete" ? (ar ? "تأكيد الحذف؟" : "Confirm deletion?") : <>
-            {subcategory && !selected && <FormGroup>
-              <Label for="category">{t("subCategory.category")}</Label>
-              <Input type="select" name="category" id="category" required>
-                <option value="">—</option>
-                {categories.data?.categorieslist.filter(row => row.type === kind).map(row => <option value={row.id} key={row.id}>{row.name}</option>)}
-              </Input>
-              {categories.error && <p role="alert">{categories.error.message}</p>}
-            </FormGroup>}
-            <FormGroup>
-              <Label for="name">{t("category.name")}</Label>
-              <Input name="name" id="name" required minLength={3} defaultValue={selected?.name} />
-            </FormGroup>
-            <FormGroup>
-              <Label for="type">{t("category.type")}</Label>
-              <Input type="select" id="type" name="type" defaultValue={kind} disabled={subcategory}>
-                <option value="Physical">{t("type.physical")}</option>
-                <option value="Digital">{t("type.digital")}</option>
-              </Input>
-            </FormGroup>
-            <FormGroup>
-              <Label for="description">{t("category.description")}</Label>
-              <Input name="description" id="description" required={subcategory} defaultValue={selected?.description} />
-            </FormGroup>
-            <Label for="image">{t("table.image")}</Label>
-            <Input type="file" name="image" id="image" required={!selected} accept="image/jpeg,image/png" />
-            {Object.entries(errors).map(([field, message]) => <p role="alert" key={field}>{message}</p>)}
-          </>}
-        </ModalBody>
-        <ModalFooter>
-          <Button type="submit" disabled={busy} color={editor?.mode === "delete" ? "danger" : "primary"}>
-            {editor?.mode === "delete" ? (ar ? "حذف" : "Delete") : selected ? t("category.update") : add}
-          </Button>
-          <Button type="button" disabled={busy} onClick={close}>{t("category.close")}</Button>
-        </ModalFooter>
-      </form>
-    </Modal>
+      </div>
+    </div></div>
+    {editor && <ActionDialog
+      title={selected ? selected.name : add}
+      confirm={editor.mode === "delete" ? (ar ? "حذف" : "Delete") : selected ? t("category.update") : add}
+      cancel={t("category.close")}
+      onDismiss={close}
+      onConfirm={save}
+      destructive={editor.mode === "delete"}
+    >
+      {editor.mode === "delete" ? (ar ? "تأكيد الحذف؟" : "Confirm deletion?") : <>
+        {subcategory && !selected && <div className="mb-3">
+          <label className="form-label" htmlFor="category">{t("subCategory.category")}</label>
+          <select className="form-select" name="category" id="category" required>
+            <option value="">—</option>
+            {categories.data?.categorieslist.filter(row => row.type === kind).map(row => <option value={row.id} key={row.id}>{row.name}</option>)}
+          </select>
+          {categories.error && <p role="alert">{categories.error.message}</p>}
+        </div>}
+        <div className="mb-3">
+          <label className="form-label" htmlFor="name">{t("category.name")}</label>
+          <input className="form-control" type="text" name="name" id="name" required minLength={3} defaultValue={selected?.name} />
+        </div>
+        <div className="mb-3">
+          <label className="form-label" htmlFor="type">{t("category.type")}</label>
+          <select className="form-select" id="type" name="type" defaultValue={kind} disabled={subcategory}>
+            <option value="Physical">{t("type.physical")}</option>
+            <option value="Digital">{t("type.digital")}</option>
+          </select>
+        </div>
+        <div className="mb-3">
+          <label className="form-label" htmlFor="description">{t("category.description")}</label>
+          <input className="form-control" type="text" name="description" id="description" required={subcategory} defaultValue={selected?.description} />
+        </div>
+        <label className="form-label" htmlFor="image">{t("table.image")}</label>
+        <input className="form-control" type="file" name="image" id="image" required={!selected} accept="image/jpeg,image/png" />
+        {Object.entries(errors).map(([field, message]) => <p role="alert" key={field}>{message}</p>)}
+      </>}
+    </ActionDialog>}
   </>;
 }

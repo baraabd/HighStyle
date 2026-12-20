@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import { GET_MY_ORDERS } from "../../GraphQL/Queries/orderQueries";
 import { clearCheckoutRecovery, hasReservedCheckout, persistCheckout, readCheckoutRecovery, validId } from "./checkoutRecovery";

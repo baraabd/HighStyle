@@ -58,6 +58,14 @@ test("CORS permits only configured origins with credentials", async () => {
   assert.equal(good.headers.get("access-control-allow-credentials"), "true");
   assert.equal((await fetch(`${base}/graphql`, { method: "OPTIONS", headers: { Origin: "https://untrusted.example", "Access-Control-Request-Method": "POST" } })).status, 403);
 });
+test("Apollo on Express 5 accepts a preflighted GET without a JSON body and enforces CSRF", async () => {
+  const url = new URL("/graphql", base);
+  url.searchParams.set("query", "{ __typename }");
+  const response = await fetch(url, { headers: { "Apollo-Require-Preflight": "true" } });
+  assert.equal(response.status, 200);
+  assert.deepEqual(graphqlResponse.parse(await response.json()).data, { __typename: "Query" });
+  assert.equal((await fetch(url)).status, 400);
+});
 test("public requests never inherit an environment token", async () => {
   assert.ok(process.env.JWT_SECRET);
   process.env.TOKEN = jwt.sign({ userId: "111111111111111111111111" }, process.env.JWT_SECRET, { expiresIn: "1h" });

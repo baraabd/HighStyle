@@ -1,11 +1,12 @@
 import Pagination, { usePagination } from "@/CommonComponents/Pagination";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import Link from "next/link";
 import { Fragment, useState } from "react";
 import { Edit, Trash2 } from "react-feather";
 import { toast } from "react-toastify";
-import { Button, Card, CardBody, CardHeader, Container, Modal, ModalBody, ModalFooter, ModalHeader, Spinner } from "reactstrap";
+import ActionDialog from "@/CommonComponents/ActionDialog";
+import Spinner from "@/CommonComponents/Spinner";
 import { DELETE_VENDOR } from '../../../GraphQL/Mutations/vendorMutations'
 import { VENDOR_LIST } from '../../../GraphQL/Queries/vendorQueries'
 import { useAppSelector } from "@/Redux/Hooks";
@@ -16,8 +17,7 @@ const VendorsList = () => {
   const pager = usePagination();
     const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
     const { t } = useTranslation(i18LangStatus);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [isDeleteId, setIsDeleteId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const { data, loading, error, refetch } = useQuery<{ vendors: { vendors: Vendor[]; totalCount: number } }>(VENDOR_LIST, { variables: { page: pager.page, limit: pager.limit } });
   const [deleteVendor] = useMutation<{ deleteVendor: { success: boolean } }>(DELETE_VENDOR)
@@ -28,13 +28,14 @@ const VendorsList = () => {
   if (error) return <p>Error fetching user list</p>;
 
   const handleDeleteVendor = async () => {
+    if (!deleteId) return;
     try {
       const { data } = await deleteVendor({
-        variables: { deleteVendorId: isDeleteId },
+        variables: { deleteVendorId: deleteId },
       });
       if (!data?.deleteVendor.success) throw new Error("Deletion failed");
       toast.success(t("vendors.vendorList.deletedVendorSuccessfully"));
-      setModalOpen(false);
+      setDeleteId(null);
       await refetch();
     } catch (error) {
       console.error("Error deleting User:", error);
@@ -42,24 +43,22 @@ const VendorsList = () => {
     }
   }
 
-  const toggleModal = () => setModalOpen(!modalOpen);
-
   const lang = i18LangStatus;
 
   return (
     <Fragment>
       <CommonBreadcrumb title={t("vendors.vendorList.title")} parent={t("vendors.vendorList.vendors")} />
-      <Container fluid>
-        <Card>
-          <CardHeader>
+      <div className="container-fluid">
+        <div className="card">
+          <div className="card-header">
             <h5>{t("vendors.vendorList.vendorDetails")}</h5>
-          </CardHeader>
-          <CardBody>
+          </div>
+          <div className="card-body">
             <div className="btn-popup pull-right">
               <Link href={`/${lang}/vendors/create-vendors`}>
-                <Button color="secondary">
+                <button className="btn btn-secondary" type="submit">
                   {t("vendors.vendorList.createVendor")}
-                </Button>
+                </button>
               </Link>
             </div>
             <div className="clearfix"></div>
@@ -88,18 +87,15 @@ const VendorsList = () => {
                         <td className="align-middle">{vendor.status}</td>
                         <td className="align-middle">
                           <Link href={`/${lang}/vendors/create-vendors?id=${vendor.id}`}>
-                            <Button color="transparent" className="p-1">
+                            <button className="btn btn-transparent p-1" type="submit">
                               <Edit />
-                            </Button>
+                            </button>
                           </Link>
-                          <Button color="transparent" className="p-1">
+                          <button className="btn btn-transparent p-1" type="submit">
                             <Trash2
-                              onClick={() => {
-                                setIsDeleteId(vendor.id);
-                                toggleModal();
-                              }}
+                              onClick={() => setDeleteId(vendor.id)}
                             />
-                          </Button>
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -115,19 +111,19 @@ const VendorsList = () => {
               </table>
             </div>
             <Pagination {...pager} count={data?.vendors?.totalCount} />
-          </CardBody>
-        </Card>
-      </Container>
-      <Modal isOpen={modalOpen} toggle={toggleModal} className="modal-dialog-centered">
-        <ModalHeader toggle={toggleModal}>{t("vendors.vendorList.confirmDeletion")}</ModalHeader>
-        <ModalBody>
-          {t("vendors.vendorList.deleteConfirmationMessage")}
-        </ModalBody>
-        <ModalFooter>
-          <Button color="secondary" onClick={toggleModal}>{t("vendors.vendorList.cancel")}</Button>
-          <Button color="primary" onClick={handleDeleteVendor}>{t("vendors.vendorList.delete")}</Button>
-        </ModalFooter>
-      </Modal>
+          </div>
+        </div>
+      </div>
+      {deleteId && <ActionDialog
+        title={t("vendors.vendorList.confirmDeletion")}
+        confirm={t("vendors.vendorList.delete")}
+        cancel={t("vendors.vendorList.cancel")}
+        onDismiss={() => setDeleteId(null)}
+        onConfirm={handleDeleteVendor}
+        destructive
+      >
+        {t("vendors.vendorList.deleteConfirmationMessage")}
+      </ActionDialog>}
     </Fragment>
   );
 };

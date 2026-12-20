@@ -38,9 +38,9 @@ jobs:
           printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$actionlint_dir/actionlint.tar.gz" | sha256sum --check --strict
           tar -xzf "$actionlint_dir/actionlint.tar.gz" -C "$actionlint_dir" actionlint
           "$actionlint_dir/actionlint" -shellcheck= -pyflakes=
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           package-manager-cache: false
           cache: npm
           cache-dependency-path: API/package-lock.json
@@ -114,14 +114,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           package-manager-cache: false
           cache: npm
           cache-dependency-path: ${{ matrix.application }}/package-lock.json
-      - name: Install existing lockfile (legacy peer dependencies)
-        run: npm ci --legacy-peer-deps --prefix ${{ matrix.application }}
+      - name: Install locked dependencies and verify peers
+        run: npm ci --prefix ${{ matrix.application }}
       - name: Production build
         run: npm run build --prefix ${{ matrix.application }}
       - name: Storefront price, stock and checkout safety tests
@@ -139,9 +139,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           package-manager-cache: false
       - name: Audit runtime dependency lockfile (high and critical are blocking)
         working-directory: ${{ matrix.application }}
@@ -166,14 +166,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           package-manager-cache: false
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Install locked admin dependencies
-        run: npm ci --legacy-peer-deps --prefix backend
+        run: npm ci --prefix backend
       - name: Install isolated browser driver (no lockfile changes)
         run: npm ci --ignore-scripts
       - name: Select a preinstalled Chromium / Chrome binary
@@ -224,9 +224,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           package-manager-cache: false
       - name: Validate stale checkout, outdated installed package and API outage diagnosis
         run: node --experimental-strip-types --test scripts/doctor-local.test.ts

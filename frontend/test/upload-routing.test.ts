@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+// Initialize the same AsyncLocalStorage context as the Next.js server before loading its route helpers.
+import "next/dist/server/node-environment-baseline.js";
 import routes from "next/experimental/testing/server.js";
 import config from "../next.config.ts";
 import { imageSource } from "../components/storefront/commerce.ts";

@@ -6,12 +6,11 @@ import { fallbackLng, languages } from "@/app/i18n/settings";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { AlignLeft, Bell, Maximize2, MoreHorizontal } from "react-feather";
-import { Badge, Col, Row } from "reactstrap";
 import Language from "./Language";
 import Notification, { type NotificationItem } from "./Notification";
 import UserMenu from "./UserMenu";
 import { GET_ALL_NOTIFICATION } from "@/GraphQL/Queries/notificationQueries";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { GET_USER, type Me } from "@/GraphQL/Queries/userQueries";
 import Link from "next/link";
 
@@ -65,7 +64,7 @@ const Header = () => {
   return (
     <Fragment>
       <div className={`page-main-header ${sidebar && "open"}`}>
-        <Row className="main-header-right">
+        <div className="row main-header-right">
           <div className="main-header-left d-lg-none col-auto">
             <div className="logo-wrapper md-logo-wrapper"><span className="md-admin-logo" aria-label="HighStyle"><span className="md-brand-mark" aria-hidden="true">HS</span><span className="md-brand-type">HighStyle<small>MERCHANT / ADMIN</small></span></span>
             </div>
@@ -83,7 +82,7 @@ const Header = () => {
               </button>
             </div>
           </div>
-          <Col className="nav-right ">
+          <div className="col nav-right">
             <button ref={trigger} type="button" className="d-lg-none mobile-toggle pull-right border-0 bg-transparent" onClick={() => setNavMenus(!navMenus)}
               aria-label={currentLanguage === "ar" ? "أدوات الحساب" : "Account tools"}
               aria-controls="admin-tools" aria-expanded={navMenus}>
@@ -108,20 +107,16 @@ const Header = () => {
                 <button type="button" className="border-0 bg-transparent p-2" aria-label={currentLanguage === "ar" ? "الإشعارات" : "Notifications"}>
                   <Bell aria-hidden />
                 </button>
-                <Badge
-                  color="primary"
-                  pill
-                  className=" rounded-pill badge-primary pull-right notification-badge"
-                >
+                <span className="badge bg-primary rounded-pill badge-primary pull-right notification-badge">
                   {notificationData?.getAllNotification?.length}
-                </Badge>
+                </span>
                 <span className="dot"></span>
                 <Notification items={notificationData?.getAllNotification} />
               </li>
               <UserMenu staff={merchantAccount.data?.me} />
             </ul>
-          </Col>
-        </Row>
+          </div>
+        </div>
       </div>
     </Fragment>
   );

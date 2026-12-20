@@ -1,6 +1,6 @@
 "use client";
 import { type PropsWithChildren, useEffect } from "react";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { useRouter } from "next/navigation";
 import { isAccessDenied, GET_USER, type Me } from "@/GraphQL/Queries/userQueries";
 
@@ -10,7 +10,7 @@ export default function StaffSessionBoundary({ children }: PropsWithChildren) {
   useEffect(() => {
     // Drop legacy browser profiles. Only the server-verified session can populate the menu.
     try { localStorage.removeItem("userDetail"); } catch { /* Storage is optional. */ }
-    if (error?.graphQLErrors.some(isAccessDenied)) {
+    if (isAccessDenied(error)) {
       router.replace("/auth/login");
     }
   }, [error, router]);

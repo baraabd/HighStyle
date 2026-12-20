@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useState } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
-import { Button, Spinner } from "reactstrap";
+import Spinner from "@/CommonComponents/Spinner";
 import GeneralCouponForm from "./GeneralCouponForm";
 import RestrictionForm from "./RestrictionCouponForm";
 import UsageForm from "./UsageCouponForm";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { CREATE_COUPON, UPDATE_COUPON } from '../../../../GraphQL/Mutations/couponMutations';
 import { toast } from "react-toastify";
 import { useSearchParams } from "next/navigation";
@@ -34,7 +34,6 @@ function dateInput(value: string) {
 const CouponTabs: React.FC = () => {
   const [formData, setFormData] = useState(emptyCoupon);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
-
 
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
@@ -128,11 +127,11 @@ const CouponTabs: React.FC = () => {
       </Tabs>
       <div className="pull-right">
         {selectedIndex < 2 ? (
-          <Button onClick={handleNext} disabled={loading}>{t("coupon.addcoupon.next")}</Button>
+          <button className="btn btn-secondary" type="button" onClick={handleNext} disabled={loading}>{t("coupon.addcoupon.next")}</button>
         ) : (
-          <Button onClick={handleSave} disabled={loading}>
+          <button className="btn btn-secondary" type="button" onClick={handleSave} disabled={loading}>
             {loading ? <Spinner size="sm" color="light" /> : t("coupon.addcoupon.save")}
-          </Button>
+          </button>
         )}
       </div>
     </Fragment>

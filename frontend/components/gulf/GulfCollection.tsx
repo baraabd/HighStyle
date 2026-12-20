@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import ProductGallery from "../storefront/ProductGallery";
 import { useRouter } from "next/router";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { formatMoney, imageSource } from "../storefront/commerce";
 import { copyFor, countries, destination, type Country } from "./presentation";
 import { CATALOG, type Item } from "./operations";

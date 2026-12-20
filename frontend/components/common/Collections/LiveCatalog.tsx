@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Catalog, ProductKind } from "../../../GraphQL/Queries/productQueries";
-import { gql, useQuery, type TypedDocumentNode } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import ProductCard from "../../storefront/ProductCard";
 import useAddToCart from "../../storefront/useAddToCart";

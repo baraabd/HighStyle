@@ -1,5 +1,5 @@
 import useStoreText from "../../../components/storefront/useStoreText";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import EmailAction from "../../../components/storefront/EmailAction";
 import { NOTIFY_ME } from "../../../GraphQL/Mutations/comingsoonMutations";
 

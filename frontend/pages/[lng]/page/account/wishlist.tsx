@@ -1,6 +1,6 @@
-import { useLazyQuery, useMutation, useQuery } from "@apollo/client";
+import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
-import { toast } from "react-toastify";
+import { toast } from "react-toastify/unstyled";
 import CommonLayout from "../../../../components/shop/common-layout";
 import LocalLink from "../../../../components/LocalLink";
 import useCustomer from "../../../../components/storefront/useCustomer";

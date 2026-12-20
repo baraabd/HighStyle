@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import type { Customer } from "../../GraphQL/Mutations/authMutations";
-import { gql, useApolloClient, type TypedDocumentNode } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import { useApolloClient } from "@apollo/client/react";
 export const CUSTOMER_CHANGED = "highstyle:customer-changed";
 export const CART_CHANGED = "highstyle:cart-changed";
 type Session = { customer: Customer | null; ready: boolean };

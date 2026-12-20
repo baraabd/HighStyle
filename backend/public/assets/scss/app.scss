@@ -1,9 +1,6 @@
-@import "bootstrap/dist/css/bootstrap.min.css";
-@import "theme/variables";
-@import "theme/admin_style";
-@import "theme/rtl";
-@import "font-awesome.scss";
-@import "react-toastify/dist/ReactToastify.css";
+@use "theme/admin_style";
+@use "theme/rtl";
+@use "font-awesome";
 
 .new-notification {
   background-color: #f0f8ff; /* Light blue background for new notifications */

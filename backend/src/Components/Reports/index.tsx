@@ -1,4 +1,4 @@
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { useAppSelector } from "@/Redux/Hooks";
 import { GET_ORDER_SUMMARY, type OrderSummary } from "@/GraphQL/Queries/transactionQueries";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";

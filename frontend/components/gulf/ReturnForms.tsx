@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import { REQUEST, SHIP, type Journey, type ReturnDetails } from "./operations";
 import { secureLink } from "../storefront/commerce";
 import { returnState, type Copy } from "./presentation";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import CommonLayout from "../../../components/shop/common-layout";
 import { GET_MY_ORDERS } from "../../../GraphQL/Queries/orderQueries";

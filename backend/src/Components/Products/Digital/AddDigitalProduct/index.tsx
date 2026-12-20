@@ -1,11 +1,11 @@
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import { Fragment, useEffect, useState } from "react";
-import { Button, Col, Container, Row, Spinner } from "reactstrap";
+import Spinner from "@/CommonComponents/Spinner";
 import GeneralForm from "./GeneralForm";
 import MetaDataForm from "./MetaDataForm";
 import DescriptionForm from "./DescriptionForm";
 import CommonDropzone, { type ImageFields } from "@/CommonComponents/CommonDropzone";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { CREATE_DIGITAL_PRODUCT, UPDATE_DIGITAL_PRODUCT } from "../../../../GraphQL/Mutations/productMutation";
 import { toast } from "react-toastify";
 import { useSearchParams } from "next/navigation";
@@ -119,31 +119,29 @@ const AddDigitalProduct = () => {
   if (error) return <div>Error: {error.message}</div>;
 
 
-
   return (
     <Fragment>
       <CommonBreadcrumb title={id ? t('digital.add_product.Edit Products') : t('digital.add_product.Add Products')} parent={t('digital.add_product.Digital')} />
-      <Container fluid>
-        <Row className="product-adding">
-          <Col xl="6">
+      <div className="container-fluid">
+        <div className="row product-adding">
+          <div className="col-xl-6">
             <GeneralForm formData={formData} setFormData={setFormData} errors={errors} />
-          </Col>
-          <Col xl="6">
+          </div>
+          <div className="col-xl-6">
             <CommonDropzone formData={formData} setFormData={setFormData} />
             <DescriptionForm formData={formData} setFormData={setFormData} errors={errors} />
             <MetaDataForm formData={formData} setFormData={setFormData} errors={errors} />
             <div className="offset-xl-3 offset-sm-4 mt-3 d-flex gap-2">
-              <Button type="submit" disabled={creating.loading || updating.loading} onClick={handleValidSubmit} color="primary">
+              <button className="btn btn-primary" type="submit" disabled={creating.loading || updating.loading} onClick={handleValidSubmit}>
                 {id ? t('digital.add_product.Update') : t('digital.add_product.Add')}
-              </Button>
-              <Button color="light" onClick={() => setFormData(initialForm)}>{t('digital.add_product.Discard')}</Button>
+              </button>
+              <button className="btn btn-light" type="button" onClick={() => setFormData(initialForm)}>{t('digital.add_product.Discard')}</button>
             </div>
-          </Col>
-        </Row>
-      </Container>
+          </div>
+        </div>
+      </div>
     </Fragment>
   );
 };
-
 
 export default AddDigitalProduct;

@@ -1,4 +1,4 @@
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import CommonLayout from "../../../../components/shop/common-layout";
 import { GET_MY_ORDERS } from "../../../../GraphQL/Queries/orderQueries";
 import LocalLink from "../../../../components/LocalLink";

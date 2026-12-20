@@ -5,7 +5,7 @@ import { useTranslation } from "@/app/i18n/client";
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import UserPanel from "./UserPanel";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { usePathname } from "next/navigation";
 import { GET_USER, type Me } from "@/GraphQL/Queries/userQueries";
 import { merchantAccess } from "@/utils/merchantCatalog";

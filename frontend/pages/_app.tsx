@@ -3,8 +3,8 @@ import Head from "next/head";
 import "react-toastify/dist/ReactToastify.css";
 import "../styles/storefront.css";
 import "../styles/maison-editorial.css";
-import { ToastContainer } from "react-toastify";
-import { ApolloProvider } from "@apollo/client";
+import { ToastContainer } from "react-toastify/unstyled";
+import { ApolloProvider } from "@apollo/client/react";
 import client from "../lib/apolloClient";
 import { CustomerSessionProvider } from "../components/storefront/useCustomer";
 

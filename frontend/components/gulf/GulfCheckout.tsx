@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import useRecovery from "../storefront/useRecovery";

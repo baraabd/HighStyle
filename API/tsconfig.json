@@ -1,8 +1,9 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "types": ["node"],
     "lib": ["ES2024", "ESNext.Array", "DOM", "DOM.Iterable"],
-    "module": "Node16",
+    "module": "NodeNext",
     "moduleDetection": "force",
     "strict": true,
     "noUnusedLocals": true,

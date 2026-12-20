@@ -9,11 +9,12 @@ Automatic CI/CD is paused. All six retained GitHub workflows require manual
 dispatch; none run on pushes or pull requests in this development source.
 Do not dispatch cloud workflows or publish to Vercel/Railway during this phase.
 
-The S01–S10 review branches build on `refactor/strict-typescript-commerce` at `da1076c`.
+The integrated S01–S10 changes build on `refactor/strict-typescript-commerce` at `da1076c`.
 That baseline extends `feat/gulf-commerce` at `aaf9087`. Read the
 [Arabic audit, configuration and acceptance guide](docs/commerce/GULF_COMMERCE_AR.md)
 before enabling the optional modules. This branch builds on the commerce contracts
-from PR #32 at `681101a`.
+from PR #32 at `681101a`. The two Next.js apps now use React 19 and the
+admin theme uses the Sass module system. Install without peer overrides.
 Run `npm run test:isolated -- all` for the integrated local gate after installing the locked dependencies and setting up the test binaries in the local workflow below.
 Hosted payment acceptance remains a future release requirement, not a prerequisite
 for working locally.
@@ -24,15 +25,15 @@ The [Windows development guide](docs/LOCAL_WINDOWS_DEVELOPMENT.md) remains the
 reference for MongoDB, environment setup and admin provisioning; the current
 local-only workflow supersedes its historical cloud-CI/merge policy statements.
 
-Use Node.js 22.16 through 24 (`>=22.16 <25`). Install all four lockfiles
+Use Node.js 26.15.1 LTS and npm 12.2.3. Install all four lockfiles
 from the repository root. The root package supplies TypeScript and the local
 browser driver.
 
 ```powershell
 npm.cmd ci
 npm.cmd ci --ignore-scripts --prefix API
-npm.cmd ci --legacy-peer-deps --prefix frontend
-npm.cmd ci --legacy-peer-deps --prefix backend
+npm.cmd ci --prefix frontend
+npm.cmd ci --prefix backend
 npm.cmd run setup:local
 npm.cmd run verify:local
 ```

@@ -1,9 +1,9 @@
 import { orderMoney, orderDate } from "@/utils/orderMoney";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import type { ReactNode } from "react";
-import { Card, CardBody, Container, Spinner } from "reactstrap";
+import Spinner from "@/CommonComponents/Spinner";
 import { GET_ORDER_LIST } from "@/GraphQL/Queries/transactionQueries";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
@@ -26,12 +26,12 @@ export default function SalesOrders({ title, actions }: OrderTableProps) {
   const orders = data?.getAllOrders?.orders;
   return <>
     <CommonBreadcrumb title={title ?? t("sales.orders.title")} parent={t("sales.type")} />
-    <Container fluid>
-      <Card>
+    <div className="container-fluid">
+      <div className="card">
         <CommonCardHeader title={title ?? t("sales.orders.manageOrder")} />
-        <CardBody>
+        <div className="card-body">
           {error ? <p role="alert">{arabic ? "تعذر تحميل الطلبات" : "Could not load orders"}</p>
-            : loading ? <Spinner role="status" />
+            : loading ? <Spinner />
             : !orders?.length ? <p role="status">{t("sales.orders.noOrderFound")}</p>
             : <div className="table-responsive">
               <table className="table align-middle">
@@ -57,8 +57,8 @@ export default function SalesOrders({ title, actions }: OrderTableProps) {
               </table>
             </div>}
           <Pagination count={data?.getAllOrders?.totalCount} {...pager} />
-        </CardBody>
-      </Card>
-    </Container>
+        </div>
+      </div>
+    </div>
   </>;
 }

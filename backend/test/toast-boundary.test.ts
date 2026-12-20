@@ -21,8 +21,8 @@ test("ToastContainer is mounted once through a client-only no-SSR boundary", () 
   assert.equal((layout.match(/<ClientToastContainer\s*\/>/g) || []).length, 1);
 });
 
-test("toast styles remain globally loaded (no duplicate client-only CSS import)", () => {
+test("Toastify injects its stylesheet once without a duplicate global or client CSS import", () => {
   const scss = readFileSync(fileURLToPath(new URL("../public/assets/scss/app.scss", import.meta.url)), "utf8");
-  assert.match(scss, /react-toastify\/dist\/ReactToastify\.css/);
+  assert.doesNotMatch(scss, /react-toastify\/dist\/ReactToastify\.css/);
   assert.doesNotMatch(read("ClientToastContainer.tsx"), /ReactToastify\.css/);
 });

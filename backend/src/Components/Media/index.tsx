@@ -1,19 +1,9 @@
 import Pagination, { usePagination } from "@/CommonComponents/Pagination";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { Fragment, useState } from "react";
-import {
-  Button,
-  Card,
-  CardBody,
-  CardHeader,
-  Container,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  Spinner,
-} from "reactstrap";
+import ActionDialog from "@/CommonComponents/ActionDialog";
+import Spinner from "@/CommonComponents/Spinner";
 import { GET_MEDIA_LIST } from "../../GraphQL/Queries/mediaQueries";
 import { DELETE_MEDIA, UPLOAD_MEDIA } from "../../GraphQL/Mutations/mediaMutations";
 import { toast } from "react-toastify";
@@ -21,7 +11,6 @@ import CommonDropzone, { type ImageFields } from "@/CommonComponents/CommonDropz
 import { Trash2 } from "react-feather";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-
 
 interface Media {
   id: string;
@@ -37,13 +26,11 @@ interface GetAllImagesResponse {
 }
 
 const Media: React.FC = () => {
-  const [isDeleteId, setIsDeleteId] = useState<string | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [formData, setFormData] = useState<ImageFields>({
     images: [],
     deleteImages: [],
   });
-
 
   const pager = usePagination();
   const { data: allMediaData, refetch, loading } = useQuery<GetAllImagesResponse>(GET_MEDIA_LIST, {
@@ -57,16 +44,17 @@ const Media: React.FC = () => {
   const { t } = useTranslation(i18LangStatus);
 
   const [uploadMedia, { loading: uploading }] = useMutation<{ uploadImages: { success: boolean } }>(UPLOAD_MEDIA);
-  const [deleteMedia, { loading: deleting }] = useMutation<{ deleteImage: boolean }>(DELETE_MEDIA);
+  const [deleteMedia] = useMutation<{ deleteImage: boolean }>(DELETE_MEDIA);
 
   const handleDeleteMedia = async () => {
+    if (!deleteId) return;
     try {
       const { data } = await deleteMedia({
-        variables: { imageIds: [isDeleteId] },
+        variables: { imageIds: [deleteId] },
       });
       if (!data?.deleteImage) throw new Error("Deletion failed");
       toast.success("Deleted Media successfully");
-      setModalOpen(false);
+      setDeleteId(null);
       if (pager.page > 1 && allMediaData?.getAllImages.images.length === 1) pager.setPage(pager.page - 1);
       else await refetch();
     } catch (error) {
@@ -92,30 +80,28 @@ const Media: React.FC = () => {
     }
   };
 
-  const toggleModal = () => setModalOpen(!modalOpen);
-
   return (
     <Fragment>
       <CommonBreadcrumb title={t("media.title")} parent={t("media.title")} />
-      <Container fluid>
-        <Card>
-          <CardHeader>
+      <div className="container-fluid">
+        <div className="card">
+          <div className="card-header">
             <h5>{t("media.dropzone_media")}</h5>
-          </CardHeader>
-          <CardBody>
+          </div>
+          <div className="card-body">
             <CommonDropzone formData={formData} setFormData={setFormData} />
             <div className="pull-right">
-              <Button onClick={handleSave} disabled={loading || uploading || !formData.images.length}>
+              <button className="btn btn-secondary" type="button" onClick={handleSave} disabled={loading || uploading || !formData.images.length}>
                 {uploading ? <Spinner size="sm" color="light" /> : t("media.upload")}
-              </Button>
+              </button>
             </div>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-header">
             <h5>{t("media.media_file_list")}</h5>
-          </CardHeader>
-          <CardBody>
+          </div>
+          <div className="card-body">
             <div
               id="batchDelete"
               className="table-responsive category-table media-table coupon-list-delete"
@@ -153,17 +139,9 @@ const Media: React.FC = () => {
                         </td>
                         <td className="align-middle">{media.fileName}</td>
                         <td className="align-middle">
-                          <Button
-                            aria-label={(i18LangStatus === "ar" ? "حذف " : "Delete ") + media.fileName}
-                            color="transparent"
-                            className="p-1"
-                            onClick={() => {
-                              setIsDeleteId(media.id);
-                              toggleModal();
-                            }}
-                          >
+                          <button className="btn btn-transparent p-1" type="button" aria-label={(i18LangStatus === "ar" ? "حذف " : "Delete ") + media.fileName} onClick={() => setDeleteId(media.id)}>
                             <Trash2 />
-                          </Button>
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -172,25 +150,19 @@ const Media: React.FC = () => {
               </table>
             </div>
             <Pagination {...pager} count={allMediaData?.getAllImages.totalCount} />
-          </CardBody>
-        </Card>
-      </Container>
-      <Modal
-        isOpen={modalOpen}
-        toggle={toggleModal}
-        className="modal-dialog-centered"
+          </div>
+        </div>
+      </div>
+      {deleteId && <ActionDialog
+        title={i18LangStatus === "ar" ? "تأكيد الحذف" : "Confirm deletion"}
+        confirm={i18LangStatus === "ar" ? "حذف" : "Delete"}
+        cancel={i18LangStatus === "ar" ? "إلغاء" : "Cancel"}
+        onDismiss={() => setDeleteId(null)}
+        onConfirm={handleDeleteMedia}
+        destructive
       >
-        <ModalHeader toggle={toggleModal}>Confirm Deletion</ModalHeader>
-        <ModalBody>Are you sure you want to delete this Media?</ModalBody>
-        <ModalFooter>
-          <Button color="secondary" onClick={toggleModal}>
-            Cancel
-          </Button>
-          <Button color="primary" disabled={deleting || !isDeleteId} onClick={handleDeleteMedia}>
-            Delete
-          </Button>
-        </ModalFooter>
-      </Modal>
+        {i18LangStatus === "ar" ? "هل تريد حذف هذا الملف؟" : "Delete this file?"}
+      </ActionDialog>}
     </Fragment>
   );
 };

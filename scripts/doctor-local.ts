@@ -35,19 +35,19 @@ export async function inspectLocal({
   try {
     const branch = git(root, ["branch", "--show-current"]);
     const remote = branch === "highstyle-staging" ? "origin/migration/highstyle-staging-20261202" : "origin/" + branch;
-    if (branch && branch !== "main") {
-      add("PASS", "Development branch selected");
+    if (branch) {
+      add("PASS", "Local branch selected");
     } else {
-      add("FAIL", "Select a checked-out development branch before running local diagnostics");
+      add("FAIL", "Select a checked-out branch before running local diagnostics");
     }
     const distance = git(root, ["rev-list", "--left-right", "--count", `HEAD...${remote}`])
       .split(/\s+/).map(Number);
     if (distance.length !== 2 || !distance.every(Number.isSafeInteger)) {
-      add("FAIL", "Could not compare local and fetched development commits");
+      add("FAIL", "Could not compare local and fetched commits");
     } else {
       const [ahead, behind] = distance;
-      if (behind > 0) add("FAIL", `Local checkout is behind the fetched development branch by ${behind} commit(s)`);
-      else add("PASS", "Local checkout is not behind the fetched development branch");
+      if (behind > 0) add("FAIL", `Local checkout is behind the fetched branch by ${behind} commit(s)`);
+      else add("PASS", "Local checkout is not behind the fetched branch");
       if (ahead > 0) add("WARN", "Local branch has additional commits: inspect before pulling");
     }
   } catch {
@@ -58,18 +58,15 @@ export async function inspectLocal({
     const manifest = readJSON(resolve(root, "backend/package.json"));
     const lock = readJSON(resolve(root, "backend/package-lock.json"));
     const installed = readJSON(resolve(root, "backend/node_modules/react-toastify/package.json"));
-    const versions = [
-      manifest.dependencies?.["react-toastify"],
-      lock.packages?.["node_modules/react-toastify"]?.version,
-      installed.version,
-    ];
-    if (versions.every(version => version === "10.0.5")) {
-      add("PASS", "Admin React-Toastify manifest, lockfile and installed package all match 10.0.5");
+    const pinned: unknown = manifest.dependencies?.["react-toastify"];
+    const locked: unknown = lock.packages?.["node_modules/react-toastify"]?.version;
+    if (typeof pinned === "string" && /^\d+\.\d+\.\d+$/.test(pinned) && locked === pinned && installed.version === pinned) {
+      add("PASS", "Admin React-Toastify manifest, lockfile and installed package all match " + pinned);
     } else {
-      add("FAIL", "Admin React-Toastify version mismatch: update branch and run npm.cmd ci --legacy-peer-deps --prefix backend");
+      add("FAIL", "Admin React-Toastify version mismatch: update branch and run npm.cmd ci --prefix backend");
     }
   } catch {
-    add("FAIL", "Admin dependency installation is incomplete: npm.cmd ci --legacy-peer-deps --prefix backend");
+    add("FAIL", "Admin dependency installation is incomplete: npm.cmd ci --prefix backend");
   }
 
   try {

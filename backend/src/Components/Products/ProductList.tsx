@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery } from "@apollo/client";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader, Spinner } from "reactstrap";
+import { useMutation, useQuery } from "@apollo/client/react";
+import ActionDialog from "@/CommonComponents/ActionDialog";
+import Spinner from "@/CommonComponents/Spinner";
 import { Edit, Trash2 } from "react-feather";
 import { toast } from "react-toastify";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
@@ -81,13 +82,15 @@ export default function ProductList({ digital = false }: { digital?: boolean }) 
         {!list?.products.length && <p role="status">{t("physical.product_list.noDataFound")}</p>}
       </div>}
     <Pagination {...pager} count={list?.total} />
-    <Modal isOpen={Boolean(selected)} toggle={close}>
-      <ModalHeader toggle={close}>{t("physical.product_list.confirmDeletion")}</ModalHeader>
-      <ModalBody>{t("physical.product_list.confirmMessage")}</ModalBody>
-      <ModalFooter>
-        <Button color="secondary" onClick={close}>{t("physical.product_list.cancel")}</Button>
-        <Button disabled={mutation.loading} color="danger" onClick={confirmDelete}>{t("physical.product_list.delete")}</Button>
-      </ModalFooter>
-    </Modal>
+    {selected && <ActionDialog
+      title={t("physical.product_list.confirmDeletion")}
+      confirm={t("physical.product_list.delete")}
+      cancel={t("physical.product_list.cancel")}
+      onDismiss={close}
+      onConfirm={confirmDelete}
+      destructive
+    >
+      {t("physical.product_list.confirmMessage")}
+    </ActionDialog>}
   </section>;
 }

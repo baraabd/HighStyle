@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { formatMoney, secureLink } from "../storefront/commerce";
 import { JOURNEY, type Journey, type Shipment } from "./operations";
 import { copyFor, returnState } from "./presentation";

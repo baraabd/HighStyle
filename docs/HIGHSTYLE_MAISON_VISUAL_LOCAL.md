@@ -14,7 +14,7 @@ The correction is based on the actual migration tree `a4538e66983212f38d40e8bede
 
 ## Windows / PowerShell
 
-For the current TypeScript branch use Node.js 22.16 through 24 (`>=22.16 <25`).
+For the current TypeScript branch use Node.js 26.15.1 LTS and npm 12.2.3.
 These commands install the root tools and each application from their lockfiles.
 The dated scope and validation notes refer to the original Maison correction.
 
@@ -22,12 +22,12 @@ Preserve the previous checkout and all database volumes. Do not copy its `node_m
 
 ```powershell
 cd C:\HighStyleApp
-git clone --branch refactor/strict-typescript-commerce --single-branch https://github.com/baraabd/HighStyle.git HighStyle-Maison
+git clone --branch main --single-branch https://github.com/baraabd/HighStyle.git HighStyle-Maison
 cd HighStyle-Maison
 npm.cmd ci
 npm.cmd ci --ignore-scripts --prefix API
-npm.cmd ci --legacy-peer-deps --prefix backend
-npm.cmd ci --legacy-peer-deps --prefix frontend
+npm.cmd ci --prefix backend
+npm.cmd ci --prefix frontend
 npm.cmd run setup:local
 npm.cmd run typecheck
 ```

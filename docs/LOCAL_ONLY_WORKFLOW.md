@@ -11,20 +11,20 @@ phase. Pushing code for review is not an instruction to publish services.
 
 This document supersedes historical statements in the Windows guide and migration
 reports that made hosted acceptance a prerequisite for local development or local
-code review. It does not declare any hosted gate passed. No merge is performed
-by this change, and independent code review remains necessary.
+code review. It does not declare any hosted gate passed. A code merge does not
+authorize deployment or commercial activation.
 
 ## Install and verify
 
-The TypeScript instructions below apply to `refactor/strict-typescript-commerce`.
-Use Node.js 22.16 through 24 (`>=22.16 <25`). From the repository root in PowerShell,
+The TypeScript instructions below apply to `main`.
+Use Node.js 26.15.1 LTS and npm 12.2.3. From the repository root in PowerShell,
 install the toolchain and the three application dependency trees.
 
 ```powershell
 npm.cmd ci
 npm.cmd ci --ignore-scripts --prefix API
-npm.cmd ci --legacy-peer-deps --prefix backend
-npm.cmd ci --legacy-peer-deps --prefix frontend
+npm.cmd ci --prefix backend
+npm.cmd ci --prefix frontend
 npm.cmd run setup:local
 npm.cmd run verify:local
 ```

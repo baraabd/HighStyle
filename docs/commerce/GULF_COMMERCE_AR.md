@@ -1,6 +1,6 @@
 # HighStyle | تكامل BrandsGateway لدول الخليج
 
-يوثّق هذا الدليل مراجعة الفرع `feat/gulf-commerce` بتاريخ 17 ديسمبر 2026. تشير روابط الملفات وأوامر التشغيل إلى فرع التحويل `refactor/strict-typescript-commerce`. **نجح التحقق المحلي. التفعيل التجاري معلّق** إلى أن تتوفر بيانات المورّد والأسعار المعتمدة وحسابات الدفع ويُجرى اختبار فعلي متصل. جميع المفاتيح الجديدة مغلقة افتراضيًا.
+يوثّق هذا الدليل مراجعة الفرع `feat/gulf-commerce` بتاريخ 17 ديسمبر 2026. تشير روابط الملفات وأوامر التشغيل إلى فرع التحويل `main`. **نجح التحقق المحلي. التفعيل التجاري معلّق** إلى أن تتوفر بيانات المورّد والأسعار المعتمدة وحسابات الدفع ويُجرى اختبار فعلي متصل. جميع المفاتيح الجديدة مغلقة افتراضيًا.
 
 ## 0. الفحص وقرار ملكية البيانات
 
@@ -171,14 +171,14 @@ product_id,variation_id,vendor_id,sku,name,description,regular_price,sale_price,
 
 ### التشغيل المحلي على Windows
 
-استخدم نسخة عمل نظيفة وNode.js 22.16 أو أحدث ضمن نطاق المشروع حتى 24. يلزم MongoDB محلي بنمط `rs0` وقاعدة `highstyle_dev` وفق [دليل Windows](../LOCAL_WINDOWS_DEVELOPMENT.md). تأكد من ظهور الفرع `refactor/strict-typescript-commerce` قبل تثبيت الاعتماديات. لا تضع مفاتيح فعلية في المستودع.
+استخدم نسخة عمل نظيفة وNode.js 26.15.1 LTS مع npm 12.2.3. يلزم MongoDB محلي بنمط `rs0` وقاعدة `highstyle_dev` وفق [دليل Windows](../LOCAL_WINDOWS_DEVELOPMENT.md). تأكد من ظهور الفرع `main` قبل تثبيت الاعتماديات. لا تضع مفاتيح فعلية في المستودع.
 
 ```powershell
 git branch --show-current
 npm.cmd ci
 npm.cmd ci --ignore-scripts --prefix API
-npm.cmd ci --legacy-peer-deps --prefix frontend
-npm.cmd ci --legacy-peer-deps --prefix backend
+npm.cmd ci --prefix frontend
+npm.cmd ci --prefix backend
 npm.cmd run setup:local
 npm.cmd run typecheck
 npm.cmd run check:local-start

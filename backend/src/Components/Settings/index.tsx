@@ -2,7 +2,7 @@ import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import UserPanel from "@/Layout/Sidebar/UserPanel";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { GET_USER, type Me } from "@/GraphQL/Queries/userQueries";
 
 export default function Profile() {

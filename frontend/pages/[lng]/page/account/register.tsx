@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { useMutation } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import CommonLayout from "../../../../components/shop/common-layout";
 import LocalLink from "../../../../components/LocalLink";

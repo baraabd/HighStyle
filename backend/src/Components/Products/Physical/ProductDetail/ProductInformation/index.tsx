@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Col } from "reactstrap";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 import type { PhysicalProduct } from "@/GraphQL/Queries/productQueries";
@@ -8,7 +7,7 @@ import { orderMoney } from "@/utils/orderMoney";
 export default function ProductInformation({ data }: { data: PhysicalProduct }) {
   const language = useAppSelector(store => store.LangReducer.i18LangStatus);
   const { t } = useTranslation(language);
-  return <Col xl="8">
+  return <div className="col-xl-8">
     <section className="product-page-details product-right mb-0">
       <h2>{data.title}</h2>
       <bdi>{data.SKU}</bdi>
@@ -23,5 +22,5 @@ export default function ProductInformation({ data }: { data: PhysicalProduct }) 
       </dl>
       <Link href={"/" + language + "/products/physical/add-product?id=" + data.id} className="btn btn-primary">{t("modalTitle.editProduct")}</Link>
     </section>
-  </Col>;
+  </div>;
 }

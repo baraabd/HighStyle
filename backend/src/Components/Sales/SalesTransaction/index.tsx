@@ -1,9 +1,9 @@
 import { orderMoney, orderDate } from "@/utils/orderMoney";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { Fragment } from "react";
-import { Card, CardBody, Col, Container, Row, Spinner } from "reactstrap";
+import Spinner from "@/CommonComponents/Spinner";
 import { GET_TRANSACTION } from "../../../GraphQL/Queries/transactionQueries";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
@@ -27,12 +27,12 @@ const SalesTransaction = () => {
   return (
     <Fragment>
       <CommonBreadcrumb title={t("sales.transactions.title")} parent={t("sales.type")} />
-      <Container fluid>
-        <Row>
-          <Col sm="12">
-            <Card>
+      <div className="container-fluid">
+        <div className="row">
+          <div className="col-sm-12">
+            <div className="card">
               <CommonCardHeader title={t("sales.transactions.details")} />
-              <CardBody>
+              <div className="card-body">
                 <div id="batchDelete" className="transactions">
                   {/* Loader */}
                   {loading ? (
@@ -82,11 +82,11 @@ const SalesTransaction = () => {
                     {...pager}
                   />
                 </div>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      </Container>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </Fragment>
   );
 };

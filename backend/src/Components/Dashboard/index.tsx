@@ -1,5 +1,4 @@
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
-import { Row } from "reactstrap";
 import LatestOrders from "./LatestOrders";
 import TopDashboardCards from "./TopDashboardCards";
 import { useAppSelector } from "@/Redux/Hooks";
@@ -17,6 +16,6 @@ export default function DashboardContainer() {
       <p>{ar ? "الإيرادات المعروضة تخص الطلبات المسددة بالدولار فقط. تظهر عملة كل طلب في الجدول." :
         "Earnings cover paid USD orders only. Each order below shows its own currency."}</p>
     </section>
-    <Row><TopDashboardCards /><LatestOrders /></Row>
+    <div className="row"><TopDashboardCards /><LatestOrders /></div>
   </>;
 }

@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { Button } from "reactstrap";
 
 const Customizer = () => {
   const initialState = {
@@ -19,9 +18,9 @@ const Customizer = () => {
     }
   };
   return (
-    <Button color="light" className="custom-theme" onClick={() => ChangeRtl(side.divName)}>
+    <button className="btn btn-light custom-theme" type="button" onClick={() => ChangeRtl(side.divName)}>
       {side.divName}
-    </Button>
+    </button>
   );
 };
 

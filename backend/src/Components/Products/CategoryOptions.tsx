@@ -1,4 +1,4 @@
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import {
   GET_ALL_CATEGORY, GET_ALL_SUBCATEGORY, type ProductKind, type Categories, type Subcategories,
 } from "@/GraphQL/Queries/categoryQueries";

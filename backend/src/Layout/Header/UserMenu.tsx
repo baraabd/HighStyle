@@ -1,7 +1,7 @@
 import { StaffAvatar, type StaffProps } from "../Sidebar/UserPanel";
 import { LOGOUT_USER } from "@/GraphQL/Mutations/authMutations";
 import { useAppSelector } from "@/Redux/Hooks";
-import { useApolloClient, useMutation } from "@apollo/client";
+import { useApolloClient, useMutation } from "@apollo/client/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";

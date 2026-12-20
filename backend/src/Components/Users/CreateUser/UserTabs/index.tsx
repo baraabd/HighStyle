@@ -1,9 +1,8 @@
 import PermissionFields from "@/CommonComponents/PermissionFields";
 import React, { Fragment, useEffect, useState } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
-import { Button } from "reactstrap";
 import AccountDetails from "./AccountDetails";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { USER_BY_ID } from "../../../../GraphQL/Queries/userQueries";
 import { CREATE_USER, UPDATE_USER } from "../../../../GraphQL/Mutations/userMutations";
 import { toast } from "react-toastify";
@@ -170,13 +169,13 @@ const UserTabs: React.FC = () => {
 
       <div className="pull-right">
         {activeTab < 1 ? (
-          <Button color="primary" onClick={handleNext}>
+          <button className="btn btn-primary" type="button" onClick={handleNext}>
             {t("user.create_user.permission.next")}
-          </Button>
+          </button>
         ) : (
-          <Button color="primary" onClick={handleSave}>
+          <button className="btn btn-primary" type="button" onClick={handleSave}>
             {t("user.create_user.permission.save")}
-          </Button>
+          </button>
         )}
       </div>
     </Fragment>

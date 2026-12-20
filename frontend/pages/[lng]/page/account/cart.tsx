@@ -1,6 +1,6 @@
 import { isRecord } from "../../../../../shared/record.ts";
 import React, { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import useRecovery from "../../../../components/storefront/useRecovery";
 import CommonLayout from "../../../../components/shop/common-layout";
 import { GET_CART, cartQuantity, type CartItem } from "../../../../GraphQL/Queries/cartQueries";

@@ -1,5 +1,6 @@
 import MainProvider from "@/MainProvider";
 import ClientToastContainer from "./ClientToastContainer";
+import "bootstrap/dist/css/bootstrap.min.css";
 import "../index.scss";
 import { ApolloWrapper } from "./ApolloWrapper";
 

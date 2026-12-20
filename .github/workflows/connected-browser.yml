@@ -21,16 +21,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           package-manager-cache: false
       - name: Install original locked applications
         run: |
           npm ci --ignore-scripts --prefix API
           npm run build --prefix API
-          npm ci --legacy-peer-deps --prefix frontend
-          npm ci --legacy-peer-deps --prefix backend
+          npm ci --prefix frontend
+          npm ci --prefix backend
           npm ci --ignore-scripts
       - name: Check strict TypeScript and source policy
         run: npm run typecheck

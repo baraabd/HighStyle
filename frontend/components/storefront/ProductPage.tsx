@@ -1,6 +1,6 @@
 import type React from "react";
 import Head from "next/head";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import { PRODUCT_BY_ID, type Product } from "../../GraphQL/Queries/productQueries";
 import LocalLink from "../LocalLink";

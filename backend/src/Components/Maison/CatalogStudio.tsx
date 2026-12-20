@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import { Archive, Box, Edit3, Image, Plus, Search, ShoppingBag } from "react-feather";
 import { GET_USER, type Me } from "@/GraphQL/Queries/userQueries";
 import { availableUnits, merchantAccess } from "@/utils/merchantCatalog";

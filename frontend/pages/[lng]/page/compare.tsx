@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import CommonLayout from "../../../components/shop/common-layout";
 import LocalLink from "../../../components/LocalLink";
 import ProductCard from "../../../components/storefront/ProductCard";

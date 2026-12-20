@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRouter } from "next/router";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import CommonLayout from "../../../components/shop/common-layout";
 import ProductCard from "../../../components/storefront/ProductCard";
 import useAddToCart from "../../../components/storefront/useAddToCart";

@@ -3,7 +3,6 @@ import type { DigitalProps } from "./index";
 import { useTranslation } from "@/app/i18n/client";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { useAppSelector } from "@/Redux/Hooks";
-import { Card, CardBody, FormGroup, Input, Label } from "reactstrap";
 
 const MetaDataForm = ({ formData, setFormData, errors }: DigitalProps) => {
   const change = textField(setFormData);
@@ -12,13 +11,14 @@ const MetaDataForm = ({ formData, setFormData, errors }: DigitalProps) => {
   const { t } = useTranslation(i18LangStatus);
 
   return (
-    <Card>
+    <div className="card">
       <CommonCardHeader title="Meta Data" />
-      <CardBody>
+      <div className="card-body">
         <div className="digital-add needs-validation">
-          <FormGroup>
-            <Label className="col-form-label pt-0">{t('digital.add_product.Meta Title')}</Label>
-            <Input
+          <div className="mb-3">
+            <label className="col-form-label pt-0">{t('digital.add_product.Meta Title')}</label>
+            <input
+              className="form-control"
               id="metaTitle"
               type="text"
               value={formData.metaTitle}
@@ -26,9 +26,9 @@ const MetaDataForm = ({ formData, setFormData, errors }: DigitalProps) => {
               required
             />
             {errors?.metaTitle && <div className="errorMsg">{errors?.metaTitle}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">{t('digital.add_product.Meta Description')} </Label>
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">{t('digital.add_product.Meta Description')} </label>
             <textarea
               id="metaDescription"
               rows={4}
@@ -37,10 +37,10 @@ const MetaDataForm = ({ formData, setFormData, errors }: DigitalProps) => {
               onChange={change("metaDescription")}
             ></textarea>
             {errors?.metaDescription && <div className="errorMsg">{errors?.metaDescription}</div>}
-          </FormGroup>
+          </div>
         </div>
-      </CardBody>
-    </Card>
+      </div>
+    </div>
   );
 };
 

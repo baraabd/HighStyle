@@ -1,5 +1,4 @@
-import { useQuery } from "@apollo/client";
-import { Input, Label } from "reactstrap";
+import { useQuery } from "@apollo/client/react";
 import { GET_ALL_PERMISSIONS, groupPermissions, type Permission } from "@/GraphQL/Queries/userQueries";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
@@ -24,11 +23,16 @@ export default function PermissionFields<T extends { allowedPermissions: string[
         {group.map(({ id, name }) => <fieldset key={id} className="row mb-3">
           <legend className="col-sm-4 fs-6">{name}</legend>
           <div className="col-sm-8 d-flex gap-4">
-            {["allow", "deny"].map(value => <Label key={value}>
-              <Input type="radio" name={"permission-" + id} checked={selected.includes(id) === (value === "allow")}
-                onChange={() => onChange(value === "allow" ? [...selected, id] : selected.filter(item => item !== id))} />
+            {["allow", "deny"].map(value => <label className="form-label" key={value}>
+              <input
+                className="form-check-input"
+                type="radio"
+                name={"permission-" + id}
+                checked={selected.includes(id) === (value === "allow")}
+                onChange={() => onChange(value === "allow" ? [...selected, id] : selected.filter(item => item !== id))}
+              />
               {" "}{t("user.create_user.permission." + value)}
-            </Label>)}
+            </label>)}
           </div>
         </fieldset>)}
       </div>)}

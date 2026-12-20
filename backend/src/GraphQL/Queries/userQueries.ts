@@ -1,8 +1,9 @@
 import { gql } from "@apollo/client";
-import type { GraphQLFormattedError } from "graphql";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
 
-export function isAccessDenied(issue: GraphQLFormattedError) {
-  return issue.extensions?.code === "UNAUTHENTICATED" || issue.extensions?.code === "FORBIDDEN";
+export function isAccessDenied(error: unknown) {
+  return CombinedGraphQLErrors.is(error) && error.errors.some(({ extensions }) =>
+    extensions?.code === "UNAUTHENTICATED" || extensions?.code === "FORBIDDEN");
 }
 
 export const GET_ALL_PERMISSIONS = gql`
