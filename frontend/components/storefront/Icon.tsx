@@ -1,5 +1,6 @@
 
 const shapes = {
+  filters: <path d="M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />,
   bag: <><path d="M6 7h12l1 14H5L6 7Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>,
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
   arrow: <><path d="M4 12h16m-6-6 6 6-6 6" /></>,

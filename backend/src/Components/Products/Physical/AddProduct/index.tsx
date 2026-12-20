@@ -11,12 +11,15 @@ import ProductCodePrice from "./ProductCodeAndPrice";
 import CommonDropzone from "@/CommonComponents/CommonDropzone";
 import ProductSizeAndDescription from "./ProductSizeAndDescription";
 import TotalProducts from "./TotalProducts";
+import SearchAttributes from "./SearchAttributes";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 import { physicalproductSchema, validationErrors, splitValues, type FormFields } from "@/utils/validation";
+import { searchAttributeChanges, searchAttributeFields } from "@/utils/merchantCatalog";
 import MerchantAiAssist, { type MerchantDraft } from "@/Components/Maison/MerchantAiAssist";
 
 const initialFormState = {
+    ...searchAttributeFields(),
     product_name: "", product_description: "", product_price: "", product_sku: "", product_size: "",
     images: [] as (string | File)[], product_category: "", product_color: "", product_discount: "", product_meta_title: "",
     product_meta_description: "", product_status: "", product_stockquantity: 0, product_tags: "", product_subcategory: "", deleteImages: [] as string[]
@@ -42,6 +45,7 @@ const AddProduct = () => {
     if (physicalProductByID?.physicalProduct && isHydrated) {
       const product = physicalProductByID.physicalProduct;
       setFormData({
+        ...searchAttributeFields(product),
         product_name: product.title || "", product_description: product.description || "",
         product_price: product.price?.toString() || "", product_sku: product.SKU || "",
         product_size: (product.sizes || []).join(", "), images: product.images || [],
@@ -58,15 +62,10 @@ const AddProduct = () => {
   const handleValidSubmit = async () => {
     if (saveLock.current) return;
     saveLock.current = true; setSaving(true); setErrors({});
-    try { await physicalproductSchema.validate(formData, { abortEarly: false }); }
-    catch (error) {
-      const issues = validationErrors(error);
-      if (issues) setErrors(issues);
-      else toast.error(error instanceof Error ? error.message : "Invalid product details");
-      saveLock.current = false; setSaving(false); return;
-    }
     try {
+      const validated = await physicalproductSchema.validate(formData, { abortEarly: false });
       const input = {
+        ...searchAttributeChanges(validated, id ? physicalProductByID?.physicalProduct : null),
         SKU: formData.product_sku?.trim() || "", category: formData.product_category?.trim() || "",
         colors: splitValues(formData.product_color),
         description: formData.product_description?.trim() || "", discount: parseFloat(formData.product_discount) || 0,
@@ -87,8 +86,11 @@ const AddProduct = () => {
         if (!data?.createPhysicalProduct?.id) throw new Error("Save failed");
         toast.success("Product created successfully."); setFormData(initialFormState);
       }
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Product could not be saved"); }
-    finally { saveLock.current = false; setSaving(false); }
+    } catch (error) {
+      const issues = validationErrors(error);
+      if (issues) setErrors(issues);
+      else toast.error(error instanceof Error ? error.message : "Product could not be saved");
+    } finally { saveLock.current = false; setSaving(false); }
   };
   if (!isHydrated || loading) return <div className="d-flex justify-content-center py-5"><Spinner style={{ color: "#ff8084" }} /></div>;
   if (error) return <div>Error: {error.message}</div>;
@@ -116,6 +118,7 @@ const AddProduct = () => {
         <div className="col-xl-7"><div className="needs-validation add-product-form">
           <ProductCodePrice formData={formData} setFormData={setFormData} errors={errors} />
           <TotalProducts formData={formData} setFormData={setFormData} errors={errors} />
+          <SearchAttributes formData={formData} setFormData={setFormData} errors={errors} />
           <ProductSizeAndDescription formData={formData} setFormData={setFormData} errors={errors} />
           <div className="offset-xl-3 offset-sm-4">
             <button className="btn btn-primary" type="submit" data-testid="save-physical-product" disabled={saving} onClick={handleValidSubmit}>{id ? t("physical.addProduct.edit") : t("physical.addProduct.add")}</button>

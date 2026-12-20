@@ -15,6 +15,9 @@ export default function ProductInformation({ data }: { data: PhysicalProduct }) 
       <dl>
         <dt>{t("physical.product_list.price")}</dt><dd><bdi>{orderMoney({ finalTotal: data.price }, language)}</bdi></dd>
         <dt>{t("physical.addProduct.stockQuantity")}</dt><dd>{data.stockQuantity}</dd>
+        <dt>{t("physical.addProduct.deliveryDays")}</dt><dd>{data.deliveryDays ?? t("physical.addProduct.unspecified")}</dd>
+        <dt>{t("physical.addProduct.rainproof")}</dt>
+        <dd>{data.rainproof == null ? t("physical.addProduct.unspecified") : t(data.rainproof ? "physical.addProduct.yes" : "physical.addProduct.no")}</dd>
         <dt>{t("physical.product_list.colors")}</dt><dd>{data.colors?.join(", ") || "—"}</dd>
         <dt>{t("physical.product_list.sizes")}</dt><dd>{data.sizes?.join(", ") || "—"}</dd>
         <dt>{t("physical.product_list.status")}</dt><dd>{data.status}</dd>

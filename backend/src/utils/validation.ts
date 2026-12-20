@@ -70,6 +70,14 @@ export const physicalproductSchema = Yup.object().shape({
   product_size: Yup.string().required("Product size is required"),
   product_description: Yup.string().min(10, "Description must be at least 10 characters").required("Product description is required"),
   product_stockquantity: Yup.number().integer("Quantity must be a whole number").min(0, "Quantity cannot be negative").required("Quantity is required"),
+  deliveryDays: Yup.number().nullable().default(null).transform((value, raw: unknown) => {
+    if (typeof raw !== "string") return value;
+    // Both Arabic digit ranges start at a multiple of 16.
+    const digits = raw.trim().replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
+    if (!digits) return null;
+    return /^\d+$/.test(digits) ? Number(digits) : NaN;
+  }).integer().min(0).max(365),
+  rainproof: Yup.boolean().nullable().default(null).transform((value, raw: unknown) => raw === "" ? null : value),
 });
 export const licenseTypes = ["single_use", "multi_use", "lifetime"] as const;
 export const digitalproductSchema = Yup.object().shape({

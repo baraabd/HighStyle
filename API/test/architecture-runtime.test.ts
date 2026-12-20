@@ -83,15 +83,15 @@ test("the executable GraphQL schema preserves every legacy field, input and defa
   const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
   const original = legacy.compositionOrder.map(file => legacySources[file]);
   const before = makeExecutableSchema({
-    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef")], resolvers: { Upload },
+    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), require("../GraphQL/TypeDef/discoveryTypeDef")], resolvers: { Upload },
   });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   const publicSchema = printSchema(lexicographicSortSchema(after));
   assert.equal(publicSchema, printSchema(lexicographicSortSchema(before)));
-  // Legacy reconstruction imports the current Gulf extension. Independently pin its public surface too.
+  // Legacy reconstruction imports the current Gulf and discovery extensions. Independently pin its public surface too.
   assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
-    "42af54cc11883de51483651155650ac16a90306abca0bca404b2aee91a5a702d",
+    "85b7607646848da21f5768294759ed95738c1d55909082f33dfa12c2ef02445d",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
     assert.deepEqual(assertEnumType(after.getType(name)).getValues().map(value => value.name), [...values]);
@@ -104,6 +104,8 @@ test("resolver assembly retains every existing operation and field resolver", ()
   const resolvers: Record<string, object> = require("../GraphQL/Resolver");
   const actual = Object.fromEntries(Object.keys(resolvers).sort().map(type => [type, Object.keys(resolvers[type]).sort()]));
   const expected = structuredClone(baseline);
+  expected.Query.push("discoverCatalog");
+  expected.Query.sort();
   for (const [type, fields] of Object.entries(require("../GraphQL/Resolver/gulfResolver"))) {
     assert.ok(fields && typeof fields === "object");
     expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();

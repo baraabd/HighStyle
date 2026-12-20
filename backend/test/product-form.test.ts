@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { digitalproductSchema, splitValues, validationErrors } from "../src/utils/validation.ts";
+import { searchAttributeChanges, searchAttributeFields } from "../src/utils/merchantCatalog.ts";
+import { digitalproductSchema, physicalproductSchema, splitValues, validationErrors } from "../src/utils/validation.ts";
 
 const product = {
   title: "Design book", SKU: "BOOK_1", category: "books", subcategory: "design",
@@ -29,4 +30,28 @@ test("invalid licenses, metadata, prices and discounts are reported against the 
     return true;
   });
   assert.equal(validationErrors(new Error("network")), null);
+});
+
+test("physical product edits distinguish unknown, same-day delivery and a negative rain resistance claim", () => {
+  const fields = physicalproductSchema.pick(["deliveryDays", "rainproof"]);
+  const existing = { deliveryDays: 0, rainproof: false };
+  const blank = fields.validateSync(searchAttributeFields());
+  assert.deepEqual(blank, { deliveryDays: null, rainproof: null });
+  assert.deepEqual(searchAttributeChanges(blank), {});
+  assert.deepEqual(searchAttributeChanges(blank, existing), blank);
+  const loaded = fields.validateSync(searchAttributeFields(existing));
+  assert.deepEqual(loaded, existing);
+  assert.deepEqual(searchAttributeChanges(loaded, existing), {});
+  assert.deepEqual(searchAttributeChanges(loaded), existing);
+  assert.deepEqual(searchAttributeChanges({ ...loaded, rainproof: true }, existing), { rainproof: true });
+});
+
+test("delivery estimates accept calendar days from 0 to 365, including Arabic digits", () => {
+  const days = physicalproductSchema.pick(["deliveryDays"]);
+  for (const [deliveryDays, expected] of [["0", 0], ["٣٦٥", 365], ["۲", 2], ["12", 12]]) {
+    assert.equal(days.validateSync({ deliveryDays }).deliveryDays, expected);
+  }
+  for (const deliveryDays of ["-1", "366", "٣٦٦", "2.5", "1e2", "two"]) {
+    assert.throws(() => days.validateSync({ deliveryDays }));
+  }
 });

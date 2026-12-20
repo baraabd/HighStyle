@@ -72,7 +72,7 @@ export default function StoreHeader() {
           router.push({ pathname: `/${locale}`, query: search.trim() ? { q: search.trim() } : {}, hash: "collection" });
         }}>
           <label className="hs-visually-hidden" htmlFor="store-search">{text("search")}</label>
-          <input id="store-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={text("searchPlaceholder")} maxLength={100} />
+          <input id="store-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={text("searchPlaceholder")} maxLength={120} />
           <button type="submit" aria-label={text("search")}><Icon name="search" size={20} /></button>
         </form>
         <div className="hs-header-actions">
