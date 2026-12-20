@@ -42,7 +42,7 @@ test("six ISO currencies, delivery, grossed-up fees, VAT, exemption and own-labe
     assert.equal(result.totalMinor, 120 * scale);
     assert.equal(result.dutyMinor, 6 * scale);
     assert.equal(result.taxMinor, 1890 * (scale / 100));
-    const ddp = { ...lane, ownLabel: true, terms: "DDP" } as const;
+    const ddp = { ...lane, ownLabel: true, terms: "DDP", ddpCoverageRef: "DHL-TEST" } as const;
     assert.equal(calculate(1000, 2, policy, ddp).totalMinor, 14490 * (scale / 100));
     const exempt = calculate(1000, 2, { ...policy, exemptionMinor: 120 * scale + 1 }, lane);
     assert.equal(exempt.dutyMinor, 0);
@@ -52,6 +52,39 @@ test("six ISO currencies, delivery, grossed-up fees, VAT, exemption and own-labe
   assert.equal(rule.safeParse({ ...config, lanes: [{ ...lane, terms: "DDP" }] }).success, false);
   assert.throws(() => calculate(Number.MAX_SAFE_INTEGER, 1, config, lane));
   assert.throws(() => calculate(1000, 1.5, config, lane));
+});
+
+test("default DAP excludes duties, DDP requires private carrier coverage and an enabled merchant label", t => {
+  const prior = { ...process.env };
+  t.after(() => { process.env = prior; });
+  const { terms: _terms, ...unspecified } = lane;
+  const standard = rule.parse({ ...config, lanes: [unspecified] });
+  assert.equal(standard.lanes[0].terms, "DAP");
+  assert.equal(calculate(1000, 2, standard, standard.lanes[0]).totalMinor, 12000);
+  const ddp = { ...lane, terms: "DDP", ownLabel: true } as const;
+  for (const patch of [{}, { ddpCoverageRef: "  " }, { ownLabel: false, ddpCoverageRef: "DHL-TEST" }]) {
+    assert.equal(rule.safeParse({ ...config, lanes: [{ ...ddp, ...patch }] }).success, false);
+  }
+  assert.throws(() => calculate(1000, 2, standard, ddp), /coverage/);
+  const covered = (ddpCoverageRef: string) => rule.parse({ ...config, lanes: [{ ...ddp, ddpCoverageRef }] });
+  const item = { _id: sa.productId, bgCostCents: 1000, bgVendorId: 50, bgHsCode: "123456" };
+  const shipping = new ShippingService();
+  process.env.GULF_CUSTOM_LABELS_ENABLED = "false";
+  assert.deepEqual(shipping.quotes(item, 2, covered("DHL-1")), []);
+  process.env.GULF_CUSTOM_LABELS_ENABLED = "true";
+  const [offer] = shipping.quotes(item, 2, covered("DHL-1"));
+  assert.equal(offer.totalMinor, 14490);
+  assert.equal("ddpCoverageRef" in offer, false);
+  assert.notEqual(offer.key, shipping.quotes(item, 2, covered("DHL-2"))[0].key);
+});
+
+test("half-cent FX rounding is stable at the boundary, including three-decimal currencies", () => {
+  for (const country of ["KW", "BH", "OM", "SA", "AE", "QA"]) {
+    const policy = rule.parse({ ...config, country, markupBps: 0, fxMicros: 1_005_000 });
+    const scale = ["KW", "BH", "OM"].includes(country) ? 1000 : 100;
+    assert.equal(calculate(100, 1, policy, lane).unitMinor, 101 * (scale / 100));
+    assert.equal(calculate(100, 1, { ...policy, fxMicros: 1_004_999 }, lane).unitMinor, scale);
+  }
 });
 
 test("pricing expires, cannot be forged, and payment display depends on merchant, method and origin", t => {
@@ -72,12 +105,29 @@ test("pricing expires, cannot be forged, and payment display depends on merchant
   assert.equal(shipping.quotes({ ...item, bgHsCode: "" }, 1, policy)[0].payable, false);
   assert.equal(shipping.quotes(item, 1, { ...policy, country: "KW", provider: "STRIPE" })[0].payable, false);
   assert.notEqual(quote.key, shipping.quotes({ ...item, bgReturnable: true }, 1, policy)[0].key);
+  assert.equal(rule.safeParse({ ...policy, methods: ["CARD", "CARD"] }).success, false);
+  for (const [key, invalid] of Object.entries({
+    TAP_WEBHOOK_URL: "http://insecure.example", TAP_CHECKOUT_HOST: "sandbox.tap.company.example",
+    TAP_SECRET_KEY: "sk_test_", BG_STORE_ID: "0", BG_API_TOKEN: " ",
+  })) {
+    const valid = process.env[key];
+    process.env[key] = invalid;
+    assert.equal(shipping.quotes(item, 1, policy)[0].payable, false, key);
+    process.env[key] = valid;
+  }
   Object.assign(process.env, { STRIPE_MODE: "live", APP_ENV: "production", LIVE_PAYMENTS_APPROVED: "true",
     STRIPE_SECRET_KEY: "offline", STRIPE_WEBHOOK_SECRET: "offline",
     GULF_DISPATCH_ENABLED: "false", BG_WRITES_APPROVED: "true", GULF_TRACKING_ENABLED: "true" });
   assert.equal(shipping.quotes(item, 1, config)[0].payable, false);
   process.env.GULF_DISPATCH_ENABLED = "true";
+  assert.equal(shipping.quotes(item, 1, config)[0].payable, false);
+  process.env.STRIPE_SECRET_KEY = "sk_live_offline";
+  assert.equal(shipping.quotes(item, 1, config)[0].payable, false);
+  process.env.STRIPE_WEBHOOK_SECRET = "whsec_offline";
   assert.equal(shipping.quotes(item, 1, config)[0].payable, true);
+  process.env.STRIPE_SECRET_KEY = "sk_test_offline";
+  assert.equal(shipping.quotes(item, 1, config)[0].payable, false);
+  process.env.STRIPE_SECRET_KEY = "sk_live_offline";
   process.env.BG_WRITES_APPROVED = "false";
   assert.equal(shipping.quotes(item, 1, config)[0].payable, false);
   assert.equal(shipping.quotes(item, 1, policy)[0].payable, false);
@@ -85,6 +135,10 @@ test("pricing expires, cannot be forged, and payment display depends on merchant
 
 test("SA address and telephone validation cannot be bypassed with free text or amount fields", () => {
   assert.equal(delivery({ ...sa, shortAddress: "abcd1234" }).shortAddress, "ABCD1234");
+  const kuwait = { ...sa, country: "KW", phone: "+96550000000", shortAddress: null };
+  assert.equal(delivery(kuwait).country, "KW");
+  assert.throws(() => delivery({ ...kuwait, postalCode: " - " }));
+  assert.throws(() => delivery({ ...kuwait, shortAddress: sa.shortAddress }));
   for (const patch of [{ shortAddress: "" }, { shortAddress: "AAAA11AA" }, { postalCode: "-" },
     { phone: "+97112345678" }, { country: "UK" }, { amountMinor: 5 }, { firstName: " " }]) {
     assert.throws(() => delivery({ ...sa, ...patch }));
@@ -173,6 +227,15 @@ test("complete Gulf GraphQL checkout → inventory → idempotent Stripe/Tap →
   await run(start, { input }, buyer, 409);
   assert.equal(await Order.countDocuments(), 0);
   available = true;
+  const expiring = t.mock.method(supplier, "recheck", async () => {
+    process.env.GULF_RATE_SA = JSON.stringify({ ...config, expiresAt: new Date(0).toISOString() });
+    return sku.stockQuantity;
+  });
+  await run(start, { input }, buyer, 503);
+  assert.equal(await Order.countDocuments(), 0);
+  assert.equal(sessions.size, 0);
+  expiring.mock.restore();
+  process.env.GULF_RATE_SA = JSON.stringify(config);
   const response = await run(start, { input }, buyer);
   assert.deepEqual(await run(start, { input }, buyer), response);
   assert.equal(sessions.size, 1);
