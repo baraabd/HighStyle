@@ -42,6 +42,7 @@ const CUSTOMER = new Set([
   "Query.gulfJourney", "Mutation.startGulfCheckout", "Mutation.requestGulfReturn", "Mutation.shipGulfReturn",
   "Query.currentCustomer", "Query.getCart", "Query.GetMyOrder", "Query.getFavourites",
   "Mutation.createCart", "Mutation.updateCart", "Mutation.deleteCart", "Mutation.AddOrder", "Mutation.cancelCheckout",
+  "Mutation.saveCartItem", "Mutation.restoreCartItem", "Mutation.deleteSavedItem",
   "Mutation.addToFavourite", "Mutation.removeFromFavourite", "Mutation.writeReview", "Mutation.updateReview",
 ]);
 const STAFF = new Set([
