@@ -37,7 +37,7 @@ const PUBLIC = new Set([
   "Mutation.beginGuestCheckout", "Mutation.claimGuestOrder",
   "Query.gulfCatalog", "Query.gulfQuotes",
   "Query.categories", "Query.category", "Query.subcategories", "Query.subcategory",
-  "Query.physicalProducts", "Query.physicalProduct", "Query.digitalProducts", "Query.digitalProduct", "Query.getReviews",
+  "Query.discoverCatalog", "Query.physicalProducts", "Query.physicalProduct", "Query.digitalProducts", "Query.digitalProduct", "Query.getReviews",
   "Mutation.login", "Mutation.loginCustomer", "Mutation.createCustomer", "Mutation.forgetPassword", "Mutation.resetPassword", "Mutation.notifyMe", "Mutation.logout",
 ]);
 const GUEST = new Set([

@@ -6,6 +6,7 @@ const shapes = {
   pickup: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
   express: <path d="M13 2 4 14h7l-1 8 10-13h-8z" />,
   tag: <><path d="m3 3 9 0 10 10-9 9L3 12Z" /><circle cx="8" cy="8" r="1" /></>,
+  filters: <path d="M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />,
   bag: <><path d="M6 7h12l1 14H5L6 7Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>,
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
   arrow: <><path d="M4 12h16m-6-6 6 6-6 6" /></>,

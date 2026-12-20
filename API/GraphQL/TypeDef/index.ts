@@ -1,4 +1,5 @@
 import savedCartTypeDef = require("./savedCartTypeDef");
+import discoveryTypeDef = require("./discoveryTypeDef");
 import checkoutTypeDef = require("./checkoutTypeDef");
 import guestTypeDef = require("./guestTypeDef");
 import gulfTypeDef = require("./gulfTypeDef");
@@ -47,6 +48,7 @@ const typeDefs = gql`
   ${dashboardTypeDef}
   ${gulfTypeDef}
   ${savedCartTypeDef}
+  ${discoveryTypeDef}
   ${guestTypeDef}
   ${checkoutTypeDef}
 `;

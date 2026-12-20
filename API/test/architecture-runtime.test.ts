@@ -82,20 +82,20 @@ test("Mongoose validators consume the canonical tuples without changing their va
 test("the executable GraphQL schema preserves every legacy field, input and default", async () => {
   const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
   const original = legacy.compositionOrder.map(file => legacySources[file]);
-  const before = makeExecutableSchema({
-    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), require("../GraphQL/TypeDef/savedCartTypeDef")], resolvers: { Upload },
-  });
+  const previous = [...original, require("../GraphQL/TypeDef/gulfTypeDef"),
+    require("../GraphQL/TypeDef/savedCartTypeDef"), require("../GraphQL/TypeDef/discoveryTypeDef")];
+  const before = makeExecutableSchema({ typeDefs: previous, resolvers: { Upload } });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   const publicSchema = printSchema(lexicographicSortSchema(after));
   const extensions = [require("../GraphQL/TypeDef/guestTypeDef"), require("../GraphQL/TypeDef/checkoutTypeDef")];
   const extended = makeExecutableSchema({
-    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), require("../GraphQL/TypeDef/savedCartTypeDef"), ...extensions], resolvers: { Upload },
+    typeDefs: [...previous, ...extensions], resolvers: { Upload },
   });
   assert.equal(publicSchema, printSchema(lexicographicSortSchema(extended)));
-  // Legacy reconstruction imports the current Gulf and saved-cart extensions. Independently pin their public surface too.
+  // Legacy reconstruction imports the Gulf, saved-cart and discovery extensions. Independently pin their public surface too.
   assert.equal(createHash("sha256").update(printSchema(lexicographicSortSchema(before))).digest("hex"),
-    "b691e324537fcbff32bb40e8291e5dcd1f44a00a68a27168a6a8d4065897c693",
+    "049c21523f16fdfd12167ea9ed2f5aff733fbc4c2e340220362a6a5fc19e6a09",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
     assert.deepEqual(assertEnumType(after.getType(name)).getValues().map(value => value.name), [...values]);
@@ -108,6 +108,8 @@ test("resolver assembly retains every existing operation and field resolver", ()
   const resolvers: Record<string, object> = require("../GraphQL/Resolver");
   const actual = Object.fromEntries(Object.keys(resolvers).sort().map(type => [type, Object.keys(resolvers[type]).sort()]));
   const expected = structuredClone(baseline);
+  expected.Query.push("discoverCatalog");
+  expected.Query.sort();
   for (const [type, fields] of Object.entries(require("../GraphQL/Resolver/gulfResolver"))) {
     assert.ok(fields && typeof fields === "object");
     expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
