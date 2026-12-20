@@ -1,0 +1,40 @@
+/* Variable WOFF2 subsets from @fontsource-variable 5.3.1.
+   The original SIL Open Font Licenses are in ./fonts. */
+@font-face {
+  font-family: "DM Sans";
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("./fonts/dm-sans.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("./fonts/cormorant-garamond.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Alexandria";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/alexandria.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+:root {
+  --maison-ink: #241D20;
+  --maison-muted: #65585B;
+  --maison-wine: #67253A;
+  --maison-deep: #391624;
+  --maison-gold: #D7B784;
+  --maison-bronze: #765126;
+  --maison-paper: #FCF9F5;
+  --maison-sand: #F3ECE6;
+  --maison-line: #E1D5CD;
+  --maison-control: #92817C;
+  --maison-success: #216049;
+  --maison-error: #A12B3E;
+  --maison-arabic: "Alexandria", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  --maison-sans: "DM Sans", var(--maison-arabic);
+  --maison-display: "Cormorant Garamond", "Alexandria", Georgia, "Noto Sans Arabic", serif;
+  --toastify-font-family: var(--maison-sans);
+}
