@@ -1,3 +1,4 @@
+import { useExperience } from "../storefront/Experience";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@apollo/client/react";
 import { REQUEST, SHIP, type Journey, type ReturnDetails } from "./operations";
@@ -10,6 +11,7 @@ const express = ["DHL", "FEDEX", "UPS"] as const;
 const reasons = ["SIZE", "CHANGE", "DEFECT", "WRONG"] as const;
 
 function useSubmission(journey: Journey, refresh: Props["refresh"]) {
+  const { enabled, track } = useExperience();
   const submitted = useRef(false);
   const [state, setState] = useState<"idle" | "saving" | "failed" | "saved">("idle");
   async function send(save: () => Promise<unknown>) {
@@ -25,10 +27,12 @@ function useSubmission(journey: Journey, refresh: Props["refresh"]) {
     try {
       await save();
     } catch {
+      if (enabled) track("account_error");
       submitted.current = false;
       setState("failed");
       return;
     }
+    if (enabled) track("return_complete");
     setState("saved");
     await refresh().catch(() => undefined);
   }
@@ -36,6 +40,7 @@ function useSubmission(journey: Journey, refresh: Props["refresh"]) {
 }
 
 export function RequestForm({ t, journey, refresh }: Props) {
+  const { enabled, track } = useExperience();
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -75,7 +80,10 @@ export function RequestForm({ t, journey, refresh }: Props) {
     } } }));
   }
   const [request] = useMutation(REQUEST);
-  if (!step) return <button ref={opener} className="hs-button hs-button-outline" onClick={() => setStep(1)}>
+  if (!step) return <button ref={opener} className="hs-button hs-button-outline" onClick={() => {
+    if (enabled) track("return_start");
+    setStep(1);
+  }}>
     {t("Request a return", "طلب إرجاع")}</button>;
   return <form className={css.stack} onSubmit={submit} method="post">
     <strong ref={heading} tabIndex={-1}>{step === 1 ? t("1 / 2 · Item and reason", "١ / ٢ · القطعة والسبب") : t("2 / 2 · Condition and costs", "٢ / ٢ · الحالة والتكاليف")}</strong>
@@ -164,6 +172,7 @@ export function ShipForm({ t, journey, refresh }: Props) {
 export function ReturnSummary({ details, money, t, dispatch }: {
   details: ReturnDetails; money: (minor: number) => string; t: Copy; dispatch: boolean;
 }) {
+  const { enabled, track } = useExperience();
   const label = dispatch && secureLink(details.labelUrl);
   const statuses: Record<string, string> = {
     REQUESTED: t("Awaiting authorization. Do not ship yet.", "بانتظار الإذن. لا تشحن الآن."),
@@ -180,7 +189,10 @@ export function ReturnSummary({ details, money, t, dispatch }: {
     {details.reviewNote && <p dir="auto">{details.reviewNote}</p>}
     {details.rma && <p>RMA · <bdi>{details.rma}</bdi></p>}
     {dispatch && <address dir="auto">{details.address}</address>}
-    {label && <a className="hs-text-button" href={label} target="_blank" rel="noopener noreferrer">{t("Return label", "بوليصة الإرجاع")}</a>}
+    {label && <a className="hs-text-button" href={label} target="_blank" rel="noopener noreferrer"
+      onClick={() => { if (enabled) track("notice_action"); }}>
+      {enabled ? t("Open return label to print ↗", "افتح بوليصة الإرجاع للطباعة ↗") : t("Return label", "بوليصة الإرجاع")}
+    </a>}
     {details.trackingNumber && <bdi>{details.carrier} · {details.trackingNumber}</bdi>}
     {details.deductionMinor != null && <span>{t("Deductions", "الخصومات")} · <bdi>{money(details.deductionMinor)}</bdi></span>}
     {details.refundMinor != null && <strong>{t("Refund", "المبلغ المسترد")} · <bdi>{money(details.refundMinor)}</bdi></strong>}

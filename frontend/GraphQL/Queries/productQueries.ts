@@ -14,6 +14,7 @@ export type Product = {
   category: Category | null;
   subcategory?: Category | null;
   images: string[] | null;
+  tags?: (string | null)[] | null;
   colors?: string[] | null;
   sizes?: string[] | null;
   availableQuantity?: number;
@@ -41,7 +42,7 @@ export const GET_CATEGORY_PRODUCTS: TypedDocumentNode<{
   query CategoryProducts($page: Int!, $search: String!, $sort: CatalogSort!) {
     physicalProducts(pagination: { page: $page, limit: 24 }, search: $search, sort: $sort) {
       products {
-        id title description SKU price discount availableQuantity status colors sizes images
+        id title description SKU price discount availableQuantity status colors sizes images tags
         category { id name }
         subcategory { id name }
       }
@@ -49,7 +50,7 @@ export const GET_CATEGORY_PRODUCTS: TypedDocumentNode<{
     }
     digitalProducts(pagination: { page: $page, limit: 24 }, search: $search, sort: $sort) {
       products {
-        id title description SKU price discount status images
+        id title description SKU price discount status images tags compatibility
         category { id name }
         subcategory { id name }
       }
@@ -66,11 +67,11 @@ export const PRODUCT_BY_ID: TypedDocumentNode<
 > = gql`
   query StoreProduct($id: ID!) {
     physicalProduct(id: $id) {
-      id title description SKU price discount availableQuantity status colors sizes images metaDescription
+      id title description SKU price discount availableQuantity status colors sizes images tags metaDescription
       category { id name }
     }
     digitalProduct(id: $id) {
-      id title description SKU price discount status images metaDescription
+      id title description SKU price discount status images tags metaDescription
       fileFormat fileSize version compatibility
       category { id name }
     }

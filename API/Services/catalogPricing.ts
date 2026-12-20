@@ -8,7 +8,7 @@ import { availableQuantity } from "../Domain/inventory";
 export type CartLine = { ProductID?: unknown; _id?: unknown; quantity: unknown; color?: string | null; size?: string | null };
 type CatalogItem = {
   _id: unknown; title: string; price: unknown; discount?: unknown; status: string;
-  bgProductId?: number | null; colors?: readonly string[]; sizes?: readonly string[]; images?: readonly string[] | null;
+  company?: unknown; bgProductId?: number | null; colors?: readonly string[]; sizes?: readonly string[]; images?: readonly string[] | null;
   stockQuantity?: unknown; reservedQuantity?: unknown;
 };
 
@@ -41,6 +41,8 @@ function calculateCart(lines: CartLine[], physical: CatalogItem[], digital: Cata
     }
   }
   const quantities = new Map<string, number>();
+  // Number merchants per cart without disclosing company identifiers.
+  const groups = new Map<string, number>();
   let amountMinor = 0;
   const products = lines.map(line => {
     const id = objectId(line.ProductID, "Product");
@@ -60,7 +62,11 @@ function calculateCart(lines: CartLine[], physical: CatalogItem[], digital: Cata
     const totalAmountMinor = unitAmountMinor * count;
     amountMinor += totalAmountMinor;
     if (!Number.isSafeInteger(amountMinor) || amountMinor > 99_999_999) throw new CustomError("Cart amount exceeds supported limit", 400);
+    const merchant = String(product.company ?? "");
+    if (type === "PHYSICAL" && !groups.has(merchant)) groups.set(merchant, groups.size + 1);
+    const fulfillmentGroup = type === "DIGITAL" ? 0 : groups.get(merchant) ?? null;
     return {
+      fulfillmentGroup,
       ...(line._id ? { _id: objectId(line._id, "Cart line") } : {}),
       ProductID: id, productType: type, title: product.title,
       price: unitAmountMinor / 100, quantity: count,
@@ -78,7 +84,7 @@ async function priceCart(lines: CartLine[], { session }: { session?: ClientSessi
   const Physical: typeof import("../Model/physicalProductModel") = require("../Model/physicalProductModel");
   const Digital: typeof import("../Model/digitalProductModel") = require("../Model/digitalProductModel");
   const filter = { _id: { $in: ids } };
-  const fields = { title: 1, price: 1, discount: 1, status: 1, images: { $slice: 1 } };
+  const fields = { company: 1, title: 1, price: 1, discount: 1, status: 1, images: { $slice: 1 } };
   const physicalQuery = Physical.find(filter, {
     ...fields, bgProductId: 1, colors: 1, sizes: 1, stockQuantity: 1, reservedQuantity: 1,
   }).session(session ?? null).lean();

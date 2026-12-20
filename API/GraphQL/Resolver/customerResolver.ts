@@ -63,7 +63,7 @@ const customerResolver = {
       const password = await bcrypt.hash(newPassword, 10);
       // Consume exactly once and revoke existing tokens in the same atomic write.
       const customer = await Customer.findOneAndUpdate({ resetPasswordToken: digest, resetPasswordExpire: { $gt: new Date() } }, {
-        $set: { password }, $unset: { resetPasswordToken: 1, resetPasswordExpire: 1 }, $inc: { authVersion: 1 },
+        $set: { password }, $unset: { resetPasswordToken: 1, resetPasswordExpire: 1, passkey: 1 }, $inc: { authVersion: 1 },
       }, { returnDocument: "after", runValidators: true });
       if (!customer) throw new CustomError("Invalid or expired password reset token", 400);
       return { message: "Password reset successfully" };

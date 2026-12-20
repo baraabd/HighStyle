@@ -248,6 +248,7 @@ test("complete Gulf GraphQL checkout → inventory → idempotent Stripe/Tap →
   await run(start, { input: { ...input, city: "Another" } }, buyer, 409);
   const id = checkout.parse(response.startGulfCheckout).order;
   const held = await Order.findById(id).orFail();
+  assert.deepEqual([held.deliveryDaysMin, held.deliveryDaysMax], [lane.daysMin, lane.daysMax]);
   assert.equal(held.shortAddress, sa.shortAddress);
   assert.equal(held.paymentProvider, "STRIPE");
   assert.equal((await Product.findById(item.id).orFail()).reservedQuantity, 2);

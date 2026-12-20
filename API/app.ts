@@ -11,6 +11,11 @@ import { makeExecutableSchema } from "@graphql-tools/schema";
 import { GraphQLError, type GraphQLFormattedError, type ValidationContext, type OperationDefinitionNode, type SelectionSetNode } from "graphql";
 import typeDefs = require("./GraphQL/TypeDef");
 import resolvers = require("./GraphQL/Resolver");
+import { passkeyRoutes } from "./Routes/passkeyRoutes";
+import { buyerInsights } from "./Routes/buyerInsights";
+import { registerCartRoutes } from "./Routes/cartRoute";
+import { accountRoutes } from "./Routes/accountRoutes";
+import { checkoutContext } from "./Routes/checkoutContext";
 import paymentRoute = require("./Routes/paymentRoute");
 import { authenticateUser } from "./Utilities/authUtils";
 import { sessionSelection, sessionMatches } from "./Security/session";
@@ -99,8 +104,24 @@ async function createApp() {
     callback(Object.assign(new Error("Origin is not allowed"), { statusCode: 403 }));
   } }));
   app.use(cookieParser());
+
+  // Apply the same origin and content-type policy before any storefront body parser.
+  app.use(["/passkeys", "/checkout-context", "/storefront/cart", "/account", "/buyer-insights"], (req, res, next) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    if (process.env.HIGHSTYLE_MAISON_ENABLED !== "true") return res.sendStatus(404);
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      if (!origins.has(req.get("Origin") ?? "")) return res.sendStatus(403);
+      if (!req.is("application/json")) return res.sendStatus(415);
+    }
+    next();
+  });
+  app.use("/passkeys", express.json({ limit: "32kb" }), passkeyRoutes(requestIdentity));
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: false, limit: "1mb" }));
+  app.get("/buyer-insights/:id", buyerInsights);
+  app.use("/checkout-context", checkoutContext(requestIdentity));
+  app.use("/account", accountRoutes(requestIdentity));
+  registerCartRoutes(app, requestIdentity);
   app.use("/uploads", (_, res, next) => { res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox"); next(); }, express.static(path.resolve(__dirname, "../uploads"), { dotfiles: "deny" }));
   app.use("/graphql", (req: SessionRequest, _res, next) => {
     if (!req.is("multipart/form-data")) return next();

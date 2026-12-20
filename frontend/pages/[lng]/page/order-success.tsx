@@ -9,11 +9,18 @@ import GulfJourney from "../../../components/gulf/GulfJourney";
 import OrderSummary from "../../../components/storefront/OrderSummary";
 import useStoreText from "../../../components/storefront/useStoreText";
 import useCustomer, { refreshCart } from "../../../components/storefront/useCustomer";
-import { clearCheckoutRecovery, hasReservedCheckout, validId } from "../../../components/storefront/checkoutRecovery";
+import { useExperience } from "../../../components/storefront/Experience";
+import { copyFor } from "../../../components/gulf/presentation";
+import useCheckoutContext from "../../../components/storefront/useCheckoutContext";
+import { readEstimate } from "../../../components/storefront/checkoutContext";
+import styles from "../../../components/storefront/checkout.module.css";
+import { readCheckoutRecovery, clearCheckoutRecovery, hasReservedCheckout, validId } from "../../../components/storefront/checkoutRecovery";
 
 export default function OrderSuccess() {
   const { text, locale } = useStoreText();
   const router = useRouter();
+  const t = copyFor(locale);
+  const { enabled, track } = useExperience();
   const { customer, ready } = useCustomer();
   const [timedOut, setTimedOut] = useState(false);
   const id = validId(router.query.order_id) ? router.query.order_id : null;
@@ -23,6 +30,9 @@ export default function OrderSuccess() {
   const failed = order?.paymentStatus === "FAILED" || order?.orderStatus === "CANCELED";
   const refunded = ["REFUNDED", "PARTIALLY_REFUNDED"].includes(order?.paymentStatus ?? "");
   const pending = order?.paymentStatus === "PENDING" && !failed;
+  const delivery = useCheckoutContext(customer?.id ?? "", enabled && customer && order?.isGulf && paid && !failed
+    ? "window/" + order.id : null);
+  const estimate = readEstimate(delivery.data);
   useEffect(() => {
     setTimedOut(false);
     if (!id) return;
@@ -47,16 +57,34 @@ export default function OrderSuccess() {
   }, [paid]);
   useEffect(() => {
     if (customer?.id && order && !hasReservedCheckout(order)) {
-      try { clearCheckoutRecovery(window.sessionStorage, customer.id, order.id); } catch (_) {}
+      try {
+        const storage = window.sessionStorage;
+        const returning = readCheckoutRecovery(storage, customer.id) === order.id;
+        clearCheckoutRecovery(storage, customer.id, order.id);
+        if (returning && (paid || failed)) track(paid ? "checkout_complete" : "checkout_error");
+      } catch { /* The verified order remains visible without storage. */ }
     }
-  }, [customer?.id, order]);
+  }, [customer?.id, order, paid, failed, track]);
   const title = paid ? "paid" : refunded ? "refunded" : failed ? "failed" : "confirming";
   const message = paid ? "paidBody" : refunded ? "refundedBody" : failed ? "failedBody" : timedOut ? "pendingLong" : "confirmingBody";
   return <CommonLayout title={text("confirmation")}><section className="hs-container hs-page-space hs-confirmation">
     {!ready || (loading && !data) ? <div className="hs-empty" role="status"><span className="hs-spinner" />{text("confirming")}</div> : !customer ? <div className="hs-empty"><Icon name="user" size={40} /><h1>{text("signIn")}</h1><LocalLink className="hs-button" href={`/page/account/login?returnTo=${encodeURIComponent(`/${locale}/page/order-success${id ? `?order_id=${id}` : ""}`)}`}>{text("signIn")}</LocalLink></div> : error ? <div className="hs-empty" role="alert"><Icon name="info" size={40} /><p>{text("confirmationError")}</p><button type="button" className="hs-button" onClick={() => refetch()}>{text("checkStatus")}</button><LocalLink href="/page/account/orders" className="hs-text-button">{text("orders")}</LocalLink></div> : !id || !order ? <div className="hs-empty"><Icon name="bag" size={40} /><h1>{text(id ? "orderNotFound" : "unknownOrder")}</h1><LocalLink className="hs-button" href="/page/account/orders">{text("orders")}</LocalLink></div> : <>
       <div className={`hs-confirmation-banner ${paid ? "hs-confirmation-success" : ""}`} aria-live="polite" data-testid="order-message"><div className="hs-confirmation-symbol">{pending && !timedOut ? <span className="hs-spinner" /> : <Icon name={paid ? "check" : "info"} size={30} />}</div><h1>{text(title)}</h1><p>{text(message)}</p></div>
-      <OrderSummary order={order} />
-      {order.isGulf && (paid || refunded) && <GulfJourney key={order.id} orderId={order.id} locale={locale} />}
+      {enabled && paid && !failed && <div className={styles.delivery}>
+        <div aria-live="polite">
+          {estimate ? <>
+            <strong>{t("Estimated delivery at checkout", "مدة التوصيل المقدّرة عند الشراء")}</strong>
+            <p><bdi>{estimate.carrier} · {estimate.deliveryDaysMin}–{estimate.deliveryDaysMax}</bdi> {t("business days", "أيام عمل")}</p>
+          </> : <strong>{text("orderStatus")}</strong>}
+        </div>
+        {order.isGulf
+          ? <a href="#delivery" className="hs-text-button">{t("View tracking", "عرض التتبّع")}</a>
+          : <a href="#details" className="hs-text-button">{t("View order status", "عرض حالة الطلب")}</a>}
+      </div>}
+      <div id="details" tabIndex={-1} className={styles.anchor}><OrderSummary order={order} /></div>
+      {order.isGulf && (paid || refunded) && <div id="delivery" tabIndex={-1} className={styles.anchor}>
+        <GulfJourney key={order.id} orderId={order.id} locale={locale} />
+      </div>}
       <div className="hs-confirmation-actions"><LocalLink className="hs-button" href={failed ? "/page/account/cart" : "/page/account/orders"}>{text(failed ? "viewBag" : "orders")}<Icon name="arrow" size={18} /></LocalLink>{pending ? <button type="button" className="hs-button hs-button-outline" onClick={() => refetch()} disabled={loading}>{text("checkStatus")}</button> : <LocalLink className="hs-button hs-button-outline" href="/#collection">{text("resume")}</LocalLink>}</div>
     </>}
   </section></CommonLayout>;

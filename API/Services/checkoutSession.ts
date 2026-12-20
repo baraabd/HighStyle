@@ -35,6 +35,15 @@ function sessionParameters(order: Purchase) {
   const lines = order.products.map(item => {
     if (item.unitAmountMinor == null) throw new CustomError("Missing product price", 409);
     const name = [item.title, item.color, item.size].filter(Boolean).join(" · ").slice(0, 500);
+    if (order.couponApplied) {
+      const net = item.totalAmountMinor;
+      if (net == null || !Number.isSafeInteger(net) || net < 0 || net > item.unitAmountMinor * item.quantity) {
+        throw new CustomError("Invalid discounted order line", 409);
+      }
+      // A remainder cannot be rounded per unit. Charge this order line as a set.
+      return net % item.quantity === 0 ? line(name, net / item.quantity, item.quantity)
+        : line((item.quantity + " × " + name).slice(0, 500), net);
+    }
     return line(name, item.unitAmountMinor, item.quantity);
   });
   if (order.bgOrderId) {

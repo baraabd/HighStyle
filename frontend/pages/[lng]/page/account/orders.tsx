@@ -1,3 +1,4 @@
+import { useExperience } from "../../../../components/storefront/Experience";
 import { useQuery } from "@apollo/client/react";
 import CommonLayout from "../../../../components/shop/common-layout";
 import { GET_MY_ORDERS } from "../../../../GraphQL/Queries/orderQueries";
@@ -9,6 +10,7 @@ import useCustomer from "../../../../components/storefront/useCustomer";
 import useStoreText from "../../../../components/storefront/useStoreText";
 
 export default function OrdersPage() {
+  const { enabled } = useExperience();
   const { text, locale } = useStoreText();
   const { customer, ready } = useCustomer();
   const { data, loading, error, refetch } = useQuery(GET_MY_ORDERS, {
@@ -49,6 +51,10 @@ export default function OrdersPage() {
             <span className="hs-small">{orderDate(order.createdAt, locale)}</span>
             <h2>{text("orderReference")} <bdi>{order.id}</bdi></h2>
             <p>{statusText(order.paymentStatus, text)} · {statusText(order.orderStatus, text)}</p>
+            {enabled && ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"].includes(order.paymentStatus) &&
+              <LocalLink className="hs-text-button" href={`/page/account/profile?purchase=${order.id}`}>
+                {locale === "ar" ? "الفاتورة وخيارات ما بعد الشراء" : "Invoice & aftercare"}
+              </LocalLink>}
           </div>
           <strong className="hs-order-amount"><bdi>{formatMoney(order.finalTotal, locale, order.currency?.toUpperCase() || "USD")}</bdi></strong>
           <LocalLink href={`/page/order-success?order_id=${order.id}`} className="hs-button hs-button-outline">

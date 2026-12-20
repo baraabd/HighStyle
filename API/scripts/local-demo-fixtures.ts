@@ -28,7 +28,8 @@ function makeFixtures() {
       stockQuantity: 3 + (n * 7) % 25, reservedQuantity: 0, status: "Available" as const,
       metaTitle: "HighStyle Studio " + String(n).padStart(2, "0"), metaDescription: "Local test catalog only / كتالوج اختبار محلي",
       colors: [COLORS[(n - 1) % COLORS.length]], sizes: ["S", "M", "L", "XL"],
-      tags: ["maison-local-demo", "test-fixture", category.split(" /")[0].toLowerCase()],
+      tags: ["maison-local-demo", "test-fixture", category.split(" /")[0].toLowerCase(),
+        "eta:SA:" + (2 + n % 6), "eta:AE:" + (3 + n % 4), "eta:SE:" + (4 + n % 5)],
       sourceFile: IMAGE_IDS[(n - 1) % IMAGE_IDS.length] + ".jpg" };
   }));
 }
