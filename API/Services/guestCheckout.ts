@@ -32,7 +32,10 @@ export async function beginGuestCheckout(context: Context) {
   return { id: String(id), isGuest: true, email: "" };
 }
 
-const paid = { paymentStatus: "PAID", disputedAt: null, orderStatus: { $ne: "CANCELED" } };
+const paid = {
+  paymentStatus: "PAID", disputedAt: { $exists: false },
+  cancellationRequestedAt: { $exists: false }, orderStatus: { $ne: "CANCELED" },
+} as const;
 
 export async function requestGuestUpgrade(context: Identity, orderId: string, locale: string, send = sendEmail) {
   const customer = requireCustomer(context);

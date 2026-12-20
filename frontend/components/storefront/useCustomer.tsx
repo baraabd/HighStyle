@@ -26,7 +26,8 @@ export function CustomerSessionProvider({ children }: { children: React.ReactNod
       if (!active || current !== generation) return;
       try {
         const stored = localStorage.getItem("customerDetail");
-        const next = customer ? JSON.stringify(customer) : null;
+        // Do not retain guest contact addresses in long-lived display storage.
+        const next = customer ? JSON.stringify(customer.isGuest ? { id: customer.id, isGuest: true } : customer) : null;
         if (next !== stored) {
           if (next) localStorage.setItem("customerDetail", next);
           else localStorage.removeItem("customerDetail");

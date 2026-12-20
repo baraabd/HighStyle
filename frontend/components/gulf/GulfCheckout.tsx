@@ -158,7 +158,7 @@ function Payment({ customerId, item, country, locale, quantity, quote }: {
 export default function GulfCheckout({ item, locale, country }: { item: Item; locale: string; country: Country }) {
   const t = copyFor(locale);
   const router = useRouter();
-  const session: { ready: boolean; customer: { id: string } | null } = useCustomer();
+  const session = useCustomer();
   const [quantity, setQuantity] = useState(1);
   const [quoteKey, setQuoteKey] = useState("");
   const quotes = useQuery(QUOTES, {
@@ -195,11 +195,11 @@ export default function GulfCheckout({ item, locale, country }: { item: Item; lo
         {!checkoutEnabled || !active ? <p role="status" className={css.notice}>
           {t("Online payment is unavailable for this destination.", "الدفع الإلكتروني غير متاح حاليًا لهذه الوجهة.")}
         </p> : !session.ready ? <p role="status">{t("Loading…", "جارٍ التحميل…")}</p>
-          : !session.customer ? <Link className="hs-button" href={{ pathname: `/${locale}/page/account/login`, query: { returnTo: router.asPath } }}>
+          : !session.customer || session.customer.isGuest ? <Link className="hs-button" href={{ pathname: `/${locale}/page/account/login`, query: { returnTo: router.asPath } }}>
             {t("Sign in to continue", "سجّل الدخول للمتابعة")}</Link>
             : null}
       </>}
-    {checkoutEnabled && session.ready && session.customer && <Payment
+    {checkoutEnabled && session.ready && session.customer && !session.customer.isGuest && <Payment
       key={session.customer.id} customerId={session.customer.id} item={item}
       country={country} locale={locale} quantity={quantity} quote={active} />}
   </>;

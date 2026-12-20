@@ -169,6 +169,32 @@ try {
   await admin.keyboard.press("Escape");
   await admin.waitForSelector('[aria-controls="admin-tools"][aria-expanded="false"]:focus', { timeout: 5000 });
   mark("Mobile account tools focus their first link and return focus on Escape");
+  // The customer cookie was cleared above. A fresh product view must be
+  // purchasable without registration, with its own server-scoped bag.
+  await store.goto(`http://localhost:3000/en/product-details/${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await store.getByRole("button", { name: "Navy", exact: true }).click();
+  await store.getByRole("button", { name: "M", exact: true }).click();
+  await store.getByTestId("buy-now").click();
+  await store.waitForURL(/\/page\/account\/cart/, { timeout: 30000 });
+  await store.getByTestId("cart-checkout").locator('[name="email"]').waitFor();
+  const guest = (await query(context, "http://localhost:3000", "storefront", "{currentCustomer{id}}")).currentCustomer;
+  assert.ok(guest && guest.id !== customer.id);
+  await store.goto("http://localhost:3000/ar/page/account/cart", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const checkout = store.getByTestId("cart-checkout");
+  await checkout.locator('[name="country"]').fill("SE");
+  const postal = checkout.locator('[name="postalCode"]');
+  await postal.fill("41O01");
+  assert.equal(await postal.evaluate(input => (input as HTMLInputElement).checkValidity()), false);
+  await checkout.getByRole("button", { name: /41001/ }).click();
+  assert.equal(await postal.inputValue(), "41001");
+  const unit = checkout.locator('[name="unit"]');
+  await unit.fill("شقة ٠٤");
+  await unit.blur();
+  await store.waitForFunction(() => document.querySelector<HTMLInputElement>('[name="unit"]')?.value === "04");
+  assert.equal(await store.getByTestId("checkout-submit").isDisabled(), true);
+  assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true);
+  await store.screenshot({ path: resolve(evidence, "checkout-guest-mobile-ar.png"), fullPage: true });
+  mark("Guest bag and Arabic checkout validate the postal correction and apartment on mobile");
   assert.deepEqual(errors, [], "Browser runtime exceptions occurred"); mark("No JavaScript page exceptions in connected journeys");
   await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: true, checks, built, paymentAcceptance: false, environment: process.env.GITHUB_ACTIONS === "true" ? "GitHub CI, payments disabled" : "isolated local run, payments disabled" }, null, 2));
 } catch (cause) {
