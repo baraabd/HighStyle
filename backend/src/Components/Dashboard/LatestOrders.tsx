@@ -1,23 +1,24 @@
 import { useTranslation } from "@/app/i18n/client";
+import { orderMoney } from "@/utils/orderMoney";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
-import { GET_ORDER_LIST } from "@/GraphQL/Queries/transactionQueries";
+import { GET_ORDER_SUMMARY, type OrderSummary } from "@/GraphQL/Queries/transactionQueries";
 import { useAppSelector } from "@/Redux/Hooks";
-import { useQuery } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
 import Link from "next/link";
-import { Button, Card, CardBody, Col, Table } from "reactstrap";
 
 const LatestOrders = () => {
-  const { data, loading, refetch } = useQuery(GET_ORDER_LIST);
+  const { data, error, loading } = useQuery<OrderSummary>(GET_ORDER_SUMMARY, { variables: { page: 1, limit: 4 } });
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
   return (
-    <Col xl="6 xl-100">
-      <Card>
+    <div className="col-xl-12">
+      <div className="card">
         <CommonCardHeader title={t("latestOrders")} />
-        <CardBody>
+        <div className="card-body">
           <div className="user-status table-responsive latest-order-table">
-            <Table borderless>
+            {(error || loading) && <p role="status">{loading ? "…" : t("sales.orders.noOrderFound")}</p>}
+            <table className="table table-borderless">
               <thead>
                 <tr>
                   <th scope="col">{t("orderId")}</th>
@@ -27,23 +28,23 @@ const LatestOrders = () => {
                 </tr>
               </thead>
               <tbody>
-                {data?.getAllOrders?.orders.slice(0, 4).map((order: any, index: any) => (
-                  <tr key={index}>
-                    <td>{index + 1}</td>
-                    <td className="digits">$ {order.finalTotal.toFixed(2)}</td>
+                {data?.getAllOrders?.orders.map(order => (
+                  <tr key={order.id}>
+                    <td><bdi>{order.id}</bdi></td>
+                    <td className="digits"><bdi>{orderMoney(order, i18LangStatus)}</bdi></td>
                     <td className="font-primary">{order.paymentStatus}</td>
                     <td className="digits">{order.orderStatus}</td>
                   </tr>
                 ))}
               </tbody>
-            </Table>
-            <Link href={`/${i18LangStatus}/sales/orders`}>
-              <Button color="primary">{t("viewAllOrders")}</Button>
+            </table>
+            <Link className="btn btn-primary" href={`/${i18LangStatus}/sales/orders`}>
+              {t("viewAllOrders")}
             </Link>
           </div>
-        </CardBody>
-      </Card>
-    </Col>
+        </div>
+      </div>
+    </div>
   );
 };
 

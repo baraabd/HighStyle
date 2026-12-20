@@ -1,8 +1,6 @@
 "use client";
-import MenuList from "@/Components/Menu/MenuList";
+import Unavailable from "@/CommonComponents/Unavailable";
 
-const ListMenuContainer = () => {
-  return <MenuList />;
-};
-
-export default ListMenuContainer;
+export default function Page() {
+  return <Unavailable title="List Menu" parent="Menu" />;
+}

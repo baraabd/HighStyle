@@ -50,13 +50,13 @@ jobs:
         run: |
           printf 'STOREFRONT_SOURCE_DIR=%s/highstyle-production-storefront\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
           printf 'ADMIN_SOURCE_DIR=%s/highstyle-production-admin\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           package-manager-cache: false
       - name: Verify exact main, protection and trusted acceptance provenance
         id: gates
-        run: node scripts/release/check-production-gates.mjs
+        run: node --experimental-strip-types scripts/release/check-production-gates.ts
         env:
           # Read-only administration permission is needed to inspect branch protection.
           # This credential is accessible only after the protected environment review.
@@ -68,7 +68,7 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/highstyle-hosted-evidence
       - name: Reject incomplete, stale, mismatched or live-mode evidence
-        run: node scripts/release/check-acceptance.mjs
+        run: node --experimental-strip-types scripts/release/check-acceptance.ts
         env:
           ACCEPTANCE_SHA: ${{ steps.gates.outputs.acceptance_sha }}
           EXPECTED_SOURCE_TREE: ${{ steps.gates.outputs.source_tree }}
@@ -76,7 +76,7 @@ jobs:
       - name: Install reviewed deployment CLI versions
         run: |
           set -euo pipefail
-          node --input-type=module -e "import {requireExactVersion} from './scripts/release/evidence.mjs'; requireExactVersion(process.env.VERCEL_CLI_VERSION, 'Vercel CLI'); requireExactVersion(process.env.RAILWAY_CLI_VERSION, 'Railway CLI');"
+          node --experimental-strip-types scripts/release/workflow.ts versions
           npm install --global "vercel@$VERCEL_CLI_VERSION" "@railway/cli@$RAILWAY_CLI_VERSION"
       - name: Prepare isolated exact-source monorepo roots for Vercel
         run: |
@@ -90,7 +90,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_STOREFRONT_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_PRODUCTION_TOKEN }}
       - name: Verify storefront project identity and production API configuration
-        run: node scripts/release/check-vercel-settings.mjs
+        run: node --experimental-strip-types scripts/release/check-vercel-settings.ts
         env:
           VERCEL_SOURCE_DIR: ${{ env.STOREFRONT_SOURCE_DIR }}
           VERCEL_EXPECTED_PROJECT_ID: ${{ vars.VERCEL_STOREFRONT_PROJECT_ID }}
@@ -101,14 +101,14 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_ADMIN_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_PRODUCTION_TOKEN }}
       - name: Verify admin project identity and production API configuration
-        run: node scripts/release/check-vercel-settings.mjs
+        run: node --experimental-strip-types scripts/release/check-vercel-settings.ts
         env:
           VERCEL_SOURCE_DIR: ${{ env.ADMIN_SOURCE_DIR }}
           VERCEL_EXPECTED_PROJECT_ID: ${{ vars.VERCEL_ADMIN_PROJECT_ID }}
           VERCEL_EXPECTED_ROOT_DIRECTORY: backend
       - name: Upload exact source to Railway and verify terminal health
         id: api
-        run: node scripts/release/deploy-railway.mjs
+        run: node --experimental-strip-types scripts/release/deploy-railway.ts
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_PRODUCTION_TOKEN }}
       - name: Build storefront production artifact
@@ -120,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           deployment_url="$(vercel deploy --prebuilt --prod --skip-domain --meta "highstyleCommit=$RELEASE_SHA" --cwd "$STOREFRONT_SOURCE_DIR")"
-          DEPLOYMENT_URL="$deployment_url" node --input-type=module -e "import {requireHttpsOrigin} from './scripts/release/evidence.mjs'; const u=requireHttpsOrigin(process.env.DEPLOYMENT_URL); if (!new URL(u).hostname.endsWith('.vercel.app')) process.exit(1);"
+          DEPLOYMENT_URL="$deployment_url" node --experimental-strip-types scripts/release/workflow.ts preview
           printf 'url=%s\n' "$deployment_url" >> "$GITHUB_OUTPUT"
         env:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_STOREFRONT_PROJECT_ID }}
@@ -134,13 +134,13 @@ jobs:
         run: |
           set -euo pipefail
           deployment_url="$(vercel deploy --prebuilt --prod --skip-domain --meta "highstyleCommit=$RELEASE_SHA" --cwd "$ADMIN_SOURCE_DIR")"
-          DEPLOYMENT_URL="$deployment_url" node --input-type=module -e "import {requireHttpsOrigin} from './scripts/release/evidence.mjs'; const u=requireHttpsOrigin(process.env.DEPLOYMENT_URL); if (!new URL(u).hostname.endsWith('.vercel.app')) process.exit(1);"
+          DEPLOYMENT_URL="$deployment_url" node --experimental-strip-types scripts/release/workflow.ts preview
           printf 'url=%s\n' "$deployment_url" >> "$GITHUB_OUTPUT"
         env:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_ADMIN_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_PRODUCTION_TOKEN }}
       - name: Verify API and both staged production builds before promotion
-        run: node scripts/release/smoke-production.mjs
+        run: node --experimental-strip-types scripts/release/smoke-production.ts
         env:
           STOREFRONT_DEPLOYMENT_URL: ${{ steps.storefront.outputs.url }}
           ADMIN_DEPLOYMENT_URL: ${{ steps.admin.outputs.url }}
@@ -162,7 +162,7 @@ jobs:
       - name: Record deployment identity and rollback pointer
         if: always()
         run: |
-          node --input-type=module -e "import {appendFileSync} from 'node:fs'; const rows=[['Commit',process.env.RELEASE_SHA],['Railway deployment',process.env.API_DEPLOYMENT],['Previous Railway deployment',process.env.PREVIOUS_API_DEPLOYMENT],['Storefront staged URL',process.env.STORE_URL],['Admin staged URL',process.env.ADMIN_URL],['Payment state','Disabled; live activation requires separate permission']]; appendFileSync(process.env.GITHUB_STEP_SUMMARY, rows.map(([k,v])=>'- '+k+': '+(v||'not reached')).join('\n')+'\n');"
+          node --experimental-strip-types scripts/release/workflow.ts summary
         env:
           API_DEPLOYMENT: ${{ steps.api.outputs.deployment_id }}
           PREVIOUS_API_DEPLOYMENT: ${{ steps.api.outputs.previous_deployment_id }}

@@ -48,6 +48,7 @@ body { background:#FAF9F6; }
 }
 .hs-site .hs-header-main { min-height:90px; gap:30px; }
 .hs-site .hs-wordmark {
+  position:relative;
   display:inline-flex;
   align-items:center;
   gap:11px;
@@ -61,6 +62,7 @@ body { background:#FAF9F6; }
   font-size:25px;
   font-weight:600;
 }
+.hs-site .hs-wordmark a::after { content:""; position:absolute; inset:0; }
 .hs-site .hs-wordmark .hs-mark {
   flex:0 0 42px;
   width:42px;
@@ -343,8 +345,10 @@ body { background:#FAF9F6; }
 .hs-site .hs-footer a:hover { color:#DDBB82; }
 .hs-site .hs-footer .hs-wordmark { color:#FFF; }
 .hs-site .hs-footer .hs-wordmark-copy strong { color:#FFF; }
+.hs-site .hs-footer .hs-wordmark-copy small { color:#D5B989; }
 .hs-site .hs-footer .hs-wordmark .hs-mark { background:#382D22; }
-.hs-site .hs-footer-bottom { border-top-color:#50463A; }
+.hs-site .hs-footer-bottom { border-top-color:#50463A; color:#E9DFCF; }
+.hs-site .hs-skip:not(:focus) { clip-path:inset(100%); pointer-events:none; }
 @media(max-width:1100px){
   .hs-site .hs-container { width:min(1100px,calc(100% - 42px)); }
   .hs-site .hs-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px 15px; }
@@ -414,5 +418,5 @@ html[dir=rtl] .hs-site :where(h1,h2,h3){font-family:"Cairo",Arial,sans-serif}
 .hs-site .hs-merchant-mobile{display:none}
 .hs-site .hs-merchant-desktop{font-size:12px;font-weight:700;color:#60481F}
 @media(min-width:851px) and (max-width:1180px){.hs-site .hs-desktop-nav{gap:12px}.hs-site .hs-header-main{gap:14px}.hs-site .hs-search{min-width:110px}}
-@media(max-width:850px){.hs-site .hs-merchant-mobile{display:flex;justify-content:flex-end;border-top:1px solid #E4DDD2}.hs-site .hs-merchant-mobile a{min-height:44px;display:inline-flex;align-items:center;font-size:12px;font-weight:700;color:#60481F}}
+@media(max-width:850px){.hs-site .hs-merchant-mobile{display:flex;gap:24px;flex-wrap:wrap;justify-content:flex-end;border-top:1px solid #E4DDD2}.hs-site .hs-merchant-mobile a{min-height:44px;display:inline-flex;align-items:center;font-size:12px;font-weight:700;color:#60481F}}
 @media(max-width:650px){.hs-site .hs-hero-photo{height:auto}}

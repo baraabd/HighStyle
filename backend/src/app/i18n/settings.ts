@@ -1,34 +1,12 @@
 export const fallbackLng = "en";
-export const languages = [
-  fallbackLng,
-  "es",
-  "en",
-  "fr",
-  "ae",
-  "pt",
-  "du",
-  "cn",
-  "hi",
-  "ar",
-  "sv"
-];
+export const languageNames = {
+  en: "English", ar: "العربية", es: "Español",
+  fr: "Français", pt: "Português", sv: "Svenska",
+} as const;
+export type AdminLanguage = keyof typeof languageNames;
+export const languages = Object.keys(languageNames) as AdminLanguage[];
 export const defaultNS = "translation";
 
-export function getOptions(
-  lng = fallbackLng,
-  ns: string | string[] = defaultNS
-) {
-  return {
-    // debug: true,
-    supportedLngs: languages,
-    // preload: languages,
-    fallbackLng,
-    lng,
-    fallbackNS: defaultNS,
-    defaultNS,
-    ns,
-    // backend: {
-    //   projectId: '01b2e5e8-6243-47d1-b36f-963dbb8bcae3'
-    // }
-  };
+export function getOptions(lng = fallbackLng, ns: string | string[] = defaultNS) {
+  return { supportedLngs: languages, fallbackLng, lng, fallbackNS: defaultNS, defaultNS, ns };
 }

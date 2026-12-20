@@ -1,61 +1,44 @@
-//@ts-nocheck
 import { Fragment, useEffect, useState } from "react";
-import "react-datepicker/dist/react-datepicker.css";
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
-import { Button, Spinner } from "reactstrap";
+import Spinner from "@/CommonComponents/Spinner";
 import GeneralCouponForm from "./GeneralCouponForm";
 import RestrictionForm from "./RestrictionCouponForm";
 import UsageForm from "./UsageCouponForm";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { CREATE_COUPON, UPDATE_COUPON } from '../../../../GraphQL/Mutations/couponMutations';
 import { toast } from "react-toastify";
 import { useSearchParams } from "next/navigation";
 import { GET_COUPON_BY_ID } from "@/GraphQL/Queries/couponQueries";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import { couponSchema } from "@/utils/validation";
+import { couponSchema, type FormFields, validationErrors } from "@/utils/validation";
 
-interface FormData {
-  name: string;
-  code: string;
-  startDate: string;
-  endDate: string;
-  allowFreeShipping: boolean;
-  quantity: number;
-  discountType: string;
-  discountValue: number;
-  statusActive: boolean;
-  restrictionProducts: string[];
-  maxSpend: string;
-  minSpend: string;
-  perCustomerLimit: string;
-  usageLimit: string;
+type CouponForm = {
+  name: string; code: string; startDate: string; endDate: string; allowFreeShipping: boolean;
+  quantity: string; discountType: string; discountValue: string; statusActive: boolean;
+  restrictionProducts: string[]; maxSpend: string; minSpend: string; perCustomerLimit: string; usageLimit: string;
+};
+type NumericFields = "quantity" | "discountValue" | "maxSpend" | "minSpend" | "perCustomerLimit" | "usageLimit";
+type Coupon = Omit<CouponForm, NumericFields> & Record<NumericFields, number | null>;
+export type CouponProps = FormFields<CouponForm>;
+const emptyCoupon: CouponForm = {
+  name: "", code: "", startDate: "", endDate: "", allowFreeShipping: false, quantity: "0", discountType: "",
+  discountValue: "0", statusActive: false, restrictionProducts: [], maxSpend: "", minSpend: "", perCustomerLimit: "", usageLimit: "",
+};
+
+function dateInput(value: string) {
+  const date = new Date(/^\d+$/.test(value) ? Number(value) : value);
+  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : "";
 }
 
 const CouponTabs: React.FC = () => {
-  const [formData, setFormData] = useState<FormData>({
-    name: "",
-    code: "",
-    startDate: "",
-    endDate: "",
-    allowFreeShipping: false,
-    quantity: 0,
-    discountType: "",
-    discountValue: 0.0,
-    statusActive: false,
-    restrictionProducts: [],
-    maxSpend: "",
-    minSpend: "",
-    perCustomerLimit: "",
-    usageLimit: "",
-  });
+  const [formData, setFormData] = useState(emptyCoupon);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
-
 
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
-  const [createCoupon] = useMutation(CREATE_COUPON);
-  const [updateCoupon] = useMutation(UPDATE_COUPON);
+  const [createCoupon] = useMutation<{ createCoupon: { id: string } | null }>(CREATE_COUPON);
+  const [updateCoupon] = useMutation<{ updateCoupon: { id: string } | null }>(UPDATE_COUPON);
 
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
@@ -63,150 +46,54 @@ const CouponTabs: React.FC = () => {
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
-  const { data: couponByID, refetch, loading: fetching } = useQuery(GET_COUPON_BY_ID, {
+  const { data: couponByID, refetch, loading: fetching } = useQuery<{ getCouponByID: Coupon | null }>(GET_COUPON_BY_ID, {
     variables: { getCouponByIdId: id },
     skip: !id,
   });
 
   useEffect(() => {
-    if (couponByID) {
-      setFormData({
-        name: couponByID?.getCouponByID?.name,
-        code: couponByID?.getCouponByID?.code,
-        startDate: couponByID?.getCouponByID?.startDate
-          ? new Date(parseInt(couponByID.getCouponByID.startDate)).toISOString().slice(0, 10)
-          : "",
-        endDate: couponByID?.getCouponByID?.endDate
-          ? new Date(parseInt(couponByID.getCouponByID.endDate)).toISOString().slice(0, 10)
-          : "",
-        allowFreeShipping: couponByID?.getCouponByID?.allowFreeShipping,
-        quantity: couponByID?.getCouponByID?.quantity,
-        discountType: couponByID?.getCouponByID?.discountType,
-        discountValue: couponByID?.getCouponByID?.discountValue,
-        statusActive: couponByID?.getCouponByID?.statusActive,
-        restrictionProducts: couponByID?.getCouponByID?.restrictionProducts,
-        maxSpend: couponByID?.getCouponByID?.minSpend,
-        minSpend: couponByID?.getCouponByID?.maxSpend,
-        perCustomerLimit: couponByID?.getCouponByID?.perCustomerLimit,
-        usageLimit: couponByID?.getCouponByID?.usageLimit,
-      });
-    } else {
-      setFormData({
-        name: "",
-        code: "",
-        startDate: "",
-        endDate: "",
-        allowFreeShipping: false,
-        quantity: 0,
-        discountType: "",
-        discountValue: 0.0,
-        statusActive: false,
-        restrictionProducts: [],
-        maxSpend: "",
-        minSpend: "",
-        perCustomerLimit: "",
-        usageLimit: "",
-      });
-    }
+    const coupon = couponByID?.getCouponByID;
+    if (!coupon) { setFormData(emptyCoupon); return; }
+    setFormData({
+      name: coupon.name, code: coupon.code, startDate: dateInput(coupon.startDate), endDate: dateInput(coupon.endDate),
+      allowFreeShipping: coupon.allowFreeShipping, quantity: String(coupon.quantity ?? 0), discountType: coupon.discountType,
+      discountValue: String(coupon.discountValue ?? 0), statusActive: coupon.statusActive, restrictionProducts: coupon.restrictionProducts,
+      minSpend: String(coupon.minSpend ?? ""), maxSpend: String(coupon.maxSpend ?? ""),
+      perCustomerLimit: String(coupon.perCustomerLimit ?? ""), usageLimit: String(coupon.usageLimit ?? ""),
+    });
   }, [couponByID]);
 
-  const handleNext = () => {
-    if (selectedIndex < 2) {
-      setSelectedIndex(selectedIndex + 1);
-    }
-  };
+  const handleNext = () => setSelectedIndex(index => Math.min(2, index + 1));
 
   const handleSave = async () => {
     setErrors({});
-    try {
-      await couponSchema.validate(formData, { abortEarly: false });
-    } catch (error) {
-      if (error.inner) {
-        const validationErrors: { [key: string]: string } = error.inner.reduce(
-          (acc: any, error: any) => {
-            acc[error.path] = error.message;
-            return acc;
-          },
-          {}
-        );
-        console.log(validationErrors)
-        setErrors(validationErrors)
-        return;
-      }
-    }
     setLoading(true);
     try {
+      await couponSchema.validate(formData, { abortEarly: false, context: { editing: Boolean(id) } });
+      const input = {
+        ...formData, quantity: Number(formData.quantity), discountValue: Number(formData.discountValue),
+        minSpend: Number(formData.minSpend), maxSpend: Number(formData.maxSpend),
+        usageLimit: Number(formData.usageLimit), perCustomerLimit: Number(formData.perCustomerLimit),
+      };
       if (id) {
-        const { data } = await updateCoupon({
-          variables: {
-            updateCouponId: id,
-            input: {
-              name: formData.name,
-              code: formData.code,
-              startDate: formData.startDate,
-              endDate: formData.endDate,
-              allowFreeShipping: formData.allowFreeShipping,
-              quantity: parseInt(formData.quantity.toString(), 10),
-              discountType: formData.discountType,
-              discountValue: parseFloat(formData.discountValue.toString()),
-              statusActive: formData.statusActive,
-              restrictionProducts: formData.restrictionProducts,
-              maxSpend: parseFloat(formData.maxSpend.toString()),
-              minSpend: parseFloat(formData.minSpend.toString()),
-              perCustomerLimit: formData.perCustomerLimit,
-              usageLimit: formData.usageLimit,
-            },
-          },
-        });
-
-        if (data) {
-          toast.success('Coupon Updated Successfully');
-          refetch();
-        }
+        const { data } = await updateCoupon({ variables: { updateCouponId: id, input } });
+        if (!data?.updateCoupon?.id) throw new Error("Save failed");
+        await refetch();
       } else {
-        const { data } = await createCoupon({
-          variables: {
-            input: {
-              name: formData.name,
-              code: formData.code,
-              startDate: formData.startDate,
-              endDate: formData.endDate,
-              allowFreeShipping: formData.allowFreeShipping,
-              quantity: parseInt(formData.quantity.toString(), 10),
-              discountType: formData.discountType,
-              discountValue: parseFloat(formData.discountValue.toString()),
-              statusActive: formData.statusActive,
-              restrictionProducts: formData.restrictionProducts,
-              maxSpend: parseFloat(formData.maxSpend.toString()),
-              minSpend: parseFloat(formData.minSpend.toString()),
-              perCustomerLimit: formData.perCustomerLimit,
-              usageLimit: formData.usageLimit,
-            },
-          },
-        });
-
-        if (data) {
-          toast.success('Coupon Created Successfully');
-          setFormData({
-            name: "",
-            code: "",
-            startDate: "",
-            endDate: "",
-            allowFreeShipping: false,
-            quantity: 0,
-            discountType: "",
-            discountValue: 0.0,
-            statusActive: false,
-            restrictionProducts: [],
-            maxSpend: "",
-            minSpend: "",
-            perCustomerLimit: "",
-            usageLimit: "",
-          });
-        }
+        const { data } = await createCoupon({ variables: { input } });
+        if (!data?.createCoupon?.id) throw new Error("Save failed");
+        setFormData(emptyCoupon);
       }
+      setSelectedIndex(0);
+      toast.success(id ? "Coupon updated" : "Coupon created");
     } catch (error) {
-      toast.error(error.message);
+      const fields = validationErrors(error);
+      if (fields) {
+        setErrors(fields);
+        const first = Object.keys(fields)[0];
+        setSelectedIndex(["restrictionProducts", "minSpend", "maxSpend"].includes(first) ? 1 :
+          ["usageLimit", "perCustomerLimit"].includes(first) ? 2 : 0);
+      } else toast.error(error instanceof Error ? error.message : "Coupon could not be saved");
     } finally {
       setLoading(false);
     }
@@ -240,11 +127,11 @@ const CouponTabs: React.FC = () => {
       </Tabs>
       <div className="pull-right">
         {selectedIndex < 2 ? (
-          <Button onClick={handleNext} disabled={loading}>{t("coupon.addcoupon.next")}</Button>
+          <button className="btn btn-secondary" type="button" onClick={handleNext} disabled={loading}>{t("coupon.addcoupon.next")}</button>
         ) : (
-          <Button onClick={handleSave} disabled={loading}>
+          <button className="btn btn-secondary" type="button" onClick={handleSave} disabled={loading}>
             {loading ? <Spinner size="sm" color="light" /> : t("coupon.addcoupon.save")}
-          </Button>
+          </button>
         )}
       </div>
     </Fragment>

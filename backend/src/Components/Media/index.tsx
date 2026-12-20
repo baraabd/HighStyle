@@ -1,27 +1,16 @@
-//@ts-nocheck
+import Pagination, { usePagination } from "@/CommonComponents/Pagination";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { Fragment, useState } from "react";
-import {
-  Button,
-  Card,
-  CardBody,
-  CardHeader,
-  Container,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  Spinner,
-} from "reactstrap";
+import ActionDialog from "@/CommonComponents/ActionDialog";
+import Spinner from "@/CommonComponents/Spinner";
 import { GET_MEDIA_LIST } from "../../GraphQL/Queries/mediaQueries";
 import { DELETE_MEDIA, UPLOAD_MEDIA } from "../../GraphQL/Mutations/mediaMutations";
 import { toast } from "react-toastify";
-import MediaUploader from "./mediaUploader";
+import CommonDropzone, { type ImageFields } from "@/CommonComponents/CommonDropzone";
 import { Trash2 } from "react-feather";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import { mediaSchema } from "@/utils/validation";
 
 interface Media {
   id: string;
@@ -32,47 +21,42 @@ interface Media {
 interface GetAllImagesResponse {
   getAllImages: {
     images: Media[];
+    totalCount: number;
   };
 }
 
-interface FormData {
-  images: (File | string)[];
-  deleteImages: (File | string)[];
-}
-
 const Media: React.FC = () => {
-  const [isDeleteId, setIsDeleteId] = useState<string | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [formData, setFormData] = useState<FormData>({
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [formData, setFormData] = useState<ImageFields>({
     images: [],
     deleteImages: [],
   });
-  const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
-
+  const pager = usePagination();
   const { data: allMediaData, refetch, loading } = useQuery<GetAllImagesResponse>(GET_MEDIA_LIST, {
     variables: {
-      page: 1,
-      limit: 10,
+      page: pager.page,
+      limit: pager.limit,
     },
   });
 
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
-  const [uploadMedia] = useMutation(UPLOAD_MEDIA);
-  const [deleteMedia] = useMutation(DELETE_MEDIA);
+  const [uploadMedia, { loading: uploading }] = useMutation<{ uploadImages: { success: boolean } }>(UPLOAD_MEDIA);
+  const [deleteMedia] = useMutation<{ deleteImage: boolean }>(DELETE_MEDIA);
 
   const handleDeleteMedia = async () => {
+    if (!deleteId) return;
     try {
       const { data } = await deleteMedia({
-        variables: { imageIds: isDeleteId },
+        variables: { imageIds: [deleteId] },
       });
-      if (data) {
-        toast.success("Deleted Media successfully");
-        setModalOpen(false);
-        refetch();
-      }
+      if (!data?.deleteImage) throw new Error("Deletion failed");
+      toast.success("Deleted Media successfully");
+      setDeleteId(null);
+      if (pager.page > 1 && allMediaData?.getAllImages.images.length === 1) pager.setPage(pager.page - 1);
+      else await refetch();
     } catch (error) {
       console.error("Error deleting Media:", error);
       toast.error("Failed to delete Media");
@@ -83,13 +67,12 @@ const Media: React.FC = () => {
     try {
       if (formData.images.length > 0) {
         const { data } = await uploadMedia({
-          variables: { images: formData.images },
+          variables: { images: formData.images.filter(image => image instanceof File) },
         });
-        if (data) {
-          toast.success("Uploaded Media successfully");
-          setFormData({ images: [], deleteImages: [] });
-          refetch();
-        }
+        if (!data?.uploadImages.success) throw new Error("Upload failed");
+        toast.success("Uploaded Media successfully");
+        setFormData({ images: [], deleteImages: [] });
+        await refetch();
       }
     } catch (error) {
       console.error("Error uploading Media:", error);
@@ -97,37 +80,34 @@ const Media: React.FC = () => {
     }
   };
 
-  const toggleModal = () => setModalOpen(!modalOpen);
-
   return (
     <Fragment>
       <CommonBreadcrumb title={t("media.title")} parent={t("media.title")} />
-      <Container fluid>
-        <Card>
-          <CardHeader>
+      <div className="container-fluid">
+        <div className="card">
+          <div className="card-header">
             <h5>{t("media.dropzone_media")}</h5>
-          </CardHeader>
-          <CardBody>
-            <MediaUploader formData={formData} setFormData={setFormData} />
+          </div>
+          <div className="card-body">
+            <CommonDropzone formData={formData} setFormData={setFormData} />
             <div className="pull-right">
-              <Button onClick={handleSave} disabled={loading}>
-                {loading ? <Spinner size="sm" color="light" /> : t("media.upload")}
-              </Button>
+              <button className="btn btn-secondary" type="button" onClick={handleSave} disabled={loading || uploading || !formData.images.length}>
+                {uploading ? <Spinner size="sm" color="light" /> : t("media.upload")}
+              </button>
             </div>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-header">
             <h5>{t("media.media_file_list")}</h5>
-          </CardHeader>
-          <CardBody>
+          </div>
+          <div className="card-body">
             <div
               id="batchDelete"
-              className="category-table media-table coupon-list-delete"
+              className="table-responsive category-table media-table coupon-list-delete"
             >
               <table
                 className="table mt-5 w-full"
-                style={{ minWidth: "1200px" }}
               >
                 <thead>
                   <tr>
@@ -139,18 +119,18 @@ const Media: React.FC = () => {
                 <tbody>
                   {allMediaData?.getAllImages?.images?.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center">
+                      <td colSpan={3} className="text-center">
                         {t("media.no_data_found")}
                       </td>
                     </tr>
                   ) : (
-                    allMediaData?.getAllImages?.images?.map((media, i) => (
-                      <tr key={i}>
+                    allMediaData?.getAllImages?.images?.map(media => (
+                      <tr key={media.id}>
                         <td className="align-middle">
                           <img
                             src={
                               media.filePath !== ""
-                                ? process.env.NEXT_PUBLIC_API_URL + media.filePath
+                                ? media.filePath
                                 : "/assets/images/download.png"
                             }
                             alt="no image"
@@ -159,16 +139,9 @@ const Media: React.FC = () => {
                         </td>
                         <td className="align-middle">{media.fileName}</td>
                         <td className="align-middle">
-                          <Button
-                            color="transparent"
-                            className="p-1"
-                            onClick={() => {
-                              setIsDeleteId(media.id);
-                              toggleModal();
-                            }}
-                          >
+                          <button className="btn btn-transparent p-1" type="button" aria-label={(i18LangStatus === "ar" ? "حذف " : "Delete ") + media.fileName} onClick={() => setDeleteId(media.id)}>
                             <Trash2 />
-                          </Button>
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -176,25 +149,20 @@ const Media: React.FC = () => {
                 </tbody>
               </table>
             </div>
-          </CardBody>
-        </Card>
-      </Container>
-      <Modal
-        isOpen={modalOpen}
-        toggle={toggleModal}
-        className="modal-dialog-centered"
+            <Pagination {...pager} count={allMediaData?.getAllImages.totalCount} />
+          </div>
+        </div>
+      </div>
+      {deleteId && <ActionDialog
+        title={i18LangStatus === "ar" ? "تأكيد الحذف" : "Confirm deletion"}
+        confirm={i18LangStatus === "ar" ? "حذف" : "Delete"}
+        cancel={i18LangStatus === "ar" ? "إلغاء" : "Cancel"}
+        onDismiss={() => setDeleteId(null)}
+        onConfirm={handleDeleteMedia}
+        destructive
       >
-        <ModalHeader toggle={toggleModal}>Confirm Deletion</ModalHeader>
-        <ModalBody>Are you sure you want to delete this Media?</ModalBody>
-        <ModalFooter>
-          <Button color="secondary" onClick={toggleModal}>
-            Cancel
-          </Button>
-          <Button color="primary" onClick={handleDeleteMedia}>
-            Delete
-          </Button>
-        </ModalFooter>
-      </Modal>
+        {i18LangStatus === "ar" ? "هل تريد حذف هذا الملف؟" : "Delete this file?"}
+      </ActionDialog>}
     </Fragment>
   );
 };

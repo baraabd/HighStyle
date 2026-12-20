@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": ["Domain/**/*.ts", "GraphQL/support/commerceEnums.ts", "GraphQL/support/mergeResolvers.ts", "test/types/commerce-contracts.ts"]
+}

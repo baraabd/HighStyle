@@ -1,19 +1,14 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-const LayoutSlice = createSlice({
+const layoutSlice = createSlice({
   name: "layoutSlice",
-  initialState: {
-    sidebar: false,
-    rightSidebar: false,
-  },
+  initialState: { sidebar: false },
   reducers: {
-    setOpenCloseSidebar: (state, action) => {
+    setOpenCloseSidebar(state, action: PayloadAction<boolean>) {
       state.sidebar = action.payload;
     },
-    setRightSidebar: (state, action) => {
-      state.rightSidebar = action.payload;
-    }
   },
 });
-export const { setOpenCloseSidebar,setRightSidebar } = LayoutSlice.actions;
-export default LayoutSlice.reducer;
+
+export const { setOpenCloseSidebar } = layoutSlice.actions;
+export default layoutSlice.reducer;

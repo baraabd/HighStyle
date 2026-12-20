@@ -1,8 +1,6 @@
 "use client";
-import CurrencyRates from "@/Components/Localization/CurrencyRates";
+import Unavailable from "@/CommonComponents/Unavailable";
 
-const CurrencyRatesContainer = () => {
-  return <CurrencyRates />;
-};
-
-export default CurrencyRatesContainer;
+export default function Page() {
+  return <Unavailable title="Currency Rates" parent="Localization" />;
+}

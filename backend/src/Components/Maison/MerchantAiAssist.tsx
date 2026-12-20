@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { MERCHANT_AI_STATUS, SUGGEST_PHYSICAL_PRODUCT } from "@/GraphQL/Queries/maisonMerchantQueries";
 
 export type MerchantDraft={title:string;description:string;metaTitle:string;metaDescription:string;colors:string[];tags:string[]};
@@ -23,7 +23,7 @@ async function preparePhoto(file:File):Promise<File>{
 export default function MerchantAiAssist({ar,onApply}:{ar:boolean;onApply:(draft:MerchantDraft,photo:File|null)=>void}){
   const tr=(a:string,b:string)=>ar?a:b;
   const status=useQuery(MERCHANT_AI_STATUS,{fetchPolicy:"network-only"});
-  const [generate]=useMutation(SUGGEST_PHYSICAL_PRODUCT);
+  const [generate]=useMutation<{ suggestPhysicalProduct: MerchantDraft }>(SUGGEST_PHYSICAL_PRODUCT);
   const [file,setFile]=useState<File|null>(null);
   const [preview,setPreview]=useState("");
   const [notes,setNotes]=useState("");

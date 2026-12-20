@@ -1,8 +1,6 @@
-"use client"
-import CreateMenu from "@/Components/Menu/CreateMenu";
+"use client";
+import Unavailable from "@/CommonComponents/Unavailable";
 
-const CreateMenuContainer = () => {
-  return <CreateMenu />;
-};
-
-export default CreateMenuContainer;
+export default function Page() {
+  return <Unavailable title="Create Menu" parent="Menus" />;
+}

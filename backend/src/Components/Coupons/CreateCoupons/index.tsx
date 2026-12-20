@@ -1,7 +1,6 @@
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { Fragment } from "react";
-import { Card, CardBody, Container } from "reactstrap";
 import CouponTabs from "./CouponTabs";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
@@ -14,14 +13,14 @@ const CreateCoupons = () => {
   return (
     <Fragment>
       <CommonBreadcrumb title={t("coupon.addcoupon.create_coupon")} parent={t("coupon.addcoupon.coupon")} />
-      <Container fluid>
-        <Card>
+      <div className="container-fluid">
+        <div className="card">
           <CommonCardHeader title={t("coupon.addcoupon.discount_coupon_details")} />
-          <CardBody>
+          <div className="card-body">
             <CouponTabs />
-          </CardBody>
-        </Card>
-      </Container>
+          </div>
+        </div>
+      </div>
     </Fragment>
   );
 };

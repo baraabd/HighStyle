@@ -1,8 +1,6 @@
 "use client";
-import Taxes from "@/Components/Localization/Taxes";
+import Unavailable from "@/CommonComponents/Unavailable";
 
-const TaxesContainer = () => {
-  return <Taxes />;
-};
-
-export default TaxesContainer;
+export default function Page() {
+  return <Unavailable title="Taxes Rates" parent="Localization" />;
+}

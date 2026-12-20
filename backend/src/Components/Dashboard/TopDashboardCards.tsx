@@ -1,21 +1,17 @@
-import { useQuery } from "@apollo/client";
-import CountUp from "react-countup";
-import { Card, CardBody, Col, Media } from "reactstrap";
+import { useQuery } from "@apollo/client/react";
+import { orderMoney } from "@/utils/orderMoney";
 import { GET_DASHBOARD_CARDS } from "../../GraphQL/Queries/dashboardQueries";
 import { Box, MessageSquare, Navigation, Users } from "react-feather";
-import { useEffect } from "react";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 
 const TopDashboardCards = () => {
 
-  const { data: cardData, refetch } = useQuery(GET_DASHBOARD_CARDS)
+  const { data: cardData, error } = useQuery<{ getAllCardDashboard: { earning: number; products: number; message: number; vendors: number } }>(GET_DASHBOARD_CARDS, { fetchPolicy: "network-only" });
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
-  useEffect(() => {
-    refetch();
-  }, [])
+  if (error) return <p role="alert">{i18LangStatus === "ar" ? "تعذّر تحميل الإحصائيات" : "Metrics unavailable"}</p>;
 
   const TopDashboardCardsData = [
     {
@@ -41,7 +37,7 @@ const TopDashboardCards = () => {
     },
     {
       id: 4,
-      type: t("newVendors"),
+      type: i18LangStatus === "ar" ? "التجار" : "Vendors",
       bgColor: "bg-danger",
       icon: <Users className="font-danger" />,
       count: cardData?.getAllCardDashboard?.vendors,
@@ -51,23 +47,23 @@ const TopDashboardCards = () => {
   return (
     <>
       {TopDashboardCardsData.map((item, i) => (
-        <Col key={i} xl="3 xl-50" md="6">
-          <Card className=" o-hidden widget-cards">
-            <CardBody className={item.bgColor}>
-              <Media className="static-top-widget row">
+        <div className="col-md-6 col-xl-3 xl-50" key={i}>
+          <div className="card o-hidden widget-cards">
+            <div className={"card-body " + item.bgColor}>
+              <div className="media static-top-widget row">
                 <div className="icons-widgets col-4">
                   <div className="align-self-center text-center">{item.icon}</div>
                 </div>
-                <Media body className="col-8">
+                <div className="media-body col-8">
                   <span className="m-0">{item.type}</span>
                   <h3 className="mb-0">
-                    {item.type === t("earnings") && "$ "}<CountUp className="counter" end={item.count} />
+                    <bdi>{item.count == null ? "—" : item.id === 1 ? orderMoney({ finalTotal: item.count }, i18LangStatus) : item.count}</bdi>
                   </h3>
-                </Media>
-              </Media>
-            </CardBody>
-          </Card>
-        </Col>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       ))}
     </>
   );

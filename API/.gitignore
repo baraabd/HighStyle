@@ -7,3 +7,6 @@ uploads
 .env
 .env.*
 !.env.example
+
+Gulf-build/
+dist/

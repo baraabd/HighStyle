@@ -1,224 +1,216 @@
-//@ts-nocheck
+import { textField, licenseTypes } from "@/utils/validation";
+import type { DigitalProps } from "./index";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
-import { Card, CardBody, FormGroup, Input, Label } from "reactstrap";
-import { useQuery } from "@apollo/client";
-import { GET_ALL_CATEGORY, GET_ALL_SUBCATEGORY } from "@/GraphQL/Queries/categoryQueries";
+import { useCategoryOptions } from "@/Components/Products/CategoryOptions";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
 
-const GeneralForm = ({ formData, setFormData,errors }) => {
+const GeneralForm = ({ formData, setFormData, errors }: DigitalProps) => {
 
-  const { data: allCategoriesData } = useQuery(GET_ALL_CATEGORY);
-  const { data: allSubCategoriesData } = useQuery(GET_ALL_SUBCATEGORY);
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
-  const handleChange = (e: any) => {
-    const { name, value } = e.target;
-    setFormData((prevData: any) => ({
-      ...prevData,
-      [name]: value,
-    }));
-  };
+  const change = textField(setFormData);
+  const { categories, subcategories } = useCategoryOptions("Digital", formData.category);
 
   return (
-    <Card>
+    <div className="card">
       <CommonCardHeader title={t("digital.add_product.General")} />
-      <CardBody>
+      <div className="card-body">
         <div className="digital-add needs-validation">
-          <FormGroup>
-            <Label className="col-form-label pt-0">
+          <div className="mb-3">
+            <label className="col-form-label pt-0">
               <span>*</span> {t("digital.add_product.Title")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom01"
               type="text"
               name="title"
               value={formData.title}
-              onChange={handleChange}
+              onChange={change("title")}
               required
             />
             {errors?.title && <div className="errorMsg">{errors?.title}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label pt-0">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label pt-0">
               <span>*</span> {t("digital.add_product.SKU")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom02"
               type="text"
               name="SKU"
               value={formData.SKU}
-              onChange={handleChange}
+              onChange={change("SKU")}
               required
             />
             {errors?.SKU && <div className="errorMsg">{errors?.SKU}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Categories")}
-            </Label>
+            </label>
             <select
               className="form-select"
               name="category"
               value={formData.category || ""}
-              onChange={handleChange}
+              onChange={change("category", "subcategory")}
               required
             >
               <option value="">--Select--</option>
-              {allCategoriesData?.categorieslist
-                ?.filter((item: any) => item.type === "Digital")
-                .map((item: any) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
+              {categories}
             </select>
             {errors?.category && <div className="errorMsg">{errors?.category}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Subcategory")}
-            </Label>
+            </label>
             <select
               className="form-select"
               name="subcategory"
               value={formData.subcategory || ""}
-              onChange={handleChange}
+              onChange={change("subcategory")}
               required
             >
               <option value="" disabled>--Select--</option>
-              {allSubCategoriesData?.subcategorieslist
-                ?.filter((item: any) => (item.type === "Digital" && item.category.id === formData.category))
-                .map((item: any) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
+              {subcategories}
             </select>
             {errors?.subcategory && <div className="errorMsg">{errors?.subcategory}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Product Price")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom03"
               type="text"
               name="price"
               value={formData.price}
-              onChange={handleChange}
+              onChange={change("price")}
               required
             />
             {errors?.price && <div className="errorMsg">{errors?.price}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Compatibility")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom04"
               type="text"
               name="compatibility"
               value={formData.compatibility}
-              onChange={handleChange}
+              onChange={change("compatibility")}
               required
             />
             {errors?.compatibility && <div className="errorMsg">{errors?.compatibility}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Discount")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom05"
               type="text"
               name="discount"
               value={formData.discount}
-              onChange={handleChange}
+              onChange={change("discount")}
               required
             />
             {errors?.discount && <div className="errorMsg">{errors?.discount}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.File Format")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom06"
               type="text"
               name="fileFormat"
               value={formData.fileFormat}
-              onChange={handleChange}
+              onChange={change("fileFormat")}
               required
             />
             {errors?.fileFormat && <div className="errorMsg">{errors?.fileFormat}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.File Size")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom07"
               type="text"
               name="fileSize"
               value={formData.fileSize}
-              onChange={handleChange}
+              onChange={change("fileSize")}
               required
             />
             {errors?.fileSize && <div className="errorMsg">{errors?.fileSize}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.License Type")}
-            </Label>
-            <Input
+            </label>
+            <select
+              className="form-select"
               id="validationCustom08"
-              type="text"
               name="licenseType"
               value={formData.licenseType}
-              onChange={handleChange}
+              onChange={change("licenseType")}
               required
-            />
+            >
+              <option value="" disabled>—</option>
+              {licenseTypes.map(value => <option key={value} value={value}>{value.replace("_", " ")}</option>)}
+            </select>
             {errors?.licenseType && <div className="errorMsg">{errors?.licenseType}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Tags")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom09"
               type="text"
               name="tags"
               value={formData.tags}
-              onChange={handleChange}
+              onChange={change("tags")}
               required
             />
             {errors?.tags && <div className="errorMsg">{errors?.tags}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Version")}
-            </Label>
-            <Input
+            </label>
+            <input
+              className="form-control"
               id="validationCustom10"
               type="text"
               name="version"
               value={formData.version}
-              onChange={handleChange}
+              onChange={change("version")}
               required
             />
             {errors?.version && <div className="errorMsg">{errors?.version}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">
               <span>*</span> {t("digital.add_product.Status")}
-            </Label>
+            </label>
             <select
               className="form-select"
               name="status"
               value={formData.status}
-              onChange={handleChange}
+              onChange={change("status")}
               required
             >
               <option value="" disabled>--Select--</option>
@@ -226,10 +218,10 @@ const GeneralForm = ({ formData, setFormData,errors }) => {
               <option value="Unavailable">Unavailable</option>
             </select>
             {errors?.status && <div className="errorMsg">{errors?.status}</div>}
-          </FormGroup>
+          </div>
         </div>
-      </CardBody>
-    </Card>
+      </div>
+    </div>
   );
 };
 

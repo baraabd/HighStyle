@@ -1,10 +1,8 @@
 # HighStyle — local Windows development (API, storefront, admin)
 
-This guide applies to the **validated development source** on branch
-`migration/highstyle-staging-20261202` of `baraabd/HighStyle`, **not** to the old
-`main` snapshot. The migration pull request remains a draft while hosted payment
-acceptance, independent release approval and branch protection are incomplete.
-Running locally does not authorize merging that pull request or enabling payments.
+Use `main` for the TypeScript workflow.
+This branch includes the Gulf commerce implementation. Cloud workflows, publishing
+and commercial payments remain paused during local development.
 
 ## 1. Check out the correct code in VS Code / PowerShell
 
@@ -12,15 +10,17 @@ From `C:\HighStyle`:
 
 ```powershell
 git status                 # Save or stash any local changes before switching
-git fetch origin --prune
-git switch -c highstyle-staging --track origin/migration/highstyle-staging-20261202
+git fetch origin refs/heads/main:refs/remotes/origin/main
+git switch --no-track -c main origin/main
 ```
 
-If you have previously created `highstyle-staging`, instead run:
+The explicit fetch also works with a previous single-branch clone.
+If the local branch already exists, use these commands after saving edits and
+fetching the branch.
 
 ```powershell
-git switch highstyle-staging
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 ```
 
 Verify with `git branch --show-current` and `git log -1 --oneline`.
@@ -28,7 +28,7 @@ Do not use `git reset --hard`, `git clean -fd`, or overwrite your local secrets.
 
 ## 2. Prerequisites and clean dependency installation
 
-- Windows with PowerShell, Git, VS Code, and Node.js **22.16+ (Node 22 or 24)**.
+- Windows with PowerShell, Git, VS Code, and Node.js 26.15.1 LTS and npm 12.2.3.
 - npm matching your Node installation; `npm.cmd` avoids PowerShell `npm.ps1` policy errors.
 - Docker Desktop for a *local-only* MongoDB replica set, or an already configured
   isolated development MongoDB instance. Never point development scripts at production.
@@ -38,16 +38,18 @@ Run from the root `C:\HighStyle`:
 ```powershell
 node --version
 npm.cmd --version
+npm.cmd ci
 npm.cmd ci --ignore-scripts --prefix API
-npm.cmd ci --legacy-peer-deps --prefix backend
-npm.cmd ci --legacy-peer-deps --prefix frontend
+npm.cmd ci --prefix backend
+npm.cmd ci --prefix frontend
+npm.cmd run typecheck
 npm.cmd run test:local
 ```
 
-The `--legacy-peer-deps` switches are **documented compatibility workarounds for
-remaining peer metadata**, not a claim that the entire dependency graph is fixed.
-The migration CI uses the same flags and has validated production web builds. Do
-not use `--force` or `npm audit fix --force` as an installation shortcut.
+The root installation includes TypeScript and the browser driver. Install both Next.js
+apps with peer dependency checks enabled.
+The root `typecheck` command checks all four packages. The `test:local` and
+`dev:local` pre-scripts compile the complete API into `API/dist`.
 
 ## 3. Generate safe, local-only environment files
 
@@ -130,7 +132,10 @@ an existing volume while diagnosing a boot error.
 
 ## 5. Start three terminals in VS Code
 
-All commands below are run from `C:\HighStyle`, in three **separate** terminals.
+From the repository root, run `npm.cmd run check:local-start` and then
+`npm.cmd run dev:local` to launch all three services. For independent logs,
+use the three commands below in separate terminals instead. `npm.cmd start --prefix API`
+also compiles the API before starting `API/dist/server.js`.
 
 **Terminal A — GraphQL API:**
 
@@ -190,6 +195,8 @@ they do not replace the live smoke command, manual login checks, or browser E2E.
 ## 7. Confirm and troubleshoot
 
 ```powershell
+npm.cmd run typecheck
+npm.cmd run test:graphql --prefix API
 npm.cmd test --prefix API
 npm.cmd test --prefix frontend
 npm.cmd run build --prefix backend
@@ -201,8 +208,8 @@ fixture settings. Run them **only** against an isolated test database; do not
 run destructive database tests on a production or shared dataset. Existing CI
 provides the isolated MongoDB test harness.
 
-- `npm ci` shows `ERESOLVE`: confirm that you switched to `highstyle-staging` and
-  used `--legacy-peer-deps` for **both** Next.js applications.
+- `npm ci` shows `ERESOLVE`: check the Node.js and npm versions and verify
+  that the manifest and lockfile come from the same commit.
 - `'next' is not recognized`: the installation failed; fix `npm ci` first.
 - `EADDRINUSE`: another process owns the requested port; identify it before
   changing ports or stopping anything.
@@ -211,124 +218,32 @@ provides the isolated MongoDB test harness.
 - A CORS error: access frontend using `localhost` (not mixed `127.0.0.1` hostnames),
   and inspect `CORS_ALLOWED_ORIGINS` in `API/.env`. Normal browser GraphQL requests
   should use `/api/graphql` rather than direct cross-origin calls.
-- Next.js 16 may update `frontend/tsconfig.json` and `backend/tsconfig.json` on first boot. Inspect `git diff` and commit or save deliberate local changes before pulling from GitHub.\n- React 18 deprecation remains a separate compatibility migration, not a local boot failure.\n- The root `Test-Path .env` returning `False` is expected; use `Test-Path API/.env`,
+- Next.js 16 may update `frontend/tsconfig.json` and `backend/tsconfig.json` on first boot. Inspect `git diff` and commit or save deliberate local changes before pulling from GitHub.
+- The root `Test-Path .env` returning `False` is expected; use `Test-Path API/.env`,
   `Test-Path backend/.env.local`, and `Test-Path frontend/.env.local`.
 
-## Admin login React runtime regression (Next.js 16)
+## Admin login and notification checks
 
-If `http://localhost:3001/auth/login` shows `Element type is invalid` and
-points to `<ToastContainer />` in the server `RootLayout`, update the
-validated development branch. React-Toastify v9 is mounted through the
-`ClientToastContainer` client-only boundary in the fixed version. Do **not**
-remove toast notifications or disable the admin login authorization checks.
+Stop the running web apps before installing dependencies. React 19 and
+React-Toastify 11 use the client-only `ClientToastContainer`. After changing
+branches, install the matching locks and verify the toast boundary.
 
 ```powershell
-# Save local changes before updating; stop running Next.js processes first.
-git status --short
-git pull --ff-only origin migration/highstyle-staging-20261202
+npm.cmd ci --prefix backend
 npm.cmd run test:toast --prefix backend
 npm.cmd run dev --prefix backend -- -p 3001
 ```
 
-Open the login page in a normal browser and verify that the email/password
-inputs render and the password-visibility icon changes the input type. An
-HTTP 200 alone does **not** prove successful React hydration. This boundary
-regression test is a static safeguard; it is **not** a browser acceptance test
-or a successful staff login. If a browser retains a stale client bundle, stop
-the dev server and clear only the generated `backend/.next` build directory
-before restarting; do not remove secrets or data volumes.
+With local services running, open a second terminal and run
+`npm.cmd run doctor:local`. It compares the checked-out branch with the
+fetched remote branch and checks the exact React-Toastify pin, lockfile,
+installed package, payment settings and local services. Test hydration and
+the password visibility control in Chromium as well.
 
-## Security and release notes
-
-`main` is an older snapshot; the migration PR carries separate security fixes,
-web builds, guarded payment flows and acceptance tests. It must remain unmerged
-until the documented protected-release gates pass. This guide deliberately keeps
-all Stripe payments off; it does not simulate or authorize payments. CI's six
-security/build jobs and the hosted purchase acceptance gate are distinct.
-
-## Next.js 16 admin notification compatibility (7 Dec 2026)
-
-A successful HTTP 200 on `/auth/login` did **not** prevent the React runtime
-from crashing inside `ToastContainer` / `getToastToRender` with
-`Check the render method of N`. The client-only wrapper from PR #12
-was necessary but insufficient: `react-toastify@9.1.3` itself was incompatible
-with the modern React/Next runtime. This follow-up pins `react-toastify@10.0.5`
-with the corresponding committed lockfile and retains the client-only wrapper.
-
-Upgrade **from the HighStyle repository root** after saving local changes:
+For the optional Chromium test, use an installed Google Chrome. The root
+`npm.cmd ci` already installs the locked `playwright-core` driver.
 
 ```powershell
-git status --short
-git fetch origin --prune
-git switch highstyle-staging
-git pull --ff-only origin migration/highstyle-staging-20261202
-# Make sure all three local services have been stopped before reinstalling.
-npm.cmd ci --legacy-peer-deps --prefix backend
-npm.cmd run test:toast --prefix backend
-```
-
-Check the version without printing secrets:
-
-```powershell
-npm.cmd ls react-toastify --prefix backend
-```
-
-The expected installed version is exactly `react-toastify@10.0.5`.
-Restart the admin process (`npm.cmd run dev --prefix backend -- -p 3001`)
-and open `http://localhost:3001/auth/login` in the browser. Confirm that
-email/password inputs and the notification container render without a client
-runtime error, and that toasts still display when appropriate. HTTP checks
-and server rendering unit tests **do not substitute for a browser render test**.
-
-If `ECONNREFUSED 127.0.0.1:2024` appears independently, start the actual
-GraphQL server (`npm.cmd start --prefix API`) in a separate terminal, then
-check `http://localhost:2024/health/ready`. An offline API is unrelated to
-React-Toastify and should not be hidden with mock authentication or disabled
-requests. Do not copy production credentials or enable payments for a local
-login check.
-
-React 18 deprecation from Next.js 16 is separate; a React 19 major upgrade
-requires a full dependency and browser compatibility review.
-
-## Browser-level login regression gate (7 December 2026)
-
-**Why this matters:** `GET /auth/login -> 200` and a successful Next.js
-production build do **not** prove that React hydrated the page. The earlier
-`react-toastify@9.1.3` issue crashed inside `getToastToRender`, even with
-a client-only toast wrapper. PR #13 pins `react-toastify@10.0.5`. Before
-attributing any further error to v10, verify the installed version and Git
-head; old logs may have come from the earlier build.
-
-This repository now includes a real Chromium regression that exercises the
-admin login, React hydration (password show/hide), and error toast. It
-intercepts **only the test login GraphQL mutation** with a controlled
-unauthorized response so test credentials never reach a real API. It does
-**not** log into a real account or validate production authentication.
-
-On Windows (from `C:\HighStyle`, after saving edits and stopping Admin):
-
-```powershell
-git status --short
-git fetch origin --prune
-git switch highstyle-staging
-git pull --ff-only origin migration/highstyle-staging-20261202
-npm.cmd ci --legacy-peer-deps --prefix backend
-npm.cmd ls react-toastify --prefix backend
-npm.cmd run test:toast --prefix backend
-```
-
-The expected pinned version is `10.0.5`. Start the admin server in a separate
-terminal:
-
-```powershell
-npm.cmd run dev --prefix backend -- -p 3001
-```
-
-For the *optional* Chromium browser test, use an installed Google Chrome and
-install the test-only driver without modifying tracked package files:
-
-```powershell
-npm.cmd install --no-save --ignore-scripts --package-lock=false playwright-core@1.65.2
 $env:CHROME_BIN="C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm.cmd run smoke:admin:browser
 ```
@@ -345,59 +260,6 @@ Start the API in its own terminal using `npm.cmd start --prefix API` and
 check `http://localhost:2024/health/ready` before using real login. A mocked
 browser regression must **never** be cited as proof of real account login,
 database reads, or payment flows.
-
-## Diagnose repeated old login logs and a stopped API (8 Dec 2026)
-
-The exact repeated `ToastContainer -> getToastToRender -> N` stack in the
-local PowerShell capture came from an older run; copying it again is not
-evidence that `react-toastify@10.0.5` still fails in the updated checkout.
-The admin login render and toast mutation were exercised in **real Chromium**
-on the migration branch. To confirm the Windows checkout really has the
-same dependency tree and its API is live, use this **read-only** command:
-
-```powershell
-cd C:\HighStyle
-git fetch origin --prune
-npm.cmd run doctor:local
-```
-
-The doctor compares local Git history to the **fetched** development branch;
-checks installed/admin manifest/locked React-Toastify **all equal 10.0.5**;
-checks local nonsecret connection settings with payments disabled; checks the
-API readiness on `127.0.0.1:2024`, Admin HTML on `localhost:3001`, and
-optionally Storefront HTML on `localhost:3000`. It never displays
-credentials, edits files, or stops containers. A nonzero exit indicates a
-required check failed. It does **not** substitute for the Chromium check.
-
-If it reports **checkout behind fetched branch**, stop Next.js, save local
-edits (Next 16 may have modified `backend/tsconfig.json`) and update:
-
-```powershell
-git status --short
-git switch highstyle-staging
-git pull --ff-only origin migration/highstyle-staging-20261202
-npm.cmd ci --legacy-peer-deps --prefix backend
-```
-
-Re-run the doctor and `npm.cmd run test:toast --prefix backend`. Clear
-**only** the generated `backend/.next` directory while Admin is stopped
-if the browser keeps serving an old compiled bundle. Restart Admin with
-`npm.cmd run dev --prefix backend -- -p 3001`, then use a hard refresh.
-Do not reset Git, remove MongoDB volumes, delete secrets, or change
-production payment settings.
-
-If it reports **API unavailable**, start it in a **second** VS Code terminal:
-
-```powershell
-cd C:\HighStyle
-npm.cmd start --prefix API
-```
-
-Then check `Invoke-RestMethod http://localhost:2024/health/ready`.
-`ECONNREFUSED` is a stopped/unreachable API process; changing
-`ToastContainer` cannot solve that network error. Running the doctor after
-both processes start distinguishes this from the old UI stack.
-
 
 ## First local administrator (highstyle_dev, port 27018 only)
 
@@ -430,16 +292,20 @@ It does not reset or overwrite an account, and there is no default password.
 
 From `C:\HighStyle`, after fetching/pulling the validated branch, open
 PowerShell and enter your own email and a fresh password **locally**, using
-a hidden prompt (minimum 14 characters, maximum 72 UTF-8 bytes):
+a hidden prompt (minimum 14 characters, maximum 72 UTF-8 bytes).
+Build `API/scripts/bootstrap-local-admin.ts` before entering credentials.
+The executable below is generated locally by the TypeScript compiler.
 
 ```powershell
+npm.cmd run build:api
+if ($LASTEXITCODE -ne 0) { throw "API build failed. Stop before entering credentials." }
 $adminEmail = Read-Host "Local admin email (use lowercase)"
 $securePassword = Read-Host "Choose a new local admin password" -AsSecureString
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
 try {
     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
     $payload = @{ email = $adminEmail; password = $plain } | ConvertTo-Json -Compress
-    $payload | node .\API\scripts\bootstrap-local-admin.js
+    $payload | node .\API\dist\scripts\bootstrap-local-admin.js
 } finally {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
     Remove-Variable plain, payload, securePassword -ErrorAction SilentlyContinue

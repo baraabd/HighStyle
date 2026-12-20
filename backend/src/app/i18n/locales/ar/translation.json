@@ -1,7 +1,17 @@
 {
+  "Gulf operations": "عمليات الخليج",
   "Dashboard": "لوحة التحكم",
   "Sales": "المبيعات",
+  "Orders": "الطلبات",
+  "Transactions": "المعاملات",
   "Products": "المنتجات",
+  "Merchant portal": "بوابة التاجر",
+  "Physical": "منتجات مادية",
+  "Digital": "منتجات رقمية",
+  "Category": "التصنيفات",
+  "Sub Category": "التصنيفات الفرعية",
+  "Product List": "قائمة المنتجات",
+  "Add Product": "إضافة منتج",
   "Login": "تسجيل الدخول",
   "Coupons": "الكوبونات",
   "Pages": "الصفحات",
@@ -13,8 +23,6 @@
   "Reports": "التقارير",
   "Settings": "الإعدادات",
   "Invoice": "الفاتورة",
-  "Footer": "حقوق النشر 2022 © Multikart جميع الحقوق محفوظة.",
-  "createdBy": "تم صنعه يدويًا وبكل حب",
   "search": "بحث",
   "no_data_found": "لا توجد بيانات",
   "table": {
@@ -111,7 +119,6 @@
       "Add": "إضافة",
       "Discard": "تجاهل",
       "Add Products": "إضافة منتجات",
-      "Multikart Admin panel": "لوحة تحكم Multikart",
       "Update": "تحديث",
       "Digital": "رقمي",
       "Edit Products": "تعديل المنتجات"
@@ -189,7 +196,6 @@
     },
     "transactions": {
       "title": "المعاملات",
-      "subtitle": "لوحة تحكم Multikart",
       "details": "تفاصيل المعاملة",
       "columns": {
         "customer": "العميل",

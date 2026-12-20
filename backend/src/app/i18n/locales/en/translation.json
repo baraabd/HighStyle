@@ -1,4 +1,5 @@
 {
+  "Gulf operations": "Gulf operations",
   "Dashboard": "Dashboards",
   "Sales": "Sales",
   "Products": "Products",
@@ -13,8 +14,6 @@
   "Reports": "Reports",
   "Settings": "Settings",
   "Invoice": "Invoice",
-  "Footer": "Copyright 2022 © Multikart All rights reserved.",
-  "createdBy": "Hand crafted & made with",
   "search": "Search",
   "no_data_found": "No Data Found",
   "table": {
@@ -111,7 +110,6 @@
       "Add": "Add",
       "Discard": "Discard",
       "Add Products": "Add Products",
-      "Multikart Admin panel": "Multikart Admin panel",
       "Update": "Update",
       "Digital": "Digital",
       "Edit Products": "Edit Products"
@@ -189,7 +187,6 @@
     },
     "transactions": {
       "title": "Transactions",
-      "subtitle": "Multikart Admin Panel",
       "details": "Transaction Details",
       "columns": {
         "customer": "Customer",

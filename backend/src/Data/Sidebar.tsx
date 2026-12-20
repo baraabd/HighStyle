@@ -15,7 +15,18 @@ import {
   Users,
 } from "react-feather";
 
-export const MENUITEMS: any = [
+export type MenuItem = {
+  sidebartitle?: string;
+  path?: string;
+  title: string;
+  icon?: typeof Home;
+  type: "link" | "sub";
+  badgeType?: string;
+  active?: boolean;
+  children?: MenuItem[];
+};
+
+export const MENUITEMS: MenuItem[] = [
   {
     path: "/dashboard",
     title: "Dashboard",
@@ -35,7 +46,6 @@ export const MENUITEMS: any = [
         type: "sub",
         active: false,
         children: [
-          { path: "/merchant-studio", title: "Catalog Studio", type: "link" },
           { path: "/merchant", title: "Merchant portal", type: "link" },
           {
             path: "/products/physical/category",
@@ -60,7 +70,7 @@ export const MENUITEMS: any = [
         ],
       },
       {
-        title: "digital",
+        title: "Digital",
         type: "sub",
         active: false,
         children: [
@@ -94,6 +104,9 @@ export const MENUITEMS: any = [
     type: "sub",
     active: false,
     children: [
+      ...(process.env.NEXT_PUBLIC_GULF_ENABLED === "true"
+        ? [{ path: "/sales/gulf", title: "Gulf operations", type: "link" as const }]
+        : []),
       { path: "/sales/orders", title: "Orders", type: "link" },
       { path: "/sales/transactions", title: "Transactions", type: "link" },
     ],

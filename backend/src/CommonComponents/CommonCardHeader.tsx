@@ -1,10 +1,8 @@
-import { CardHeader } from "reactstrap";
-
 const CommonCardHeader = ({ title }: { title: string }) => {
   return (
-    <CardHeader>
+    <div className="card-header">
       <h5>{title}</h5>
-    </CardHeader>
+    </div>
   );
 };
 

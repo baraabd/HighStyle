@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "activeModels": [
+    {
+      "model": "Cart",
+      "path": "API/Model/cartModel.ts"
+    },
+    {
+      "model": "Category",
+      "path": "API/Model/categoryModel.ts"
+    },
+    {
+      "model": "ComingSoon",
+      "path": "API/Model/comingsoonModel.ts"
+    },
+    {
+      "model": "Company",
+      "path": "API/Model/companyModel.ts"
+    },
+    {
+      "model": "Coupon",
+      "path": "API/Model/couponModel.ts"
+    },
+    {
+      "model": "Customer",
+      "path": "API/Model/customerModel.ts"
+    },
+    {
+      "model": "DigitalProduct",
+      "path": "API/Model/digitalProductModel.ts"
+    },
+    {
+      "model": "Favourite",
+      "path": "API/Model/favouriteModel.ts"
+    },
+    {
+      "model": "Media",
+      "path": "API/Model/mediaModel.ts"
+    },
+    {
+      "model": "Menu",
+      "path": "API/Model/menuModel.ts"
+    },
+    {
+      "model": "Notification",
+      "path": "API/Model/notificationModel.ts"
+    },
+    {
+      "model": "Order",
+      "path": "API/Model/orderModel.ts"
+    },
+    {
+      "model": "Page",
+      "path": "API/Model/pageModel.ts"
+    },
+    {
+      "model": "PaymentEvent",
+      "path": "API/Model/paymentEventModel.ts"
+    },
+    {
+      "model": "Permission",
+      "path": "API/Model/permissionModel.ts"
+    },
+    {
+      "model": "PhysicalProduct",
+      "path": "API/Model/physicalProductModel.ts"
+    },
+    {
+      "model": "ReceiptOutbox",
+      "path": "API/Model/receiptOutboxModel.ts"
+    },
+    {
+      "model": "ReturnRequest",
+      "path": "API/Model/returnRequestModel.ts"
+    },
+    {
+      "model": "Review",
+      "path": "API/Model/reviewModel.ts"
+    },
+    {
+      "model": "Shipment",
+      "path": "API/Model/shipmentModel.ts"
+    },
+    {
+      "model": "SubCategory",
+      "path": "API/Model/subCategoryModel.ts"
+    },
+    {
+      "model": "SyncRun",
+      "path": "API/Model/syncRunModel.ts"
+    },
+    {
+      "model": "Transaction",
+      "path": "API/Model/transactionModel.ts"
+    },
+    {
+      "model": "User",
+      "path": "API/Model/userModel.ts"
+    },
+    {
+      "model": "Vendor",
+      "path": "API/Model/vendorModel.ts"
+    }
+  ],
+  "domainOwners": {
+    "Product": [
+      "PhysicalProduct",
+      "DigitalProduct"
+    ],
+    "Payment": [
+      "Transaction"
+    ],
+    "PaymentReplay": [
+      "PaymentEvent"
+    ],
+    "Order": [
+      "Order"
+    ],
+    "Cart": [
+      "Cart"
+    ],
+    "Notifications": [
+      "Notification",
+      "ReceiptOutbox"
+    ],
+    "ReturnRequest": [
+      "ReturnRequest"
+    ],
+    "Shipment": [
+      "Shipment"
+    ],
+    "SyncRun": [
+      "SyncRun"
+    ],
+    "Variant": [
+      "PhysicalProduct"
+    ]
+  },
+  "plannedIndependentEntities": [],
+  "prohibitedShadowModels": [
+    "Product",
+    "Payment",
+    "SupplierProduct",
+    "OrderWrapper"
+  ],
+  "activeSchemaRoot": "API/GraphQL"
+}

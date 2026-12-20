@@ -13,8 +13,6 @@
   "Reports": "Rapporter",
   "Settings": "Inställningar",
   "Invoice": "Faktura",
-  "Footer": "Copyright 2022 © Multikart Alla rättigheter förbehållna.",
-  "createdBy": "Skapat för hand och med",
   "search": "Sök",
   "no_data_found": "Inga data hittades",
   "table": {
@@ -113,7 +111,6 @@
       "Add": "Lägg till",
       "Discard": "Kasta",
       "Add Products": "Lägg till produkter",
-      "Multikart Admin panel": "Multikart Adminpanel",
       "Update": "Uppdatera",
       "Digital": "Digital",
       "Edit Products": "Redigera produkter"
@@ -191,7 +188,6 @@
     },
     "transactions": {
       "title": "Transaktioner",
-      "subtitle": "Multikart Adminpanel",
       "details": "Transaktionsdetaljer",
       "columns": {
         "customer": "Kund",

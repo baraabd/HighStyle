@@ -1,0 +1,26 @@
+import { gql } from "graphql-tag";
+
+const orderTypeDefs = gql`
+  type Mutation {
+    AddOrder(
+      customerId: ID!
+      cartId: ID!
+      shippingAddress: ShippingAddressInput!
+      locale: String
+    ): CreateOrderResponses
+    cancelCheckout(orderId: ID!): Order
+    deleteOldPendingOrders: Int
+  }
+
+  type Query {
+    GetMyOrder(customerId: ID!, orderId: ID): [Order]
+  }
+
+  type CreateOrderResponses {
+    order: String
+    paymentIntentClientSecret: String
+  }
+
+`;
+
+export = orderTypeDefs;

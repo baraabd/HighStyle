@@ -1,5 +1,6 @@
 import MainProvider from "@/MainProvider";
 import ClientToastContainer from "./ClientToastContainer";
+import "bootstrap/dist/css/bootstrap.min.css";
 import "../index.scss";
 import { ApolloWrapper } from "./ApolloWrapper";
 
@@ -12,16 +13,7 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <title>HighStyle | Merchant & Admin Studio</title>
-        <link
-          rel="icon"
-          href={`../../assets/images/logo/favicon.png`}
-          type="image/x-icon"
-        />
-        <link
-          rel="shortcut icon"
-          href={`../../assets/images/dashboard/favicon.png`}
-          type="image/x-icon"
-        />
+        <link rel="icon" href="/assets/images/dashboard/favicon.png" type="image/png" />
         {/* Browser-loaded fonts keep the build independent of Google availability. */}
         <link
           rel="stylesheet"

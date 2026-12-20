@@ -1,51 +1,46 @@
-//@ts-nocheck
+import { textField } from "@/utils/validation";
+import type { DigitalProps } from "./index";
 import { useTranslation } from "@/app/i18n/client";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { useAppSelector } from "@/Redux/Hooks";
-import { Button, Card, CardBody, FormGroup, Input, Label } from "reactstrap";
 
-const MetaDataForm = ({ formData, setFormData, errors }) => {
-  const handleChange = (e: any) => {
-    const { id, value } = e.target;
-    setFormData((prevData: any) => ({
-      ...prevData,
-      [id]: value,
-    }));
-  };
+const MetaDataForm = ({ formData, setFormData, errors }: DigitalProps) => {
+  const change = textField(setFormData);
 
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
   return (
-    <Card>
+    <div className="card">
       <CommonCardHeader title="Meta Data" />
-      <CardBody>
+      <div className="card-body">
         <div className="digital-add needs-validation">
-          <FormGroup>
-            <Label className="col-form-label pt-0">{t('digital.add_product.Meta Title')}</Label>
-            <Input
+          <div className="mb-3">
+            <label className="col-form-label pt-0">{t('digital.add_product.Meta Title')}</label>
+            <input
+              className="form-control"
               id="metaTitle"
               type="text"
               value={formData.metaTitle}
-              onChange={handleChange}
+              onChange={change("metaTitle")}
               required
             />
-            {errors?.meta_title && <div className="errorMsg">{errors?.meta_title}</div>}
-          </FormGroup>
-          <FormGroup>
-            <Label className="col-form-label">{t('digital.add_product.Meta Description')} </Label>
+            {errors?.metaTitle && <div className="errorMsg">{errors?.metaTitle}</div>}
+          </div>
+          <div className="mb-3">
+            <label className="col-form-label">{t('digital.add_product.Meta Description')} </label>
             <textarea
               id="metaDescription"
               rows={4}
               cols={12}
               value={formData.metaDescription}
-              onChange={handleChange}
+              onChange={change("metaDescription")}
             ></textarea>
-            {errors?.meta_description && <div className="errorMsg">{errors?.meta_description}</div>}
-          </FormGroup>
+            {errors?.metaDescription && <div className="errorMsg">{errors?.metaDescription}</div>}
+          </div>
         </div>
-      </CardBody>
-    </Card>
+      </div>
+    </div>
   );
 };
 

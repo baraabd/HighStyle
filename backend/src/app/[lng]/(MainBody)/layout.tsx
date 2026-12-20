@@ -3,7 +3,6 @@ import StaffSessionBoundary from "@/Components/Maison/StaffSessionBoundary";
 import Customizer from "@/Layout/Customizer";
 import Footer from "@/Layout/Footer";
 import Header from "@/Layout/Header";
-import RightChatList from "@/Layout/RightChatList";
 import Sidebar from "@/Layout/Sidebar";
 import { ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -11,21 +10,24 @@ import { usePathname } from "next/navigation";
 const layout = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
   const isArabic = pathname?.startsWith("/ar");
+  const gulf = pathname?.endsWith("/sales/gulf");
+  const merchant = /\/merchant(?:-studio)?$/.test(pathname);
   return (
-    <StaffSessionBoundary><div className="md-admin-shell" dir={isArabic ? "rtl" : "ltr"}>
+    <StaffSessionBoundary><div className="md-admin-shell" data-gulf={gulf || undefined} data-merchant={merchant || undefined} dir={isArabic ? "rtl" : "ltr"}>
       <div className="page-wrapper">
+        <a className="md-skip visually-hidden-focusable" href="#admin-content">
+          {isArabic ? "انتقل إلى المحتوى" : "Skip to content"}
+        </a>
         <Header />
         <div className="page-body-wrapper">
           <Sidebar />
-          <RightChatList />
-          <div className="page-body">
-            {/* <Outlet /> */}
+          <div id="admin-content" tabIndex={-1} className="page-body">
             {children}
           </div>
           <Footer />
         </div>
       </div>
-      <Customizer />
+      {!gulf && !merchant && <Customizer />}
     </div></StaffSessionBoundary>
   );
 };

@@ -1,8 +1,6 @@
-'use client'
-import ListPages from "@/Components/Pages/PageList";
+"use client";
+import Unavailable from "@/CommonComponents/Unavailable";
 
-const PageListContainer = () => {
-  return <ListPages />;
-};
-
-export default PageListContainer;
+export default function Page() {
+  return <Unavailable title="List Pages" parent="Pages" />;
+}

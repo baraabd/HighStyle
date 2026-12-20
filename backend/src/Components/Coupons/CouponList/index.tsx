@@ -1,77 +1,56 @@
+import { orderDate } from "@/utils/orderMoney";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
 import { COUPON_LIST } from "../../../GraphQL/Queries/couponQueries";
-import { useMutation, useQuery } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client/react";
 import Link from "next/link";
 import { Fragment, useState } from "react";
 import { toast } from "react-toastify";
-import { Button, Card, CardBody, Col, Container, Modal, ModalBody, ModalFooter, ModalHeader, Row, Spinner } from "reactstrap";
+import ActionDialog from "@/CommonComponents/ActionDialog";
+import Spinner from "@/CommonComponents/Spinner";
 import { DELETE_COUPON } from "@/GraphQL/Mutations/couponMutations";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import Pagination from "@/CommonComponents/Pagination";
+import Pagination, { usePagination } from "@/CommonComponents/Pagination";
+
+type Coupon = { id: string; name: string; code: string; statusActive: boolean; discountType: string; discountValue: number; startDate: string; endDate: string };
 
 const ListCoupons = () => {
-  const [isDeleteId, setIsDeleteId] = useState(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [page, setPage] = useState(0);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const pager = usePagination();
 
-  const { data: allCouponData, refetch, loading } = useQuery(COUPON_LIST);
-  const [deleteCoupon] = useMutation(DELETE_COUPON);
+  const { data: allCouponData, refetch, loading } = useQuery<{ getAllCoupons: { coupons: Coupon[]; total: number } }>(COUPON_LIST, { variables: { pagination: { page: pager.page, limit: pager.limit } } });
+  const [deleteCoupon] = useMutation<{ deleteCoupons: boolean }>(DELETE_COUPON);
 
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
 
   const handleDeleteCoupon = async () => {
+    if (!deleteId) return;
     try {
-      setIsDeleting(true);
       const { data } = await deleteCoupon({
-        variables: { ids: [isDeleteId] },
+        variables: { ids: [deleteId] },
       });
-      if (data) {
-        toast.success("Deleted Coupon successfully");
-        setModalOpen(false);
-        refetch();
-      }
+      if (!data?.deleteCoupons) throw new Error("Deletion failed");
+      toast.success("Deleted Coupon successfully");
+      setDeleteId(null);
+      await refetch();
     } catch (error) {
-      toast.error(error.message);
-    } finally {
-      setIsDeleting(false);
+      toast.error(error instanceof Error ? error.message : "Request failed");
     }
   };
 
-  const formatedDate = (timestamp: number): string => {
-    const date = new Date(timestamp);
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}-${month}-${year}`;
-  };
-
-  const toggleModal = () => setModalOpen(!modalOpen);
-  const lang = localStorage.getItem("i18nextLng")
-
-  const handlePageChange = (page: any) => {
-    setPage(page)
-    refetch({ page });
-  };
-
-  const handleRowsPerPageChange = ((event: any) => {
-    setRowsPerPage(parseInt(event.target.value, 10));
-    setPage(0);
-  });
+  const lang = i18LangStatus;
 
   return (
     <Fragment>
       <CommonBreadcrumb title={t("coupon.couponlist.breadcrumb_list_coupons")} parent={t("coupon.couponlist.coupons")} />
-      <Container fluid>
-        <Row>
-          <Col sm="12">
-            <Card>
+      <div className="container-fluid">
+        <div className="row">
+          <div className="col-sm-12">
+            <div className="card">
               <CommonCardHeader title={t("coupon.couponlist.title")} />
-              <CardBody>
+              <div className="card-body">
                 <div id="batchDelete" className="category-table order-table coupon-list-delete">
                   {loading ? (
                     <div className="text-center">
@@ -97,8 +76,8 @@ const ListCoupons = () => {
                             <td colSpan={8} className="text-center">{t("coupon.couponlist.no_coupon_found")}</td>
                           </tr>
                         ) : (
-                          allCouponData?.getAllCoupons?.coupons?.map((item: any, i: any) => (
-                            <tr key={i}>
+                          allCouponData?.getAllCoupons?.coupons?.map(item => (
+                            <tr key={item.id}>
                               <td className="align-middle">{item.name}</td>
                               <td className="align-middle">{item.code}</td>
                               <td className="align-middle">
@@ -106,8 +85,8 @@ const ListCoupons = () => {
                               </td>
                               <td className="align-middle">{item.discountType}</td>
                               <td className="align-middle">{item.discountValue}</td>
-                              <td className="align-middle">{formatedDate(parseInt(item.startDate))}</td>
-                              <td className="align-middle">{formatedDate(parseInt(item.endDate))}</td>
+                              <td className="align-middle">{orderDate(item.startDate)}</td>
+                              <td className="align-middle">{orderDate(item.endDate)}</td>
                               <td className="align-middle">
                                 <div style={{ display: "flex", justifyContent: "start", gap: "10px" }}>
                                   <Link href={`/${lang}/coupons/create-coupons?id=${item.id}`}>
@@ -115,10 +94,7 @@ const ListCoupons = () => {
                                       <i className="fa fa-pencil" style={{ color: "rgb(40, 167, 69)", fontSize: "18px" }} />
                                     </span>
                                   </Link>
-                                  <span style={{ cursor: "pointer" }} onClick={() => {
-                                    setIsDeleteId(item.id);
-                                    toggleModal();
-                                  }}>
+                                  <span style={{ cursor: "pointer" }} onClick={() => setDeleteId(item.id)}>
                                     <i className="fa fa-trash" style={{ color: "#e4566e", fontSize: "18px" }} />
                                   </span>
                                 </div>
@@ -130,30 +106,25 @@ const ListCoupons = () => {
                     </table>
                   )}
                   <Pagination
-                    count={allCouponData?.getAllCoupons?.coupons?.length}
-                    rowsPerPage={rowsPerPage}
-                    page={page}
-                    onPageChange={handlePageChange}
-                    onRowsPerPageChange={handleRowsPerPageChange}
+                    count={allCouponData?.getAllCoupons?.total}
+                    {...pager}
                   />
                 </div>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      </Container>
-      <Modal isOpen={modalOpen} toggle={toggleModal} className="modal-dialog-centered">
-        <ModalHeader toggle={toggleModal}>{t("coupon.couponlist.confirmDeletionTitle")}</ModalHeader>
-        <ModalBody>
-          {t("coupon.couponlist.confirmDeletionMessage")}
-        </ModalBody>
-        <ModalFooter>
-          <Button color="secondary" onClick={toggleModal}>{t("coupon.couponlist.cancel")}</Button>
-          <Button color="primary" onClick={handleDeleteCoupon} disabled={isDeleting}>
-            {isDeleting ? <Spinner size="sm" /> : t("coupon.couponlist.delete")}
-          </Button>
-        </ModalFooter>
-      </Modal>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {deleteId && <ActionDialog
+        title={t("coupon.couponlist.confirmDeletionTitle")}
+        confirm={t("coupon.couponlist.delete")}
+        cancel={t("coupon.couponlist.cancel")}
+        onDismiss={() => setDeleteId(null)}
+        onConfirm={handleDeleteCoupon}
+        destructive
+      >
+        {t("coupon.couponlist.confirmDeletionMessage")}
+      </ActionDialog>}
     </Fragment>
   );
 };

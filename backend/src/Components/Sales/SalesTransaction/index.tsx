@@ -1,49 +1,38 @@
+import { orderMoney, orderDate } from "@/utils/orderMoney";
 import CommonBreadcrumb from "@/CommonComponents/CommonBreadcrumb";
 import CommonCardHeader from "@/CommonComponents/CommonCardHeader";
-import { useQuery } from "@apollo/client";
-import { Fragment, useState } from "react";
-import { Card, CardBody, Col, Container, Row, Spinner } from "reactstrap";
+import { useQuery } from "@apollo/client/react";
+import { Fragment } from "react";
+import Spinner from "@/CommonComponents/Spinner";
 import { GET_TRANSACTION } from "../../../GraphQL/Queries/transactionQueries";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import Pagination from "@/CommonComponents/Pagination";
+import Pagination, { usePagination } from "@/CommonComponents/Pagination";
+
+type Transaction = {
+  id: string;
+  transactionId: string;
+  createdAt: string;
+  order: { user: { firstname: string | null }; finalTotal: number; currency: string | null; paymentStatus: string; orderStatus: string; shippingAddress: { city: string } | null } | null;
+};
 
 const SalesTransaction = () => {
 
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [page, setPage] = useState(0);
+  const pager = usePagination();
 
-  const { data, loading, refetch } = useQuery(GET_TRANSACTION);
+  const { data, loading } = useQuery<{ getAllTransactions: { transactions: Transaction[]; totalCount: number } }>(GET_TRANSACTION, { variables: { page: pager.page, limit: pager.limit } });
   const { i18LangStatus } = useAppSelector((store) => store.LangReducer);
   const { t } = useTranslation(i18LangStatus);
-
-  const formatedDate = (timestamp: number): string => {
-    const date = new Date(timestamp);
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}-${month}-${year}`;
-  };
-
-  const handlePageChange = (page: any) => {
-    setPage(page)
-    refetch({ page });
-  };
-
-  const handleRowsPerPageChange = ((event: any) => {
-    setRowsPerPage(parseInt(event.target.value, 10));
-    setPage(0);
-  });
 
   return (
     <Fragment>
       <CommonBreadcrumb title={t("sales.transactions.title")} parent={t("sales.type")} />
-      <Container fluid>
-        <Row>
-          <Col sm="12">
-            <Card>
+      <div className="container-fluid">
+        <div className="row">
+          <div className="col-sm-12">
+            <div className="card">
               <CommonCardHeader title={t("sales.transactions.details")} />
-              <CardBody>
+              <div className="card-body">
                 <div id="batchDelete" className="transactions">
                   {/* Loader */}
                   {loading ? (
@@ -69,19 +58,19 @@ const SalesTransaction = () => {
                             <td colSpan={8} className="text-center">{t("sales.transactions.noTransactionFound")}</td>
                           </tr>
                         ) : (
-                          data?.getAllTransactions?.transactions.map((item: any, i: any) => (
-                            <tr key={i}>
+                          data?.getAllTransactions?.transactions.map(item => (
+                            <tr key={item.id}>
                               <td className="align-middle">
                                 {item?.order?.user?.firstname || "N/A"}
                               </td>
-                              <td className="align-middle">{item?.order?.finalTotal.toFixed(2)}$</td>
+                              <td className="align-middle"><bdi>{orderMoney(item?.order, i18LangStatus)}</bdi></td>
                               <td className="align-middle">
                                 {item?.order?.paymentStatus || "N/A"}
                               </td>
                               <td className="align-middle">{item.order?.orderStatus || "N/A"}</td>
                               <td className="align-middle">{item?.order?.shippingAddress?.city || "N/A"}</td>
                               <td className="align-middle">{item.transactionId}</td>
-                              <td className="align-middle">{formatedDate(parseInt(item.createdAt))}</td>
+                              <td className="align-middle">{orderDate(item.createdAt)}</td>
                             </tr>
                           ))
                         )}
@@ -89,18 +78,15 @@ const SalesTransaction = () => {
                     </table>
                   )}
                   <Pagination
-                    count={data?.getAllTransactions?.transactions?.length}
-                    rowsPerPage={rowsPerPage}
-                    page={page}
-                    onPageChange={handlePageChange}
-                    onRowsPerPageChange={handleRowsPerPageChange}
+                    count={data?.getAllTransactions?.totalCount}
+                    {...pager}
                   />
                 </div>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      </Container>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </Fragment>
   );
 };
