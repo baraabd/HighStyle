@@ -8,6 +8,11 @@ import { availableQuantity } from "../Domain/inventory";
 
 type InventoryOrder = InstanceType<typeof Order>;
 type StockLine = { productType?: string | null; productId?: unknown; quantity: number; color?: string | null; size?: string | null };
+type SupplierStock = {
+  sku: Required<Pick<InstanceType<typeof Product>, "_id" | "company" | "SKU" | "bgRunId" | "bgCostCents" |
+    "bgProductId" | "bgVariationId" | "bgVendorId">>;
+  verifiedStock: number;
+};
 
 function physicalQuantities(products: readonly StockLine[]) {
   const totals = new Map<string, number>();
@@ -27,12 +32,23 @@ function requireTransaction(session?: ClientSession): asserts session is ClientS
   if (!session?.inTransaction()) throw new Error("Inventory changes require a MongoDB transaction");
 }
 
-async function reserveInventory(order: { products: readonly StockLine[] }, session?: ClientSession) {
+async function reserveInventory(order: { products: readonly StockLine[] }, session?: ClientSession, supplier?: SupplierStock) {
   requireTransaction(session);
+  const sku = supplier?.sku;
+  const identity = sku ? {
+    company: sku.company, SKU: sku.SKU, bgRunId: sku.bgRunId, bgCostCents: sku.bgCostCents,
+    bgProductId: sku.bgProductId, bgVariationId: sku.bgVariationId, bgVendorId: sku.bgVendorId,
+  } : { bgProductId: { $exists: false } };
+  // Both the local snapshot and the latest supplier count must cover all active holds.
+  const ceiling = supplier ? { $min: ["$stockQuantity",
+    { $subtract: [supplier.verifiedStock, { $ifNull: ["$bgSold", 0] }] }] } : "$stockQuantity";
   for (const [id, quantity] of physicalQuantities(order.products)) {
+    if (supplier && (id !== String(supplier.sku._id) || !Number.isSafeInteger(supplier.verifiedStock))) {
+      throw new CustomError("Invalid supplier stock confirmation", 409);
+    }
     const result = await Product.updateOne({
-      _id: id, status: "Available",
-      $expr: { $gte: [{ $subtract: ["$stockQuantity", { $ifNull: ["$reservedQuantity", 0] }] }, quantity] },
+      _id: id, status: "Available", ...identity,
+      $expr: { $gte: [{ $subtract: [ceiling, { $ifNull: ["$reservedQuantity", 0] }] }, quantity] },
     }, { $inc: { reservedQuantity: quantity, __v: 1 } }, { session });
     if (result.modifiedCount !== 1) throw new CustomError("An item no longer has enough available stock. Please review your cart.", 409);
   }

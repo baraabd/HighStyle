@@ -4,7 +4,7 @@ export const positiveId = z.number().int().positive();
 const label = z.string().trim().min(1).max(300);
 const shortText = z.string().trim().max(128);
 const description = z.string().max(32_768).nullish();
-const decimal = z.union([z.number(), z.string()]).transform(String)
+export const decimal = z.union([z.number(), z.string()]).transform(String)
   .pipe(z.string().regex(/^\d{1,7}(?:\.\d{1,2}0*)?$/))
   .transform(value => Math.round(Number(value) * 100));
 const photo = z.object({ src: z.url({ protocol: /^https$/ }).max(2048) });
@@ -47,9 +47,8 @@ export function vendorIds(): Set<number> {
 type Product = z.infer<typeof product>;
 type Variation = z.infer<typeof variation>;
 
-function stock(item: z.infer<typeof unit>) {
-  if (!item.in_stock || item.stock_status === "outofstock") return 0;
-  return item.stock_quantity ?? 0;
+function inStock(item: z.infer<typeof unit>) {
+  return item.in_stock && (item.stock_status === undefined || /^in[ _-]?stock$/i.test(item.stock_status));
 }
 
 function skuRow(item: Product, vendorId: number, variant?: Variation) {
@@ -67,7 +66,7 @@ function skuRow(item: Product, vendorId: number, variant?: Variation) {
     images: images.slice(0, 5),
     sizes: options(/^(?:pa_)?size$/i),
     colors: options(/^(?:pa_)?colou?r$/i),
-    stockQuantity: item.in_stock && item.stock_status !== "outofstock" ? stock(selected) : 0,
+    stockQuantity: inStock(item) && inStock(selected) ? selected.stock_quantity ?? 0 : 0,
     bgProductId: item.id,
     bgVariationId: variant?.id ?? 0,
     bgVendorId: vendorId,
@@ -87,7 +86,12 @@ export function* productRows(item: Product, allowed: ReadonlySet<number>): Gener
     yield skuRow(item, item.vendor.id);
     return;
   }
-  for (const variant of item.variations) yield skuRow(item, item.vendor.id, variant);
+  const ids = new Set<number>();
+  for (const variant of item.variations) {
+    if (ids.has(variant.id)) throw new Error("BG_DUPLICATE_VARIATION");
+    ids.add(variant.id);
+    yield skuRow(item, item.vendor.id, variant);
+  }
 }
 
 // Feed formats are flattened at the boundary, with one record per saleable SKU.
