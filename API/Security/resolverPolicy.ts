@@ -39,6 +39,9 @@ const PUBLIC = new Set([
   "Mutation.login", "Mutation.loginCustomer", "Mutation.createCustomer", "Mutation.forgetPassword", "Mutation.resetPassword", "Mutation.notifyMe", "Mutation.logout",
 ]);
 const CUSTOMER = new Set([
+  "Query.orderTracking", "Mutation.rescheduleDelivery", "Query.exchangeOptions", "Mutation.requestInstantExchange",
+  "Query.purchaseWallet", "Query.purchaseManual", "Query.replenishmentOptions", "Query.replenishmentPlans",
+  "Mutation.reorderItem", "Mutation.subscribeItem", "Mutation.changeReplenishment",
   "Query.gulfJourney", "Mutation.startGulfCheckout", "Mutation.requestGulfReturn", "Mutation.shipGulfReturn",
   "Query.currentCustomer", "Query.getCart", "Query.GetMyOrder", "Query.getFavourites",
   "Mutation.createCart", "Mutation.updateCart", "Mutation.deleteCart", "Mutation.AddOrder", "Mutation.cancelCheckout",
@@ -60,6 +63,7 @@ const ADMIN = new Set([
 ]);
 // These legacy records have no tenant field. They are not safe for arbitrary company admins.
 const PLATFORM = new Set([
+  "Query.manageOrderTracking", "Mutation.setDeliveryWindows", "Mutation.recordParcelStage", "Mutation.receiveExchangeReturn",
   "Query.gulfOperations", "Query.gulfSyncRuns", "Mutation.reviewGulfReturn", "Mutation.syncGulfCatalog",
   "Mutation.retryGulfDispatch", "Mutation.reconcileGulfDispatch", "Mutation.pollGulfTracking", "Mutation.uploadGulfLabel",
   "Query.getCarts", "Query.getAllOrders", "Query.getOrderById", "Query.getAllTransactions", "Query.getTransactionById",

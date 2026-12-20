@@ -11,12 +11,12 @@ const summary = "_id bgOrderId finalTotal currency inventoryStatus reservationEx
 // another merged field must remain available regardless of the list defaults.
 function projection(info?: GraphQLResolveInfo) {
   const details = new Set<string>();
-  if (!info) return summary + " products shippingAddress";
+  if (!info) return summary + " products shippingAddress exchange";
   for (const field of info.fieldNodes) {
     for (const node of field.selectionSet?.selections ?? []) {
-      if (node.kind !== Kind.FIELD) return summary + " products shippingAddress";
+      if (node.kind !== Kind.FIELD) return summary + " products shippingAddress exchange";
       const name = node.name.value;
-      if (name !== "products" && name !== "shippingAddress") continue;
+      if (name !== "products" && name !== "shippingAddress" && name !== "exchange") continue;
       if (getDirectiveValues(GraphQLIncludeDirective, node, info.variableValues)?.if === false ||
           getDirectiveValues(GraphQLSkipDirective, node, info.variableValues)?.if === true) continue;
       details.add(name);

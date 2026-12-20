@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import fs from "node:fs";
 import mongoose from "mongoose";
-import { assertEnumType, assertObjectType, validateSchema, printSchema, lexicographicSortSchema } from "graphql";
+import { assertEnumType, assertObjectType, validateSchema, printSchema, lexicographicSortSchema, type DocumentNode } from "graphql";
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import { buildSchema } from "../app";
 import contract = require("../Domain/commerceContracts");
 import { PUBLIC_COMMERCE_ENUMS } from "../GraphQL/support/commerceEnums";
-import { ownership, baseline as legacy, legacySources } from "./helpers/schema";
+import { ownership, baseline as legacy, legacySources, schemaExtensions } from "./helpers/schema";
 import { disposableDatabase } from "./helpers/database";
 
 // Missing dependencies must fail this suite. Never substitute stubs for these checks.
@@ -28,7 +28,7 @@ test("all current Mongoose registrations retain unique owners, collections and i
     collections.add(model.collection.name);
   }
   assert.deepEqual([...names].sort(), mongoose.modelNames().sort());
-  assert.equal(names.size, 25);
+  assert.equal(names.size, 26);
   for (const [domain, owners] of Object.entries(ownership.domainOwners)) {
     assert.ok(owners.length && owners.length === new Set(owners).size, domain);
     for (const owner of owners) assert.ok(names.has(owner), domain + " has an unregistered owner " + owner);
@@ -82,14 +82,15 @@ test("Mongoose validators consume the canonical tuples without changing their va
 test("the executable GraphQL schema preserves every legacy field, input and default", async () => {
   const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
   const original = legacy.compositionOrder.map(file => legacySources[file]);
-  const before = makeExecutableSchema({
-    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef")], resolvers: { Upload },
+  const extensions = schemaExtensions.map((name): DocumentNode => require(`../GraphQL/TypeDef/${name}TypeDef`));
+  const expected = makeExecutableSchema({
+    typeDefs: [...original, ...extensions], resolvers: { Upload },
   });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   const publicSchema = printSchema(lexicographicSortSchema(after));
-  assert.equal(publicSchema, printSchema(lexicographicSortSchema(before)));
-  // Legacy reconstruction imports the current Gulf extension. Independently pin its public surface too.
+  assert.equal(publicSchema, printSchema(lexicographicSortSchema(expected)));
+  // The legacy reconstruction uses current extensions. Independently pin their public surface too.
   assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
     "42af54cc11883de51483651155650ac16a90306abca0bca404b2aee91a5a702d",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
@@ -104,9 +105,12 @@ test("resolver assembly retains every existing operation and field resolver", ()
   const resolvers: Record<string, object> = require("../GraphQL/Resolver");
   const actual = Object.fromEntries(Object.keys(resolvers).sort().map(type => [type, Object.keys(resolvers[type]).sort()]));
   const expected = structuredClone(baseline);
-  for (const [type, fields] of Object.entries(require("../GraphQL/Resolver/gulfResolver"))) {
-    assert.ok(fields && typeof fields === "object");
-    expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
+  for (const name of schemaExtensions) {
+    const extension: Record<string, unknown> = require(`../GraphQL/Resolver/${name}Resolver`);
+    for (const [type, fields] of Object.entries(extension)) {
+      assert.ok(fields && typeof fields === "object");
+      expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
+    }
   }
   assert.deepEqual(actual, expected);
 });

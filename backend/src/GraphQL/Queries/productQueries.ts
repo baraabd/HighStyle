@@ -7,6 +7,7 @@ export type Listing = {
 };
 type ProductFields = Omit<Listing, "category" | "compatibility" | "fileFormat" | "colors" | "sizes" | "createdAt"> & {
   category: { id: string } | null; subcategory: { id: string } | null;
+  manualText: string | null; warrantyMonths: number | null;
   discount: number | null; description: string | null; metaTitle: string | null; metaDescription: string | null; tags: string[] | null;
 };
 export type PhysicalProduct = ProductFields & { sizes: string[] | null; colors: string[] | null; stockQuantity: number };
@@ -56,6 +57,8 @@ export const PHYSICAL_PRODUCT_BY_ID = gql`
       colors
       sizes
       tags
+      manualText
+      warrantyMonths
       status
       images
     }
@@ -79,6 +82,8 @@ export const DIGITAL_PRODUCT_BY_ID = gql`
       version
       compatibility
       tags
+      manualText
+      warrantyMonths
       metaTitle
       metaDescription
       status

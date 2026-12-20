@@ -1,3 +1,4 @@
+import { accountJourney } from "./acceptance/account-journey.ts";
 import { assertTestServer, demoCiTarget } from "../API/shared/demo-ci-target.ts";
 import { waitForLoginHydration } from "./browser-login.ts";
 /** Real local Next.js + API + MongoDB acceptance. Never targets a hosted deployment. */
@@ -155,6 +156,32 @@ try {
   assert.equal(await store.locator("html").getAttribute("dir"), "rtl");
   assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
   await store.screenshot({ path: resolve(evidence, "storefront-mobile-ar.png"), fullPage: true });
+  const Order: typeof import("../API/Model/orderModel.js") = require("./dist/Model/orderModel");
+  await Product.updateOne({ _id: product._id }, { $addToSet: { sizes: "L" } });
+  const consumable = await Product.create({
+    title: "Refill", description: "Account journey", SKU: "BROWSER-002", price: 10, stockQuantity: 8,
+    status: "Available", category: category._id, subcategory: sub._id, company: company._id, tags: ["consumable"],
+    metaTitle: "Refill", metaDescription: "Refill", images: ["/uploads/" + filename],
+  });
+  const delivered = await Order.create({
+    customer: customer.id, orderStatus: "DELIVERED", paymentStatus: "PAID", deliveredAt: new Date(),
+    inventoryStatus: "COMMITTED", inventoryCommittedAt: new Date(), paymentIntentId: "pi_test_" + owner,
+    amountMinor: 3300, finalTotal: 33, taxMinor: 300, currency: "usd",
+    invoiceIssuer: { name: "Test supplier", address: "Test address", taxId: "TEST-001" },
+    shippingAddress: { street: "Test road", city: "City", postalCode: "12345", state: "State", country: "US" },
+    products: [
+      { productType: "PHYSICAL", productId: product._id, title, size: "M", color: "Navy", quantity: 1,
+        unitAmountMinor: 2000, totalAmountMinor: 2000, warrantyMonths: 12, hasManual: true, manualText: "Care instructions" },
+      { productType: "PHYSICAL", productId: consumable._id, title: consumable.title, quantity: 1,
+        unitAmountMinor: 1000, totalAmountMinor: 1000 },
+    ],
+  });
+  const replacementId = await accountJourney(store, String(delivered._id));
+  const replacement = await Order.findById(replacementId).orFail();
+  assert.equal(String(replacement.exchange?.originalOrder), String(delivered._id));
+  assert.equal(replacement.products[0].size, "L");
+  assert.equal(replacement.exchange?.status, "REQUESTED");
+  mark("Arabic mobile wallet and manual, reorder, subscribe, skip, defer, instant replacement and rescheduling");
   assert.ok((await query(context, "http://localhost:3000", "storefront", "mutation{logout}")).logout);
   const cookies = await context.cookies(); assert.ok(!cookies.some(cookie => cookie.name === "hs_customer_token")); assert.ok(cookies.some(cookie => cookie.name === "hs_staff_token"));
   await admin.goto("http://localhost:3001/en/merchant", { waitUntil: "domcontentloaded", timeout: 90000 });

@@ -1,3 +1,4 @@
+import PurchaseCare, { ConsumableControl } from "../../PurchaseCare";
 import { Fragment, useEffect, useState, useRef } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { CREATE_PHYSICAL_PRODUCT, UPDATE_PHYSICAL_PRODUCT } from "../../../../GraphQL/Mutations/productMutation";
@@ -13,10 +14,11 @@ import ProductSizeAndDescription from "./ProductSizeAndDescription";
 import TotalProducts from "./TotalProducts";
 import { useAppSelector } from "@/Redux/Hooks";
 import { useTranslation } from "@/app/i18n/client";
-import { physicalproductSchema, validationErrors, splitValues, type FormFields } from "@/utils/validation";
+import { physicalproductSchema, validationErrors, splitValues, careDraft, careInput, type FormFields } from "@/utils/validation";
 import MerchantAiAssist, { type MerchantDraft } from "@/Components/Maison/MerchantAiAssist";
 
 const initialFormState = {
+    ...careDraft(),
     product_name: "", product_description: "", product_price: "", product_sku: "", product_size: "",
     images: [] as (string | File)[], product_category: "", product_color: "", product_discount: "", product_meta_title: "",
     product_meta_description: "", product_status: "", product_stockquantity: 0, product_tags: "", product_subcategory: "", deleteImages: [] as string[]
@@ -42,6 +44,7 @@ const AddProduct = () => {
     if (physicalProductByID?.physicalProduct && isHydrated) {
       const product = physicalProductByID.physicalProduct;
       setFormData({
+        ...careDraft(product),
         product_name: product.title || "", product_description: product.description || "",
         product_price: product.price?.toString() || "", product_sku: product.SKU || "",
         product_size: (product.sizes || []).join(", "), images: product.images || [],
@@ -67,6 +70,7 @@ const AddProduct = () => {
     }
     try {
       const input = {
+        ...careInput(formData),
         SKU: formData.product_sku?.trim() || "", category: formData.product_category?.trim() || "",
         colors: splitValues(formData.product_color),
         description: formData.product_description?.trim() || "", discount: parseFloat(formData.product_discount) || 0,
@@ -117,6 +121,9 @@ const AddProduct = () => {
           <ProductCodePrice formData={formData} setFormData={setFormData} errors={errors} />
           <TotalProducts formData={formData} setFormData={setFormData} errors={errors} />
           <ProductSizeAndDescription formData={formData} setFormData={setFormData} errors={errors} />
+          <PurchaseCare ar={i18LangStatus === "ar"} formData={formData} setFormData={setFormData} errors={errors} />
+          <ConsumableControl ar={i18LangStatus === "ar"} tags={formData.product_tags}
+            onChange={product_tags => setFormData(previous => ({ ...previous, product_tags }))} />
           <div className="offset-xl-3 offset-sm-4">
             <button className="btn btn-primary" type="submit" data-testid="save-physical-product" disabled={saving} onClick={handleValidSubmit}>{id ? t("physical.addProduct.edit") : t("physical.addProduct.add")}</button>
             <button className="btn btn-light" type="button" disabled={saving} onClick={() => setFormData(initialFormState)}>{t("physical.addProduct.discard")}</button>

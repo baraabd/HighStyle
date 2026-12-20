@@ -1,3 +1,7 @@
+import trackingTypeDef = require("./trackingTypeDef");
+import exchangeTypeDef = require("./exchangeTypeDef");
+import walletTypeDef = require("./walletTypeDef");
+import replenishmentTypeDef = require("./replenishmentTypeDef");
 import gulfTypeDef = require("./gulfTypeDef");
 import { gql } from "graphql-tag";
 import commerceTypeDef = require("./commerceTypeDef");
@@ -43,6 +47,10 @@ const typeDefs = gql`
   ${emailTypeDef}
   ${dashboardTypeDef}
   ${gulfTypeDef}
+  ${trackingTypeDef}
+  ${exchangeTypeDef}
+  ${walletTypeDef}
+  ${replenishmentTypeDef}
 `;
 
 export = typeDefs;

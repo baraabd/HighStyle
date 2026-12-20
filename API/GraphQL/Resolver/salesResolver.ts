@@ -1,3 +1,5 @@
+import { connection, type ClientSession } from "mongoose";
+import Shipment = require("../../Model/shipmentModel");
 import Order = require("../../Model/orderModel");
 import Transaction = require("../../Model/transactionModel");
 import CustomError = require("../../Utilities/CustomError");
@@ -55,7 +57,28 @@ export = {
       if (orderStatus === "SHIPPED" && !["PAID", "CASH_ON_DELIVERY"].includes(order.paymentStatus)) throw new CustomError("Payment is required before shipment", 409);
       if (orderStatus === "CANCELED" && ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus)) throw new CustomError("Reconcile/refund the payment before cancellation", 409);
       if (orderStatus === "CANCELED" && order.inventoryStatus === "RESERVED") throw new CustomError("Cancel the Stripe checkout through the reservation workflow before changing fulfillment", 409);
-      const updated = await Order.findOneAndUpdate({ _id: order._id, orderStatus: order.orderStatus, paymentStatus: order.paymentStatus }, { $set: { orderStatus } }, { returnDocument: "after", runValidators: true }).populate<CustomerJoin>("customer", customerFields);
+      const changed = order.orderStatus !== orderStatus;
+      const at = new Date();
+      const fields = {
+        orderStatus,
+        ...(changed && orderStatus === "SHIPPED" ? { shippedAt: at } : {}),
+        ...(changed && orderStatus === "DELIVERED" ? { deliveredAt: at } : {}),
+        ...(changed && orderStatus === "CANCELED" ? { canceledAt: at } : {}),
+      };
+      const save = (session?: ClientSession) => Order.findOneAndUpdate(
+        { _id: order._id, orderStatus: order.orderStatus, paymentStatus: order.paymentStatus },
+        { $set: fields }, { returnDocument: "after", runValidators: true, session },
+      ).populate<CustomerJoin>("customer", customerFields);
+      // One delivery transition closes any local parcel and starts the return clock.
+      // Same-state requests must never extend the return or warranty period.
+      const updated = !fields.deliveredAt ? await save() : await connection.transaction(async session => {
+        const saved = await save(session);
+        if (saved) {
+          await Shipment.updateMany({ order: order._id, status: { $ne: "DELIVERED" } },
+            { $set: { status: "DELIVERED", deliveredAt: at }, $inc: { observation: 1 } }, { session, runValidators: true });
+        }
+        return saved;
+      });
       if (!updated) throw new CustomError("Order changed; refresh and retry", 409);
       return orderView(updated.toObject ? updated.toObject() : updated);
     },

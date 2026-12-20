@@ -70,6 +70,10 @@
       "path": "API/Model/receiptOutboxModel.ts"
     },
     {
+      "model": "Replenishment",
+      "path": "API/Model/replenishmentModel.ts"
+    },
+    {
       "model": "ReturnRequest",
       "path": "API/Model/returnRequestModel.ts"
     },
@@ -134,6 +138,9 @@
     ],
     "Variant": [
       "PhysicalProduct"
+    ],
+    "Replenishment": [
+      "Replenishment"
     ]
   },
   "plannedIndependentEntities": [],

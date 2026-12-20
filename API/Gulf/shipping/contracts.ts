@@ -1,5 +1,6 @@
 import { Types, type Model } from 'mongoose';
 import { z } from 'zod';
+import { tracking } from '../../Domain/shipment';
 import { phoneMatches, purchase, productId, validDestination } from '../address';
 import { carrier, check, methodIdTemplate } from '../pricing';
 import { decimal } from '../catalog/products';
@@ -7,7 +8,7 @@ import type { CreateOrder, SupplierCheckout, SupplierOrder, UploadLabel } from '
 
 const nonEmpty = z.string().trim().min(1).max(200);
 const positive = z.number().int().positive();
-export const tracking = z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{5,48}$/);
+export { tracking };
 
 const orderContract = z.object({
   _id: z.instanceof(Types.ObjectId),

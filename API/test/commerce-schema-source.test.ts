@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import contract = require("../Domain/commerceContracts");
 import { PUBLIC_COMMERCE_ENUMS, commerceEnumsSDL } from "../GraphQL/support/commerceEnums";
-import { baseline, legacySources } from "./helpers/schema";
+import { baseline, legacySources, schemaExtensions } from "./helpers/schema";
 
 const root = path.join(__dirname, "../../GraphQL/TypeDef");
 const normalize = (source: string) => source.replace(/\s+/g, " ").trim();
@@ -110,5 +110,7 @@ test("legacy fixtures retain their verified Git blobs and original composition o
   const imports = Object.fromEntries([...index.matchAll(/import (\w+) = require\("\.\/([^\"]+)"\);/g)]
     .map(match => [match[1], `${match[2]}.js`]));
   const currentOrder = [...index.matchAll(/\$\{(\w+)\}/g)].map(match => imports[match[1]]);
-  assert.deepEqual(currentOrder, ["commerceTypeDef.js", ...baseline.compositionOrder, "gulfTypeDef.js"]);
+  assert.deepEqual(currentOrder, [
+    "commerceTypeDef.js", ...baseline.compositionOrder, ...schemaExtensions.map(name => `${name}TypeDef.js`),
+  ]);
 });
