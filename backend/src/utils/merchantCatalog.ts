@@ -1,4 +1,5 @@
 import type { MerchantListing } from "@/GraphQL/Queries/maisonMerchantQueries";
+import type { PhysicalProduct } from "@/GraphQL/Queries/productQueries";
 import type { Staff } from "@/GraphQL/Queries/userQueries";
 
 type Merchant = Pick<Staff, "id" | "company" | "permissions">;
@@ -16,4 +17,21 @@ type Inventory = Pick<MerchantListing, "status" | "stockQuantity" | "availableQu
 export function availableUnits({ status, stockQuantity, availableQuantity }: Inventory) {
   if (status !== "Available" || !Number.isSafeInteger(availableQuantity) || !Number.isSafeInteger(stockQuantity)) return 0;
   return Math.max(0, Math.min(stockQuantity, availableQuantity));
+}
+
+type SearchAttributes = Pick<PhysicalProduct, "deliveryDays" | "rainproof">;
+
+export function searchAttributeFields(product?: SearchAttributes) {
+  return {
+    deliveryDays: product?.deliveryDays?.toString() ?? "",
+    rainproof: product?.rainproof?.toString() ?? "",
+  };
+}
+
+// Omit untouched fields. An explicit null clears an estimate or claim on an existing listing.
+export function searchAttributeChanges(next: SearchAttributes, original?: SearchAttributes | null) {
+  const changes: Partial<SearchAttributes> = {};
+  if (next.deliveryDays !== (original?.deliveryDays ?? null)) changes.deliveryDays = next.deliveryDays;
+  if (next.rainproof !== (original?.rainproof ?? null)) changes.rainproof = next.rainproof;
+  return changes;
 }
