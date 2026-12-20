@@ -176,7 +176,7 @@ try {
         unitAmountMinor: 1000, totalAmountMinor: 1000 },
     ],
   });
-  const replacementId = await accountJourney(store, String(delivered._id));
+  const replacementId = await accountJourney(store, String(delivered._id), evidence);
   const replacement = await Order.findById(replacementId).orFail();
   assert.equal(String(replacement.exchange?.originalOrder), String(delivered._id));
   assert.equal(replacement.products[0].size, "L");

@@ -1,19 +1,21 @@
 /** Called only in the connected-browser runner's owned, disposable database. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import type { Page } from "playwright-core";
 
 export async function assertMobileWidth(page: Page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
 }
 
-export async function accountJourney(page: Page, orderId: string) {
+export async function accountJourney(page: Page, orderId: string, evidence: string) {
   const panel = page.locator(".ac-panel");
   const section = (name: string) => page.locator(".ac-sections").getByRole("link", { name, exact: true }).click();
   await page.goto("http://localhost:3000/ar/page/account/orders?section=wallet&order=" + orderId, { waitUntil: "domcontentloaded" });
   await panel.getByText("فاتورة ضريبية", { exact: true }).waitFor();
   await panel.getByText(/الضمان سارٍ/).waitFor();
   await assertMobileWidth(page);
+  await page.screenshot({ path: resolve(evidence, "wallet-mobile-ar.png"), fullPage: true });
   const [file] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: /تنزيل كتيّب/ }).click()]);
   assert.equal((await readFile(await file.path(), "utf8")).trim(), "Care instructions");
   await file.delete();
@@ -43,17 +45,28 @@ export async function accountJourney(page: Page, orderId: string) {
   });
   const response = await page.context().request.post("http://localhost:3001/api/graphql", {
     headers: { "X-HighStyle-Client": "admin" }, data: {
-      query: "mutation Publish($id: ID!, $windows: [DeliveryWindowInput!]!) { setDeliveryWindows(orderId: $id, revision: 0, windows: $windows) { revision } }",
+      query: `mutation Dispatch($id: ID!, $windows: [DeliveryWindowInput!]!) {
+        setDeliveryWindows(orderId: $id, revision: 0, windows: $windows) { revision }
+        updateOrderStatus(orderId: $id, orderStatus: SHIPPED, paymentStatus: PAID) { orderStatus }
+        recordParcelStage(orderId: $id, revision: 1, carrier: "DHL", trackingNumber: "TEST-12345", stage: "IN_TRANSIT") { stage }
+      }`,
       variables: { id, windows },
     },
   });
   assert.equal(response.status(), 200);
-  assert.deepEqual(await response.json(), { data: { setDeliveryWindows: { revision: 1 } } });
+  assert.deepEqual(await response.json(), { data: {
+    setDeliveryWindows: { revision: 1 }, updateOrderStatus: { orderStatus: "SHIPPED" },
+    recordParcelStage: { stage: "IN_TRANSIT" },
+  } });
   await replacement.click();
   await panel.getByText("إعادة جدولة التسليم").click();
   await panel.getByRole("radio").check();
   await panel.getByRole("button", { name: "تأكيد الموعد" }).click();
   await panel.getByText("تم تأكيد الموعد الجديد.").waitFor();
   await assertMobileWidth(page);
+  await panel.getByText("TEST-12345").waitFor();
+  await page.screenshot({ path: resolve(evidence, "tracking-mobile-ar.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({ path: resolve(evidence, "tracking-desktop-ar.png"), fullPage: true });
   return id;
 }

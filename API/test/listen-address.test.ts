@@ -52,20 +52,25 @@ test("the resolved local address creates an actual loopback-only HTTP listener",
 });
 
 // Exercise the real startup wiring while replacing only external dependencies.
-function startupHarness(env: NodeJS.ProcessEnv) {
+function startupHarness(env: NodeJS.ProcessEnv, hello: { setName?: string; msg?: string } = {}) {
   const { readFileSync }: typeof import("node:fs") = require("node:fs");
   const { runInNewContext }: typeof import("node:vm") = require("node:vm");
   type Bind = { port: number; host?: string };
   const state: { databaseCalls: number; options: Bind | null } = { databaseCalls: 0, options: null };
+  const workers = { started: 0, stopped: 0 };
   const http = { once() {}, listen(options: Bind, ready: () => void) { state.options = options; ready(); }, close(done: () => void) { done(); } };
   const imports: Record<string, unknown> = {
     dotenv: { config() {} },
-    mongoose: { connection: { db: { admin: () => ({ command: async () => ({}) }) } }, disconnect: async () => {} },
+    mongoose: { connection: { db: { admin: () => ({ command: async () => hello }) } }, disconnect: async () => {} },
     "node:http": { createServer: () => http },
     "./Config/DataBase": async () => { state.databaseCalls++; },
     "./app": { createApp: async () => ({ app: () => {}, server: { stop: async () => {} } }) },
     "./Security/listenAddress": { resolveListenHost },
     "./Security/paymentPolicy": { paymentPolicy() {} },
+    "./Services/replenishmentWorker": { startReplenishments() {
+      workers.started++;
+      return async () => { workers.stopped++; };
+    } },
     "./Services/mailTransport": { createMailTransport: () => null },
   };
   const module: { exports: Partial<typeof import("../server")> } = { exports: {} };
@@ -80,7 +85,7 @@ function startupHarness(env: NodeJS.ProcessEnv) {
     console: { log() {} }, setInterval, clearInterval,
   });
   assert.ok(module.exports.startServer);
-  return { state, start: module.exports.startServer };
+  return { state, workers, start: module.exports.startServer };
 }
 test("real server startup applies the local binding and preserves hosted defaults", async () => {
   for (const [NODE_ENV, expected] of [["development", "127.0.0.1"], ["test", "127.0.0.1"], ["production", undefined]]) {
@@ -98,4 +103,16 @@ test("real server rejects unsafe development binding before connecting to MongoD
   await assert.rejects(start(), /must bind/);
   assert.equal(state.databaseCalls, 0);
   assert.equal(state.options, null);
+});
+
+test("replenishment runs only with transaction support and shuts down with the server", async () => {
+  for (const hello of [{}, { setName: "rs0" }, { msg: "isdbgrid" }]) {
+    const { start, workers } = startupHarness({ NODE_ENV: "test" }, hello);
+    const instance = await start();
+    const expected = Object.keys(hello).length;
+    assert.equal(workers.started, expected);
+    assert.equal(workers.stopped, 0);
+    await instance.stop();
+    assert.equal(workers.stopped, expected);
+  }
 });

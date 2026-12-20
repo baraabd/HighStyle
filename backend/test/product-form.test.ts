@@ -35,8 +35,8 @@ test("purchase care can be populated or cleared explicitly in both product edito
   const saved = { warrantyMonths: 24, manualText: "دليل الاستخدام" };
   assert.deepEqual(careInput(careDraft(saved)), saved);
   assert.deepEqual(careInput({ ...careDraft(), manualText: "   " }), { warrantyMonths: null, manualText: null });
-  for (const schema of [digitalproductSchema, physicalproductSchema]) {
-    const fields = schema.pick(["manualText", "warrantyMonths"]);
+  const keys: ("manualText" | "warrantyMonths")[] = ["manualText", "warrantyMonths"];
+  for (const fields of [digitalproductSchema.pick(keys), physicalproductSchema.pick(keys)]) {
     for (const months of ["0", "1.5", "601", "foo"]) assert.equal(fields.isValidSync({ warrantyMonths: months }), false);
     for (const months of ["", "1", "600"]) assert.equal(fields.isValidSync({ warrantyMonths: months }), true);
     assert.equal(fields.isValidSync({ manualText: "A".repeat(20001) }), false);
