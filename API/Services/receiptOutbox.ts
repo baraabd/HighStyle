@@ -53,16 +53,22 @@ function receiptContent(order: ReceiptOrder, task: Task) {
 
 type Message = ReturnType<typeof receiptContent> & { from?: string; to: string };
 type Transport = { sendMail(message: Message): Promise<unknown> };
+const maxAttempts = 10;
 async function dispatchReceipts(transporter: Transport | null, limit = 5) {
   if (!transporter) return 0;
+  // A crash during the final send must not leave the task processing forever.
+  await ReceiptOutbox.updateMany({
+    status: "processing", attempts: { $gte: maxAttempts }, leaseUntil: { $lte: new Date() },
+  }, { $set: { status: "failed", lastError: "LEASE_EXPIRED", leaseUntil: null }, $unset: { claimId: 1 } });
   let sent = 0;
   for (let i = 0; i < limit; i++) {
     const now = new Date();
     const claimId = randomUUID();
-    const task = await ReceiptOutbox.findOneAndUpdate({ attempts: { $lt: 10 }, $or: [
+    const task = await ReceiptOutbox.findOneAndUpdate({ attempts: { $lt: maxAttempts }, $or: [
       { status: "pending", nextAttemptAt: { $lte: now } }, { status: "processing", leaseUntil: { $lte: now } },
     ] }, { $set: { status: "processing", claimId, leaseUntil: new Date(Date.now() + 300000) }, $inc: { attempts: 1 } }, { returnDocument: "after", sort: { createdAt: 1 } });
     if (!task) break;
+    const owner = { _id: task._id, claimId, status: "processing" } as const;
     try {
       const order = await Order.findById(task.order).select("customer currency amountMinor checkoutSuccessUrl products.title products.quantity").lean();
       const customer = order && await Customer.findById(order.customer).select("email").lean();
@@ -70,11 +76,13 @@ async function dispatchReceipts(transporter: Transport | null, limit = 5) {
       await transporter.sendMail({
         from: process.env.SMTP_FROM || process.env.USER_EMAIL, to: customer.email, ...receiptContent(order, task),
       });
-      await ReceiptOutbox.updateOne({ _id: task._id, claimId }, { $set: { status: "sent", leaseUntil: null, lastError: null } });
-      sent++;
+      const result = await ReceiptOutbox.updateOne(owner, {
+        $set: { status: "sent", leaseUntil: null, lastError: null }, $unset: { claimId: 1 },
+      });
+      sent += result.modifiedCount;
     } catch (error) {
-      await ReceiptOutbox.updateOne({ _id: task._id, claimId }, { $set: {
-        status: task.attempts >= 10 ? "failed" : "pending", leaseUntil: null,
+      await ReceiptOutbox.updateOne(owner, { $unset: { claimId: 1 }, $set: {
+        status: task.attempts >= maxAttempts ? "failed" : "pending", leaseUntil: null,
         nextAttemptAt: new Date(Date.now() + Math.min(3600000, 1000 * 2 ** task.attempts)), lastError: error instanceof Error && "code" in error ? String(error.code) : "SEND_FAILED",
       } });
     }
