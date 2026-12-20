@@ -84,7 +84,10 @@ export default function CheckoutForm({ customer, total, count, busy, disabled, e
 
   return <form data-testid="cart-checkout" className={css.layout} onSubmit={submit} method="post" aria-busy={busy}>
     <div className={css.sections}>
-      {children}
+      <section className={css.panel}>
+        <h2><span>01</span>{text("bag")} ({count})</h2>
+        {children}
+      </section>
       <section className={css.panel}>
         <h2><span>02</span>{t("Contact & delivery", "التواصل والتوصيل", "Kontakt och leverans")}</h2>
         {guest ? <div className={css.contact}>
@@ -159,6 +162,7 @@ export default function CheckoutForm({ customer, total, count, busy, disabled, e
       <p>{t("Charged in USD. Your bank may apply its own exchange rate and fees.",
         "الخصم بالدولار الأمريكي. قد يطبّق مصرفك سعر صرف ورسومًا خاصة به.", "Debiteras i USD. Din bank kan använda egen växelkurs och ta ut avgifter.")}</p>
       {currency !== "USD" && !rate && !options.loading && <p>{t("Local estimate unavailable.", "التقدير بالعملة المحلية غير متاح.", "Lokal prisuppskattning saknas.")}</p>}
+      <p>{text("latestPrice")}</p>
       {!enabled && <p className={css.notice} role="status">{text("checkoutUnavailable")}</p>}
       {process.env.NEXT_PUBLIC_PAYMENT_MODE === "test" && enabled && <p>{text("testCheckout")}</p>}
       {error && <p className={css.notice} role="alert">{error}</p>}

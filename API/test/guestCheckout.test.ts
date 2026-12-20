@@ -30,6 +30,9 @@ test("guest scope excludes private customer features and prevents email override
   }
   await assert.rejects(authorize("Query.getCart", { userId: "222222222222222222222222" }, guest), { statusCode: 403 });
   await authorize("Mutation.startCartCheckout", { customerId: guest.userId }, guest);
+  for (const operation of ["saveCartItem", "restoreCartItem", "deleteSavedItem"]) {
+    await authorize("Mutation." + operation, {}, guest);
+  }
   for (const invalid of ["", null, undefined, "a@invalid", "a@b.com, x@y.com", "z@a.com\r\nBcc: other@site.com"]) {
     assert.throws(() => checkoutEmail(guest, invalid), { statusCode: 400 });
   }
@@ -67,9 +70,17 @@ test("guest cart, verified payment, receipt and one-time activation preserve own
     assert.equal((await Customer.findById(customerId).orFail()).isGuest, true);
     const company = await Company.create({ name: "Guest checkout test" });
     const product = await Product.create({ title: "Bag", SKU: "CI-GUEST", price: 12, discount: 0, stockQuantity: 3, company: company._id, status: "Available", images: [] });
-    const cart = await Cart.create({ userId: customerId, totalAmount: 12, products: [
-      { ProductID: product._id, quantity: 1, title: "Bag", price: 12, totalAmount: 12 },
-    ] });
+    const line = { ProductID: product._id, quantity: 1, title: "Bag", price: 12, totalAmount: 12 };
+    const cart = await Cart.create({
+      userId: customerId, totalAmount: 24, products: [line, line], guestExpiresAt: new Date(Date.now() + 3600_000),
+    });
+    const saved = await graphql({
+      schema, contextValue: context,
+      source: "mutation Save($cart: ID!, $line: ID!) { saveCartItem(cartId: $cart, productId: $line) { totalAmount savedProducts { _id } } }",
+      variableValues: { cart: String(cart._id), line: String(cart.products[1]._id) },
+    });
+    assert.equal(saved.errors, undefined);
+    assert.equal((await Cart.findById(cart._id).orFail()).totalAmount, 12);
     const args = {
       customerId, cartId: String(cart._id), guestEmail: email, locale: "ar",
       recipientFirst: " نور ", recipientLast: "حسن",
@@ -105,6 +116,10 @@ test("guest cart, verified payment, receipt and one-time activation preserve own
       metadata: { orderId: order, customerId },
     } } });
     assert.equal(await dispatchReceipts({ sendMail: async message => assert.equal(message.to, email) }), 1);
+    const retained = await Cart.findById(cart._id).orFail();
+    assert.equal(retained.products.length, 0);
+    assert.equal(retained.savedProducts.length, 1);
+    assert.ok(retained.guestExpiresAt);
     const other = browserSession();
     await beginGuestCheckout(other);
     await assert.rejects(requestGuestUpgrade(await other.current(), order, "en", send), { statusCode: 404 });
@@ -126,6 +141,9 @@ test("guest cart, verified payment, receipt and one-time activation preserve own
     assert.equal((await browser.current()).userId, null);
     assert.equal((await activated.current()).user?.email, email);
     assert.equal((await Customer.findById(customerId).orFail()).firstname, "نور");
+    const claimedCart = await Cart.findById(cart._id).orFail();
+    assert.equal(claimedCart.guestExpiresAt, undefined);
+    assert.equal(claimedCart.savedProducts.length, 1);
     assert.equal(String((await Order.findById(order).orFail()).customer), customerId);
     await assert.rejects(claimGuestOrder(activated, token), { statusCode: 400 });
   });

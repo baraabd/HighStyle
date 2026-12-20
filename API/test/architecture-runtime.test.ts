@@ -83,19 +83,19 @@ test("the executable GraphQL schema preserves every legacy field, input and defa
   const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
   const original = legacy.compositionOrder.map(file => legacySources[file]);
   const before = makeExecutableSchema({
-    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef")], resolvers: { Upload },
+    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), require("../GraphQL/TypeDef/savedCartTypeDef")], resolvers: { Upload },
   });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   const publicSchema = printSchema(lexicographicSortSchema(after));
   const extensions = [require("../GraphQL/TypeDef/guestTypeDef"), require("../GraphQL/TypeDef/checkoutTypeDef")];
   const extended = makeExecutableSchema({
-    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), ...extensions], resolvers: { Upload },
+    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), require("../GraphQL/TypeDef/savedCartTypeDef"), ...extensions], resolvers: { Upload },
   });
   assert.equal(publicSchema, printSchema(lexicographicSortSchema(extended)));
-  // Legacy reconstruction imports the current Gulf extension. Independently pin its public surface too.
+  // Legacy reconstruction imports the current Gulf and saved-cart extensions. Independently pin their public surface too.
   assert.equal(createHash("sha256").update(printSchema(lexicographicSortSchema(before))).digest("hex"),
-    "42af54cc11883de51483651155650ac16a90306abca0bca404b2aee91a5a702d",
+    "b691e324537fcbff32bb40e8291e5dcd1f44a00a68a27168a6a8d4065897c693",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
     assert.deepEqual(assertEnumType(after.getType(name)).getValues().map(value => value.name), [...values]);
@@ -113,13 +113,15 @@ test("resolver assembly retains every existing operation and field resolver", ()
     expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
   }
   const additions = {
+    Cart: ["savedProducts"],
     Order: ["editUntil", "parentOrder", "cancellationRequestedAt"],
     Query: ["walletBalanceMinor", "checkoutRates"],
-    Mutation: ["beginGuestCheckout", "requestGuestUpgrade", "claimGuestOrder",
+    Mutation: ["saveCartItem", "restoreCartItem", "deleteSavedItem",
+      "beginGuestCheckout", "requestGuestUpgrade", "claimGuestOrder",
       "startCartCheckout", "editOrderAddress", "cancelPaidOrder", "addOrderItem"],
   };
   for (const [type, fields] of Object.entries(additions)) {
-    expected[type] = [...expected[type], ...fields].sort();
+    expected[type] = [...(expected[type] || []), ...fields].sort();
   }
   assert.deepEqual(actual, expected);
 });

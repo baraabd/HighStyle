@@ -7,6 +7,7 @@ export type Customer = { id: string; email: string; token: string; password: str
 export type Product = { _id: string | import("mongoose").Types.ObjectId; title: string };
 export type Clients = ReturnType<typeof hostedClients>;
 const id = z.string().min(1);
+const checkoutResult = z.object({order:id, paymentIntentClientSecret:id}).nullish();
 const resultSchema = z.object({
   errors: z.array(z.object({ extensions: z.object({code:z.string()}).optional() })).optional(),
   data: z.object({
@@ -15,7 +16,8 @@ const resultSchema = z.object({
     getCart: z.object({id, products:z.array(z.object({_id:id}))}).nullish(),
     physicalProduct: z.object({title:id}).nullish(),
     createCart: z.object({id, totalAmount:z.number()}).optional(),
-    AddOrder: z.object({order:id, paymentIntentClientSecret:id}).nullish(),
+    AddOrder: checkoutResult,
+    startCartCheckout: checkoutResult,
   }).nullish(),
 });
 export function parseGraphql(value:unknown){

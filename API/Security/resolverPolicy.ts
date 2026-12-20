@@ -44,6 +44,7 @@ const GUEST = new Set([
   "Mutation.startCartCheckout",
   "Query.currentCustomer", "Query.getCart", "Query.GetMyOrder", "Query.checkoutRates",
   "Mutation.createCart", "Mutation.updateCart", "Mutation.deleteCart", "Mutation.AddOrder", "Mutation.cancelCheckout",
+  "Mutation.saveCartItem", "Mutation.restoreCartItem", "Mutation.deleteSavedItem",
   "Mutation.requestGuestUpgrade", "Mutation.editOrderAddress", "Mutation.cancelPaidOrder", "Mutation.addOrderItem",
 ]);
 const CUSTOMER = new Set([

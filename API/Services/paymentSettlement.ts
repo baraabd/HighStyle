@@ -56,7 +56,14 @@ async function capture(order: Priced, session: ClientSession, intent: string | u
   if (eligibleForGrace(order)) order.editUntil = graceDeadline();
   // Payment completion never asserts physical shipment.
   await order.save({ session });
-  if (Number.isSafeInteger(order.cartVersion)) await Cart.deleteOne({ _id: order.cart, userId: order.customer, __v: order.cartVersion }, { session });
+  if (Number.isSafeInteger(order.cartVersion)) {
+    const snapshot = { _id: order.cart, userId: order.customer, __v: order.cartVersion };
+    const removed = await Cart.deleteOne({ ...snapshot, "savedProducts.0": { $exists: false } }, { session });
+    if (!removed.deletedCount) {
+      // Preserve the saved list and never clear a cart edited after this snapshot.
+      await Cart.updateOne(snapshot, { $set: { products: [], totalAmount: 0 }, $inc: { __v: 1 } }, { session });
+    }
+  }
   await ReceiptOutbox.updateOne({ _id: String(order._id) }, { $setOnInsert: { order: order._id, status: "pending", attempts: 0, nextAttemptAt: new Date() } }, { session, upsert: true });
   await Notification.create([{ message: `Payment received for order ${order._id}.`, isNotified: true }], { session });
 }
