@@ -1,6 +1,6 @@
 /** Stored on the catalog item and copied into the order at checkout. */
 export const purchaseFields = {
-  warrantyMonths: { type: Number, min: 1, max: 600, validate: Number.isSafeInteger },
+  warrantyMonths: { type: Number, min: 1, max: 600, validate: (months: number | null) => months === null || Number.isSafeInteger(months) },
   manualText: { type: String, trim: true, maxlength: 20_000, select: false },
 } as const;
 

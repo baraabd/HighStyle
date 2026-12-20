@@ -26,6 +26,13 @@ test("warranties preserve UTC time and clamp month-end including leap years", ()
   for (const term of [undefined, null, 0, -1, 1.5, 601]) assert.equal(warrantyExpiry(leap, term), null);
 });
 
+test("merchants can clear optional warranty terms without accepting fractional months", async () => {
+  const cleared = { ...product, warrantyMonths: null, manualText: null };
+  await new PhysicalProduct(cleared).validate();
+  await new DigitalProduct({ ...cleared, licenseType: "lifetime", fileSize: "2MB", fileFormat: "PDF" }).validate();
+  await assert.rejects(new PhysicalProduct({ ...product, warrantyMonths: 1.5 }).validate(), /warrantyMonths/);
+});
+
 test("catalog validates warranty and text limits, merchant text stays company-scoped", async () => {
   await new PhysicalProduct(product).validate();
   await assert.rejects(new PhysicalProduct({ ...product, warrantyMonths: -1 }).validate(), /warrantyMonths/);
