@@ -9,6 +9,7 @@ export default function MiniCart({ customerId, close }: { customerId: string; cl
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
+    const trigger = document.activeElement;
     dialog.showModal();
     events.on("routeChangeStart", close);
     events.on("hashChangeStart", close);
@@ -16,6 +17,8 @@ export default function MiniCart({ customerId, close }: { customerId: string; cl
       events.off("routeChangeStart", close);
       events.off("hashChangeStart", close);
       dialog.close();
+      // React can remove the dialog before the browser restores focus on Escape.
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [events, close]);
 
