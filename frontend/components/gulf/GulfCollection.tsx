@@ -1,14 +1,39 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import ProductGallery from "../storefront/ProductGallery";
 import { useRouter } from "next/router";
 import { useQuery } from "@apollo/client/react";
 import { formatMoney, imageSource } from "../storefront/commerce";
 import { copyFor, countries, destination, type Country } from "./presentation";
-import { CATALOG, type Item } from "./operations";
+import { CATALOG, QUOTES, type Item } from "./operations";
 import GulfCheckout from "./GulfCheckout";
 import css from "./gulf.module.css";
+import { useExperience } from "../storefront/Experience";
+import discovery from "../common/Collections/discovery.module.css";
 
 const pageSize = 12;
+
+// A click requests just one product's verified lanes. No quote fan-out per grid.
+function DeliveryPreview({ country, item, locale }: { country: Country; item: Item; locale: string }) {
+  const { track } = useExperience();
+  const t = copyFor(locale);
+  const [requested, setRequested] = useState(false);
+  const { data, error, loading, refetch } = useQuery(QUOTES, {
+    variables: { productId: item.id, country, quantity: 1 },
+    skip: !requested, ssr: false, fetchPolicy: "no-cache",
+  });
+  const fastest = data?.gulfQuotes.slice().sort((a, b) => Number(b.payable) - Number(a.payable)
+    || a.daysMax - b.daysMax || a.daysMin - b.daysMin)[0];
+  return <div className={discovery.delivery}>
+    {!requested || error ? <button type="button" onClick={() => {
+      track("catalog_preview");
+      if (error) void refetch().catch(() => undefined);
+      else setRequested(true);
+    }}>{error ? t("Retry estimate", "أعد طلب التقدير") : t("Estimate delivery", "موعد التوصيل المتوقع")}</button>
+      : <span role="status">{loading ? t("Checking…", "جارٍ التحقق…") : fastest
+        ? <><bdi>{fastest.carrier} · {fastest.daysMin}–{fastest.daysMax}</bdi> {t("days estimated", "أيام تقريبًا")}</>
+        : t("No estimate available", "لا يتوفر تقدير")}</span>}
+  </div>;
+}
 
 function ItemDetail({ item, locale, country }: { item: Item; locale: string; country: Country }) {
   const t = copyFor(locale);
@@ -36,6 +61,7 @@ function ItemDetail({ item, locale, country }: { item: Item; locale: string; cou
 
 export default function GulfCollection({ locale }: { locale: string }) {
   const router = useRouter();
+  const { enabled } = useExperience();
   const t = copyFor(locale);
   const country = destination(router.query.country);
   const names = useMemo(() => new Intl.DisplayNames(locale, { type: "region" }), [locale]);
@@ -74,14 +100,17 @@ export default function GulfCollection({ locale }: { locale: string }) {
         </> : <>
           {!items.length && <p role="status">{t("No more pieces for this destination.", "لا تتوفر قطع أخرى لهذه الوجهة.")}</p>}
           <div className={css.grid}>
-            {items.map((item, index) => <button className={css.card} key={item.id} onClick={() => open(country, page, item.id)}>
-              <img src={imageSource(item.images[0])} alt="" width="420" height="525" referrerPolicy="no-referrer"
-                loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} />
-              <bdi>{item.title}</bdi>
-              <span>{[...item.colors, ...item.sizes].join(" · ")}</span>
-              <strong><bdi>{formatMoney(item.unitMinor / item.scale, locale, item.currency)}</bdi></strong>
-              {item.availableQuantity === 0 && <span>{t("Sold out", "نفدت الكمية")}</span>}
-            </button>)}
+            {items.map((item, index) => <div key={country + item.id} className={discovery.gulfCard}>
+              <button className={css.card} onClick={() => open(country, page, item.id)}>
+                <img src={imageSource(item.images[0])} alt="" width="420" height="525" referrerPolicy="no-referrer"
+                  loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} />
+                <bdi>{item.title}</bdi>
+                <span>{[...item.colors, ...item.sizes].join(" · ")}</span>
+                <strong><bdi>{formatMoney(item.unitMinor / item.scale, locale, item.currency)}</bdi></strong>
+                {item.availableQuantity === 0 && <span>{t("Sold out", "نفدت الكمية")}</span>}
+              </button>
+              {enabled && item.availableQuantity > 0 && <DeliveryPreview country={country} item={item} locale={locale}/>}
+            </div>)}
           </div>
           {(page > 1 || items.length === pageSize) && <nav className={css.actions} aria-label={t("Collection pages", "صفحات المجموعة")}>
             <button disabled={page === 1} className="hs-button hs-button-outline" onClick={() => open(country, page - 1)}>{t("Previous", "السابق")}</button>

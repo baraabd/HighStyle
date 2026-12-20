@@ -20,6 +20,9 @@ const orderSchema = new Schema(
     phone: String,
     shortAddress: String,
     carrier: String,
+    sellerDays: { type: Number, min: 1, max: 90 },
+    deliveryDaysMin: { type: Number, min: 1, max: 60 },
+    deliveryDaysMax: { type: Number, min: 1, max: 90 },
     shippingMinor: Number,
     dutyMinor: Number,
     taxMinor: Number,
@@ -37,6 +40,7 @@ const orderSchema = new Schema(
     dispatchError: String,
     dispatchLog: { type: [String], default: undefined },
     deliveredAt: Date,
+    customerReceivedAt: Date,
     supplierStatus: String,
     disputedAt: Date,
     authorizedAt: Date,
@@ -60,12 +64,14 @@ const orderSchema = new Schema(
           type: Schema.Types.ObjectId,
           required: false,
         },
+        fulfillmentGroup: { type: Number, min: 0 },
         quantity: { type: Number, default: 1 },
         title: { type: String },
         unitAmountMinor: { type: Number },
         totalAmountMinor: { type: Number },
         color: { type: String },
         size: { type: String },
+        warrantyReminder: Date,
       },
     ],
     finalTotal: { type: Number, required: false },
@@ -123,6 +129,8 @@ orderSchema.index({ inventoryStatus: 1, reservationCheckAfter: 1 });
 orderSchema.index({ dispatchStatus: 1, dispatchAfter: 1 });
 orderSchema.index({ dispatchStatus: 1, trackingAfter: 1 });
 orderSchema.index({ customer: 1, createdAt: -1 });
+orderSchema.index({ customer: 1, _id: -1 });
+orderSchema.index({ appliedCouponCode: 1, inventoryStatus: 1, customer: 1 }, { partialFilterExpression: { couponApplied: true } });
 orderSchema.index({ createdAt: -1, _id: -1 }, { partialFilterExpression: { bgOrderId: { $exists: true } } });
 
 const Order = mongoose.model("Order", orderSchema);

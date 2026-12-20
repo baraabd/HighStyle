@@ -31,6 +31,7 @@ const config: NextConfig = {
   env: {
     NEXT_PUBLIC_MERCHANT_ORIGIN: process.env.NEXT_PUBLIC_MERCHANT_ORIGIN ?? "",
     NEXT_PUBLIC_PAYMENT_MODE: process.env.NEXT_PUBLIC_PAYMENT_MODE ?? "disabled",
+    NEXT_PUBLIC_MAISON_ROLLOUT: process.env.NEXT_PUBLIC_MAISON_ROLLOUT ?? "0",
     NEXT_PUBLIC_GULF_ENABLED: process.env.NEXT_PUBLIC_GULF_ENABLED ?? "false",
     NEXT_PUBLIC_CHECKOUT_ENABLED: process.env.NEXT_PUBLIC_CHECKOUT_ENABLED ?? "false",
   },
@@ -39,6 +40,12 @@ const config: NextConfig = {
   experimental: { externalDir: true },
   reactStrictMode: true,
   poweredByHeader: false,
+  async headers() {
+    return [{
+      source: "/assets/models/:name([a-zA-Z0-9_-]+).usdz",
+      headers: [{ key: "Content-Type", value: "model/vnd.usdz+zip" }],
+    }];
+  },
   async rewrites() {
     const value = process.env.API_ORIGIN || process.env.NEXT_PUBLIC_API_KEY;
     if (!value) return aliases;
@@ -48,6 +55,10 @@ const config: NextConfig = {
     }
     return [
       { source: "/api/graphql", destination: `${origin.origin}/graphql` },
+      { source: "/api/buyer-insights/:id", destination: `${origin.origin}/buyer-insights/:id` },
+      ...["passkeys", "account", "checkout-context", "storefront/cart"].map(endpoint => ({
+        source: `/api/${endpoint}/:path*`, destination: `${origin.origin}/${endpoint}/:path*`,
+      })),
       { source: "/api/release", destination: `${origin.origin}/health/release` },
       { source: "/uploads/:path*", destination: `${origin.origin}/uploads/:path*` },
       ...aliases,

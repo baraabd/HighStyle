@@ -2,7 +2,7 @@ import mongoose = require("mongoose");
 const schema = new mongoose.Schema({
   _id: { type: String, required: true },
   order: { type: mongoose.Schema.Types.ObjectId, ref: "Order", required: true },
-  status: { type: String, enum: ["pending", "processing", "sent", "failed"], default: "pending" },
+  status: { type: String, enum: ["pending", "processing", "sent", "failed", "suppressed"], default: "pending" },
   trackingNumber: String,
   carrier: String,
   trackingStatus: String,

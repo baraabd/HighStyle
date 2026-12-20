@@ -56,6 +56,10 @@ const output = join(root, "test-results");
 const clean = isolatedEnvironment(process.env);
 const profile: NodeJS.ProcessEnv = {
   ...clean,
+  // Pass only a binary, local test choice. Never inherit provider credentials.
+  NEXT_PUBLIC_MAISON_ROLLOUT: process.env.HIGHSTYLE_TEST_MAISON === "true" ? "100" : "0",
+  HIGHSTYLE_MAISON_ENABLED: process.env.HIGHSTYLE_TEST_MAISON === "true" ? "true" : "false",
+  HIGHSTYLE_PASSKEYS_ENABLED: "false", HIGHSTYLE_AUTOMATIC_COUPONS: "",
   HIGHSTYLE_ISOLATED_PATH: path, HIGHSTYLE_ISOLATED_NONCE: nonce,
   JWT_SECRET: randomBytes(48).toString("hex"),
   RUNNER_TEMP: output, LOCAL_OPERATIONS_OUTPUT: join(output, "isolated-recovery.json"),

@@ -32,6 +32,7 @@ const email = `admin-${owner}@example.invalid`, customerEmail = `customer-${owne
 let db, owned = false, browser, admin, store, imageFile;
 const mark = (name: string) => { checks.push(name); console.log("PASS: " + name); };
 const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "development", APP_ENV: "development", MONGODB_ATLAS: uri, JWT_SECRET: jwtSecret, PORT: "2024", API_BIND_HOST: "127.0.0.1", PAYMENTS_ENABLED: "false", STRIPE_MODE: "test", LIVE_PAYMENTS_APPROVED: "false", STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "", OPENAI_API_KEY: "", MAISON_PRODUCT_AI_ENABLED: "false", COOKIE_SECURE: "false", COOKIE_SAME_SITE: "lax", COOKIE_DOMAIN: "", CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:3001", API_ORIGIN: "http://127.0.0.1:2024", NEXT_PUBLIC_GRAPHQL_ENDPOINT: "/api/graphql", NEXT_PUBLIC_CHECKOUT_ENABLED: "false", NEXT_PUBLIC_PAYMENT_MODE: "test", NEXT_PUBLIC_MERCHANT_ORIGIN: "http://localhost:3001", NEXT_TELEMETRY_DISABLED: "1", SMTP_HOST: "", USER_EMAIL: "" };
+const maison = env.NEXT_PUBLIC_MAISON_ROLLOUT === "100" && env.HIGHSTYLE_MAISON_ENABLED === "true";
 const built = process.env.HIGHSTYLE_ISOLATED_BUILT === "true" && Boolean(process.env.HIGHSTYLE_ISOLATED_PATH);
 function start(directory: string, args: string[]) {
   const childEnv = built && directory !== "API" ? { ...env, NODE_ENV: "production" } : env;
@@ -48,6 +49,11 @@ async function ready(url: string, child: ReturnType<typeof start>) {
   }
   throw Error(`Local readiness failed: ${url}`);
 }
+async function assertNoOverflow(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 2, "Storefront exceeds viewport by " + overflow + "px");
+}
+
 async function query(context: BrowserContext, origin: string, client: string, document: string, variables: Record<string,unknown> = {}) {
   const response = await context.request.post(origin + "/api/graphql", { headers: { "X-HighStyle-Client": client }, data: { query: document, variables } });
   assert.equal(response.status(), 200);
@@ -135,6 +141,13 @@ try {
   mark("Customer registration/login through storefront proxy preserves simultaneous staff session");
   await store.goto(`http://localhost:3000/en/product-details/${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
   await store.getByRole("heading", { name: title, exact: true }).waitFor();
+  if (maison) {
+    await store.getByRole("button", { name: "Enlarge image" }).click();
+    await store.getByRole("dialog", { name: title }).waitFor();
+    await store.keyboard.press("Escape");
+    await store.getByRole("dialog").waitFor({ state: "hidden" });
+    mark("Gallery opens on demand and closes with Escape");
+  }
   await store.getByRole("button", { name: "Navy", exact: true }).click(); await store.getByRole("button", { name: "M", exact: true }).click();
   await store.getByTestId("buy-now").click(); await store.waitForURL(/\/page\/account\/cart/, { timeout: 30000 });
   await store.getByText(title, { exact: true }).first().waitFor();
@@ -143,6 +156,31 @@ try {
   assert.equal(cart.totalAmount, 20); assert.equal(cart.products[0].title, title); mark("Edited product is visible to the customer and real cart uses server-discounted price");
   await store.evaluate(() => localStorage.removeItem("customerDetail")); await store.reload({ waitUntil: "domcontentloaded" });
   await store.getByText(title, { exact: true }).first().waitFor(); mark("Customer session recovers from server after local display storage is cleared");
+  if (maison) {
+    await store.locator('[data-maison="v1"] .hs-cart-item').waitFor();
+    await context.setOffline(true);
+    try {
+      await store.getByText(/Offline\. Edits will sync/).waitFor();
+      await store.getByRole("button", { name: "Increase quantity: " + title, exact: true }).click();
+      await store.locator(".hs-quantity output").filter({ hasText: /^2$/ }).waitFor();
+      assert.equal(await store.evaluate(id => Boolean(localStorage.getItem("highstyle:cart:v1:" + id)), customer.id), true);
+    } finally { await context.setOffline(false); }
+    await store.waitForFunction(id => !localStorage.getItem("highstyle:cart:v1:" + id), customer.id);
+    const fresh = await query(context, "http://localhost:3000", "storefront",
+      "query($id:ID!){getCart(userId:$id){totalAmount products{quantity title}}}", { id: customer.id });
+    assert.equal(fresh.getCart?.products[0].quantity, 2);
+    mark("Offline quantity edits synchronize to the customer's authenticated cart");
+    await store.goto("http://localhost:3000/en/page/account/profile", { waitUntil: "domcontentloaded" });
+    const suggestions = store.getByRole("switch", { name: /Recommendations/ });
+    await suggestions.waitFor();
+    assert.equal(await suggestions.isChecked(), false);
+    await suggestions.check();
+    await store.getByText("Saved to your account.", { exact: true }).waitFor();
+    await store.reload({ waitUntil: "domcontentloaded" });
+    await suggestions.waitFor();
+    assert.equal(await suggestions.isChecked(), true);
+    mark("Recommendation opt-in persists through a verified session");
+  }
   await store.setViewportSize({ width: 390, height: 844 });
   await store.goto("http://localhost:3000/ar", { waitUntil: "domcontentloaded", timeout: 90000 });
   await store.getByTestId("product-card").first().waitFor();
@@ -153,7 +191,23 @@ try {
   }, "/uploads/" + filename);
   mark("Mobile product image actually decodes from the uploaded file, not the fallback placeholder");
   assert.equal(await store.locator("html").getAttribute("dir"), "rtl");
-  assert.equal(await store.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), true); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
+  await assertNoOverflow(store); mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
+  if (maison) {
+    const settings = store.getByRole("button", { name: "إعدادات العرض" });
+    await settings.click();
+    await store.getByRole("radio", { name: "داكن" }).check();
+    await store.getByRole("checkbox", { name: "تقليل المسافات بين المنتجات" }).check();
+    await store.keyboard.press("Escape");
+    await store.locator('[data-theme="dark"][data-density="compact"]').waitFor();
+    assert.equal(await settings.evaluate(element => document.activeElement === element), true);
+    await store.keyboard.press("Control+k");
+    assert.equal(await store.evaluate(() => document.activeElement?.id), "store-search");
+    await store.locator("#collection input[type=number]").fill("21");
+    await store.getByRole("button", { name: "تطبيق", exact: true }).click();
+    await store.locator('#collection[aria-busy="false"] [data-testid="product-card"]').first().waitFor();
+    await assertNoOverflow(store);
+    mark("Arabic dark and compact preferences, keyboard focus and budget filter");
+  }
   await store.screenshot({ path: resolve(evidence, "storefront-mobile-ar.png"), fullPage: true });
   assert.ok((await query(context, "http://localhost:3000", "storefront", "mutation{logout}")).logout);
   const cookies = await context.cookies(); assert.ok(!cookies.some(cookie => cookie.name === "hs_customer_token")); assert.ok(cookies.some(cookie => cookie.name === "hs_staff_token"));

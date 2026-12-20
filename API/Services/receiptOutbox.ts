@@ -19,6 +19,34 @@ const milestones = {
 
 type ReceiptOrder = { _id: unknown; currency?: string; amountMinor?: number | null; checkoutSuccessUrl?: string | null;
   products: { title?: string | null; quantity: number }[] };
+function trackingAction(order: ReceiptOrder, arabic: boolean, delivered: boolean, carrierUrl: string) {
+  if (process.env.HIGHSTYLE_MAISON_ENABLED !== "true") return { html: "", text: "" };
+  let target = carrierUrl;
+  let label = arabic ? "خيارات تأجيل التسليم أو تعديل العنوان لدى الناقل، إن توفّرت" :
+    "Check rescheduling or address options with the carrier";
+  if (delivered) {
+    // Never mutate delivery on a GET or rely on a destination supplied by the recipient.
+    const origin = process.env.FRONTEND_URL;
+    if (!origin || !/^[a-f0-9]{24}$/i.test(String(order._id))) return { html: "", text: "" };
+    try {
+      const url = new URL(origin);
+      if (url.username || url.password || (url.protocol !== "https:" &&
+          !(process.env.NODE_ENV !== "production" && url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)))) {
+        return { html: "", text: "" };
+      }
+      url.pathname = arabic ? "/ar/page/account/profile" : "/en/page/account/profile";
+      url.search = new URLSearchParams({ purchase: String(order._id) }).toString();
+      url.hash = "";
+      target = url.href;
+      label = arabic ? "راجع الطلب وأكّد الاستلام بعد وصول جميع الطرود" : "Review and confirm once all parcels arrive";
+    } catch { return { html: "", text: "" }; }
+  }
+  return {
+    html: `<p><a href="${escapeHtml(target)}" style="display:inline-block;padding:12px 18px;background:#282722;color:#fff">${label}</a></p>`,
+    text: `\n${label}\n${target}`,
+  };
+}
+
 type Task = Partial<Pick<InstanceType<typeof ReceiptOutbox>, "_id" | "trackingStatus" | "trackingNumber" | "carrier">>;
 function receiptContent(order: ReceiptOrder, task: Task) {
   const arabic = /^https?:\/\/[^/]+\/ar\//i.test(order.checkoutSuccessUrl || "");
@@ -27,13 +55,14 @@ function receiptContent(order: ReceiptOrder, task: Task) {
   if (task.trackingStatus) {
     if (!task._id || !task.trackingNumber || !Object.hasOwn(milestones, task.trackingStatus)) throw new Error("Invalid tracking status");
     const url = trackingUrl(carrier.parse(task.carrier), task.trackingNumber);
+    const action = trackingAction(order, arabic, task.trackingStatus === "DELIVERED", url);
     const heading = milestones[task.trackingStatus as keyof typeof milestones][arabic ? 1 : 0];
     const tracking = `${task.carrier} · ${task.trackingNumber}`;
     return {
       messageId: `<highstyle-tracking-${createHash("sha256").update(task._id).digest("hex")}@receipts.highstyle.invalid>`,
       subject: `HighStyle · ${heading}`,
-      html: `${header}<h1>${heading}</h1>${reference}<a dir="ltr" href="${escapeHtml(url)}">${escapeHtml(tracking)}</a></div>`,
-      text: `${heading}\n${order._id}\n${tracking}\n${url}`,
+      html: `${header}<h1>${heading}</h1>${reference}<a dir="ltr" href="${escapeHtml(url)}">${escapeHtml(tracking)}</a>${action.html}</div>`,
+      text: `${heading}\n${order._id}\n${tracking}\n${url}${action.text}`,
     };
   }
   if (order.amountMinor == null || !Number.isSafeInteger(order.amountMinor)) throw new Error("Missing receipt amount");
@@ -71,8 +100,15 @@ async function dispatchReceipts(transporter: Transport | null, limit = 5) {
     const owner = { _id: task._id, claimId, status: "processing" } as const;
     try {
       const order = await Order.findById(task.order).select("customer currency amountMinor checkoutSuccessUrl products.title products.quantity").lean();
-      const customer = order && await Customer.findById(order.customer).select("email").lean();
+      const customer = order && await Customer.findById(order.customer).select("email deliveryUpdates").lean();
       if (!order || !customer?.email) throw Object.assign(new Error("Recipient unavailable"), { code: "RECIPIENT_UNAVAILABLE" });
+      // Check consent at dispatch, even if a notice was queued before preferences changed.
+      if (task.trackingStatus && customer.deliveryUpdates === false) {
+        await ReceiptOutbox.updateOne(owner, {
+          $set: { status: "suppressed", leaseUntil: null, lastError: null }, $unset: { claimId: 1 },
+        });
+        continue;
+      }
       await transporter.sendMail({
         from: process.env.SMTP_FROM || process.env.USER_EMAIL, to: customer.email, ...receiptContent(order, task),
       });

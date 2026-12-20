@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -8,32 +8,35 @@ import { validId } from "../storefront/checkoutRecovery";
 import useCustomer from "../storefront/useCustomer";
 import { QUOTES, START, type Delivery, type Item, type Quote } from "./operations";
 import { canPay, copyFor, nextAttempt, paymentOptions, paymentSelection, tapDestination, type Copy, type Country } from "./presentation";
+import { useExperience } from "../storefront/Experience";
+import { paymentMessage, readDestination } from "../storefront/checkoutContext";
+import useCheckoutContext from "../storefront/useCheckoutContext";
+import styles from "../storefront/checkout.module.css";
 import css from "./gulf.module.css";
-
 import { prefixes } from "../../../API/shared/catalogMoney.ts";
 const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
 
-function DeliveryFields({ t, country }: { t: Copy; country: Country }) {
+function DeliveryFields({ t, country, initial }: { t: Copy; country: Country; initial?: Partial<Delivery> }) {
   const prefix = prefixes[country];
   return <fieldset className={css.fields}>
     <legend>{t("Delivery address", "عنوان التوصيل")}</legend>
-    <label>{t("First name", "الاسم الأول")}<input name="firstName" required autoComplete="given-name" maxLength={60} /></label>
-    <label>{t("Last name", "اسم العائلة")}<input name="lastName" required autoComplete="family-name" maxLength={60} /></label>
+    <label>{t("First name", "الاسم الأول")}<input name="firstName" defaultValue={initial?.firstName} required autoComplete="given-name" maxLength={60} /></label>
+    <label>{t("Last name", "اسم العائلة")}<input name="lastName" defaultValue={initial?.lastName} required autoComplete="family-name" maxLength={60} /></label>
     <label className={css.full}>{t("Mobile with country code", "الجوال مع رمز الدولة")}
-      <input type="tel" name="phone" required dir="ltr" autoComplete="tel" placeholder={prefix + "…"}
+      <input type="tel" name="phone" defaultValue={initial?.phone} required dir="ltr" autoComplete="tel" placeholder={prefix + "…"}
         pattern={`\\${prefix}[0-9]{7,10}`} title={t(`Enter ${prefix} then 7–10 digits`, `اكتب ${prefix} ثم من ٧ إلى ١٠ أرقام`)} />
     </label>
     <label className={css.full}>{t("Street, building and unit", "الشارع والمبنى والوحدة")}
-      <input name="street" autoComplete="street-address" required maxLength={150} />
+      <input name="street" defaultValue={initial?.street} autoComplete="street-address" required maxLength={150} />
     </label>
-    <label>{t("City", "المدينة")}<input name="city" autoComplete="address-level2" required maxLength={70} /></label>
-    <label>{t("Region", "المنطقة")}<input name="state" autoComplete="address-level1" required maxLength={70} /></label>
+    <label>{t("City", "المدينة")}<input name="city" defaultValue={initial?.city} autoComplete="address-level2" required maxLength={70} /></label>
+    <label>{t("Region", "المنطقة")}<input name="state" defaultValue={initial?.state} autoComplete="address-level1" required maxLength={70} /></label>
     <label>{t("Postal code", "الرمز البريدي")}
-      <input name="postalCode" autoComplete="postal-code" dir="ltr" required
+      <input name="postalCode" defaultValue={initial?.postalCode} autoComplete="postal-code" dir="ltr" required
         pattern={country === "SA" ? "[0-9]{5}" : "(?=.*[A-Za-z0-9])[A-Za-z0-9 \\-]{1,12}"} maxLength={country === "SA" ? 5 : 12} />
     </label>
     {country === "SA" && <label>{t("Saudi short address", "العنوان الوطني المختصر")}
-      <input name="shortAddress" required dir="ltr" placeholder="ABCD1234" maxLength={8}
+      <input name="shortAddress" defaultValue={initial?.shortAddress} required dir="ltr" placeholder="ABCD1234" maxLength={8}
         pattern="[A-Za-z]{4}[0-9]{4}" aria-describedby="short-hint" />
       <small id="short-hint">{t("4 Latin letters then 4 digits", "٤ أحرف إنجليزية ثم ٤ أرقام")}</small>
     </label>}
@@ -68,7 +71,8 @@ function Amounts({ quote, locale, quantity }: { quote: Quote; locale: string; qu
   </div>;
 }
 
-function PaymentMethods({ methods, t }: { methods: string[]; t: Copy }) {
+function PaymentMethods({ methods, t, previous }: { methods: string[]; t: Copy; previous?: string }) {
+  const { enabled } = useExperience();
   const names: Record<string, string> = {
     CARD: t("Payment cards", "البطاقات المصرفية"),
     APPLE_PAY: t("Apple Pay on eligible devices", "Apple Pay على الأجهزة المؤهلة"),
@@ -78,33 +82,49 @@ function PaymentMethods({ methods, t }: { methods: string[]; t: Copy }) {
     TAMARA: t("Pay in instalments with Tamara", "التقسيط مع تمارا"),
   };
   const { standard, deferred } = paymentOptions(methods);
-  const title = standard.map(method => names[method]).join(" · ");
+  const remembered = deferred.find(method => method === previous);
+  const [selection, setSelection] = useState<string | undefined>(remembered ?? (standard.length ? "" : undefined));
+  const hosted = enabled ? [...standard].sort((a, b) => Number(a === "CARD") - Number(b === "CARD")) : standard;
+  const title = enabled ? <span className={styles.networks}>
+    {hosted.map(method => <bdi key={method}>{names[method]}</bdi>)}
+    <small>{t("Choose your card or wallet on the secure payment page.", "اختر بطاقتك أو محفظتك في صفحة الدفع الآمنة.")}</small>
+  </span> : standard.map(method => names[method]).join(" · ");
   if (!deferred.length) return <strong>{title}</strong>;
   return <fieldset className={css.options}>
     <legend>{t("Payment method", "طريقة الدفع")}</legend>
     {standard.length > 0 && <label>
-      <input type="radio" name="paymentMethod" value="" defaultChecked required />
+      <input type="radio" name="paymentMethod" value="" checked={selection === ""} onChange={() => setSelection("")} required />
       <span>{title}</span>
     </label>}
     {deferred.map(method => <label key={method}>
-      <input type="radio" name="paymentMethod" value={method} required />
-      <span>{names[method]}</span>
+      <input type="radio" name="paymentMethod" value={method} checked={selection === method} onChange={() => setSelection(method)} required />
+      <span>{names[method]} {previous === method && <small>· {t("Used last time", "استُخدم آخر مرة")}</small>}</span>
     </label>)}
+    {remembered && selection === remembered && <label>
+      <input type="checkbox" required />
+      <span>{t("Use my previous instalment provider for this order.", "أوافق على استخدام مزوّد التقسيط السابق لهذا الطلب.")}</span>
+    </label>}
     <p>{t("Instalments require provider approval. Review the repayment schedule and fees on the provider’s page before confirming.",
       "يخضع التقسيط لموافقة المزوّد. راجع مواعيد الأقساط والرسوم في صفحة المزوّد قبل التأكيد.")}</p>
   </fieldset>;
 }
 
-function Payment({ customerId, item, country, locale, quantity, quote }: {
+function Payment({ customerId, item, country, locale, quantity, quote, busy, setBusy }: {
+  busy: boolean; setBusy: (busy: boolean) => void;
   customerId: string; item: Item; country: Country; locale: string; quantity: number; quote: Quote | null;
 }) {
   const router = useRouter();
   const [start] = useMutation(START);
-  const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { enabled, track } = useExperience();
+  const { customer } = useCustomer();
+  const [error, setError] = useState("");
+  const [useSaved, setUseSaved] = useState(true);
   const inFlight = useRef(false);
   const attempt = useRef<ReturnType<typeof nextAttempt> | null>(null);
   const recovery = useRecovery(customerId);
+  const context = useCheckoutContext(customerId, enabled && !recovery.blocked ? "last?country=" + country : null);
+  const saved = readDestination(context.data, country);
+  const profile = { firstName: customer?.firstname ?? "", lastName: customer?.lastname ?? "" };
   const t = copyFor(locale);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -112,9 +132,10 @@ function Payment({ customerId, item, country, locale, quantity, quote }: {
     if (inFlight.current || recovery.blocked || !checkoutEnabled || !quote?.payable) return;
     inFlight.current = true;
     setBusy(true);
-    setError(false);
+    setError("");
     try {
       const data = new FormData(event.currentTarget);
+      track("checkout_start");
       const details = {
         productId: item.id, country, quantity, locale, quoteKey: quote.key,
         ...deliveryFrom(data, country), ...paymentSelection(quote.methods, data.get("paymentMethod")),
@@ -133,8 +154,9 @@ function Payment({ customerId, item, country, locale, quantity, quote }: {
       if (!destination) throw new Error("Checkout unavailable");
       await recovery.persist(orderId);
       window.location.assign(destination);
-    } catch {
-      setError(true);
+    } catch (reason) {
+      track("checkout_error");
+      setError(paymentMessage(reason, t));
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -144,11 +166,28 @@ function Payment({ customerId, item, country, locale, quantity, quote }: {
   if (recovery.checking) return <p role="status">{t("Checking reservations…", "جارٍ التحقق من الحجوزات…")}</p>;
   if (recovery.orderId) return <Link className="hs-button" href={`/${locale}/page/account/cart?checkout_order=${recovery.orderId}`}>
     {t("Review previous checkout first", "راجع عملية الدفع السابقة أولًا")}</Link>;
+  if (context.loading) return <p role="status">{t("Checking previous delivery details…", "جارٍ التحقّق من بيانات التوصيل السابقة…")}</p>;
+  const methods = quote && <PaymentMethods key={quote.key} methods={quote.methods} t={t} previous={saved?.paymentMethod} />;
   return <form className={css.stack} onSubmit={submit} method="post" aria-busy={busy} hidden={!quote?.payable}>
-    {quote && <PaymentMethods key={quote.key} methods={quote.methods} t={t} />}
-    <DeliveryFields t={t} country={country} />
-    {error && <p className={css.error} role="alert">{t("Checkout could not start. Check your orders and refresh the quote before retrying.",
-      "تعذّر بدء الدفع. تحقّق من طلباتك وحدّث عرض الشحن قبل المحاولة مجددًا.")}</p>}
+    {enabled && saved && <div className={styles.saved}>
+      <span role="status">{useSaved
+        ? t("Previous delivery address. Edit the fields below.", "عنوان التوصيل السابق. يمكنك تعديل الحقول أدناه.")
+        : t("New delivery address", "عنوان توصيل جديد")}</span>
+      <button type="button" className="hs-text-button" disabled={busy} onClick={() => setUseSaved(!useSaved)}>
+        {useSaved ? t("New address", "عنوان جديد") : t("Use previous address", "استخدم العنوان السابق")}
+      </button>
+    </div>}
+    {context.failed && <p role="status">{t("Enter the delivery address manually.", "أدخل عنوان التوصيل يدويًا.")}</p>}
+    <fieldset className={styles.formGroup} disabled={busy}>
+      {!enabled && methods}
+      <DeliveryFields t={t} country={country} key={useSaved ? "previous" : "new"}
+        initial={enabled ? (useSaved && saved ? saved : profile) : undefined} />
+      {enabled && methods}
+    </fieldset>
+    {error && <div className={css.error} role="alert">
+      <p>{error}</p>
+      <Link className="hs-text-button" href={`/${locale}/page/account/orders`}>{t("Check orders", "راجع الطلبات")}</Link>
+    </div>}
     <button className="hs-button hs-button-wide" type="submit" disabled={busy}>
       {busy ? t("Preparing payment…", "جارٍ تحضير الدفع…") : t("Continue to secure payment", "متابعة الدفع الآمن")}
     </button>
@@ -159,6 +198,8 @@ export default function GulfCheckout({ item, locale, country }: { item: Item; lo
   const t = copyFor(locale);
   const router = useRouter();
   const session: { ready: boolean; customer: { id: string } | null } = useCustomer();
+  const { enabled, track } = useExperience();
+  const [busy, setBusy] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [quoteKey, setQuoteKey] = useState("");
   const quotes = useQuery(QUOTES, {
@@ -167,15 +208,21 @@ export default function GulfCheckout({ item, locale, country }: { item: Item; lo
   const choices = quotes.data?.gulfQuotes ?? [];
   const selected = choices.find(option => option.key === quoteKey) ?? choices[0];
   const active = !quotes.error && !quotes.loading && selected && canPay(selected, country) ? selected : null;
-  return <>
+  const previous = useRef("");
+  useEffect(() => {
+    if (!active || active.key === previous.current) return;
+    previous.current = active.key;
+    track("checkout_quote");
+  }, [active, track]);
+  return <section className={enabled ? styles.checkout : css.stack} aria-label={t("Checkout", "إتمام الطلب")}>
     <div className={css.row}>
       <label>{t("Quantity", "الكمية")}
-        <select value={quantity} onChange={event => setQuantity(Number(event.target.value))}>
+        <select disabled={busy} value={quantity} onChange={event => setQuantity(Number(event.target.value))}>
           {Array.from({ length: Math.min(item.availableQuantity, 99) }, (_, index) =>
             <option key={index} value={index + 1}>{index + 1}</option>)}
         </select>
       </label>
-      <button className="hs-text-button" disabled={quotes.loading} onClick={() => void quotes.refetch().catch(() => undefined)}>
+      <button className="hs-text-button" disabled={quotes.loading || busy} onClick={() => void quotes.refetch().catch(() => undefined)}>
         {t("Refresh rates", "تحديث الأسعار")}
       </button>
     </div>
@@ -186,12 +233,24 @@ export default function GulfCheckout({ item, locale, country }: { item: Item; lo
         <fieldset className={css.options}>
           <legend>{t("Estimated delivery", "موعد التوصيل المتوقع")}</legend>
           {choices.map(option => <label key={option.key}>
-            <input type="radio" name="service" checked={selected.key === option.key} onChange={() => setQuoteKey(option.key)} />
+            <input type="radio" name="service" disabled={busy} checked={selected.key === option.key} onChange={() => setQuoteKey(option.key)} />
             <span><bdi>{option.carrier}</bdi> · <bdi>{option.terms}</bdi> · <bdi>{option.daysMin}–{option.daysMax}</bdi> {t("business days", "أيام عمل")}</span>
             <bdi>{formatMoney(option.shippingMinor / option.scale, locale, option.currency)}</bdi>
           </label>)}
         </fieldset>
         <Amounts quote={selected} locale={locale} quantity={quantity} />
+        {enabled && <div className={styles.delivery}>
+          <div>
+            <strong>{t("Estimated delivery", "التوصيل المتوقع")}</strong>
+            <p aria-live="polite"><bdi>{selected.carrier} · {selected.daysMin}–{selected.daysMax}</bdi> {t("business days", "أيام عمل")}</p>
+          </div>
+          <div>
+            <Link href={`/${locale}/page/account/orders`} className="hs-text-button" target="_blank" rel="noopener noreferrer">
+              {t("Track my orders ↗", "تتبّع طلباتي ↗")}
+            </Link>
+            <small>{t("Carrier links appear when labels are issued.", "يظهر رابط الناقل عند إصدار البوليصة.")}</small>
+          </div>
+        </div>}
         {!checkoutEnabled || !active ? <p role="status" className={css.notice}>
           {t("Online payment is unavailable for this destination.", "الدفع الإلكتروني غير متاح حاليًا لهذه الوجهة.")}
         </p> : !session.ready ? <p role="status">{t("Loading…", "جارٍ التحميل…")}</p>
@@ -201,6 +260,6 @@ export default function GulfCheckout({ item, locale, country }: { item: Item; lo
       </>}
     {checkoutEnabled && session.ready && session.customer && <Payment
       key={session.customer.id} customerId={session.customer.id} item={item}
-      country={country} locale={locale} quantity={quantity} quote={active} />}
-  </>;
+      country={country} locale={locale} quantity={quantity} quote={active} busy={busy} setBusy={setBusy} />}
+  </section>;
 }

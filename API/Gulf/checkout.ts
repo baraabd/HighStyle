@@ -48,6 +48,7 @@ function orderValues(input: Checkout, identity: Identity, sku: Sku, quote: Quote
       size: sku.sizes[0], color: sku.colors[0], unitAmountMinor: quote.unitMinor, totalAmountMinor: quote.unitMinor * quantity }],
     recipientFirst: input.firstName, recipientLast: input.lastName, phone: input.phone, shortAddress: input.shortAddress,
     shippingAddress: { street, city, state, postalCode, country }, deliveryTerms: quote.terms,
+    deliveryDaysMin: quote.daysMin, deliveryDaysMax: quote.daysMax,
     carrier: quote.carrier, bgMethodId: quote.methodId, bgShippingCents: quote.shippingCents, ownLabel: quote.ownLabel, shippingMinor: quote.shippingMinor,
     dutyMinor: quote.dutyMinor, taxMinor: quote.taxMinor, currency: quote.currency.toLowerCase(),
     amountMinor: quote.totalMinor, finalTotal: quote.totalMinor / quote.scale,

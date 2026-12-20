@@ -101,3 +101,28 @@ test("password limits account for bcrypt's UTF-8 byte limit", () => {
   assert.throws(() => validatePassword("😀".repeat(20)));
   assert.equal(validatePassword("correct-horse-2026"), undefined);
 });
+
+test("storefront enhancements default to unavailable and reject untrusted or non-JSON writes", async () => {
+  const prior = process.env.HIGHSTYLE_MAISON_ENABLED;
+  const path = base + "/account";
+  try {
+    delete process.env.HIGHSTYLE_MAISON_ENABLED;
+    for (const route of ["/account", "/storefront/cart/snapshot", "/passkeys", "/checkout-context", "/buyer-insights/123"]) {
+      const response = await fetch(base + route);
+      assert.equal(response.status, 404, route);
+      assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    }
+    process.env.HIGHSTYLE_MAISON_ENABLED = "true";
+    const missing = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    assert.equal(missing.status, 403);
+    const form = await fetch(path, { method: "POST", headers: { Origin: "http://localhost:3000" }, body: "test" });
+    assert.equal(form.status, 415);
+    const foreign = await fetch(path, { method: "PATCH", headers: {
+      Origin: "https://other.invalid", "Content-Type": "application/json",
+    }, body: "{}" });
+    assert.equal(foreign.status, 403);
+  } finally {
+    if (prior === undefined) delete process.env.HIGHSTYLE_MAISON_ENABLED;
+    else process.env.HIGHSTYLE_MAISON_ENABLED = prior;
+  }
+});

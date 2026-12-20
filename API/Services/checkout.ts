@@ -1,9 +1,11 @@
+import { sellerDeadline } from "../shared/catalogDiscovery.js";
 import { z } from "zod";
 import { digest } from "../Gulf/pricing";
 import { getStripe } from "./stripeClient";
 import mongoose = require("mongoose");
 import CustomError = require("../Utilities/CustomError");
 import { requireCustomer, requireOwnership, objectId, type Identity } from "../Security/access";
+import { netLineTotals, quoteCart } from "./cartOffers";
 import { priceCart } from "./catalogPricing";
 import Cart = require("../Model/cartModel");
 import Order = require("../Model/orderModel");
@@ -21,9 +23,9 @@ function checkoutUrls(locale: string, base = process.env.FRONTEND_URL) {
 }
 
 type Urls = ReturnType<typeof checkoutUrls>;
-export type CheckoutInput = { customerId?: unknown; cartId: unknown; shippingAddress: unknown; locale?: string | null };
+export type CheckoutInput = { customerId?: unknown; cartId: unknown; shippingAddress: unknown; locale?: string | null; quoteKey?: string };
 const addressField = z.string().max(200).trim().min(1);
-const addressSchema = z.object({
+export const addressSchema = z.object({
   street: addressField, city: addressField, state: addressField, postalCode: addressField, country: addressField,
 });
 
@@ -56,7 +58,7 @@ async function createCheckout(args: CheckoutInput, context: Identity, stripeClie
   // Reject missing/mismatched Stripe configuration before reserving stock.
   const stripe = stripeClient ?? getStripe();
   if (!context.user?.email) throw new CustomError("Customer email is required", 400);
-  const order = await reserveCheckout({ customerId, cartId, email: context.user.email, address, urls });
+  const order = await reserveCheckout({ customerId, cartId, email: context.user.email, address, urls, quoteKey: args.quoteKey });
   if (order.checkoutUrl && order.checkoutExpiresAt && order.checkoutExpiresAt > new Date()) {
     return { order: String(order._id), paymentIntentClientSecret: order.checkoutUrl };
   }
@@ -65,8 +67,8 @@ async function createCheckout(args: CheckoutInput, context: Identity, stripeClie
   return { order: String(order._id), paymentIntentClientSecret: checkout.url };
 }
 
-type Reservation = { customerId: string; cartId: string; email: string; address: z.infer<typeof addressSchema>; urls: Urls };
-async function reserveCheckout({ customerId, cartId, email, address, urls }: Reservation) {
+type Reservation = { customerId: string; cartId: string; email: string; address: z.infer<typeof addressSchema>; urls: Urls; quoteKey?: string };
+async function reserveCheckout({ customerId, cartId, email, address, urls, quoteKey }: Reservation) {
   const session = await mongoose.startSession();
   try {
     // Concurrent first requests can hit the unique activeCartKey before MongoDB
@@ -77,7 +79,7 @@ async function reserveCheckout({ customerId, cartId, email, address, urls }: Res
           const cart = await Cart.findById(cartId).session(session);
           if (!cart) throw new CustomError("Cart not found", 404);
           requireOwnership(cart.userId, customerId);
-          const checkoutRequestKey = digest({ customerId, cartId, version: cart.__v, address, urls });
+          const checkoutRequestKey = digest({ customerId, cartId, version: cart.__v, address, urls, quoteKey });
           const existing = await Order.findOne({ activeCartKey: cartId }).session(session);
           if (existing) {
             if (existing.inventoryStatus !== "RESERVED" || existing.paymentStatus !== "PENDING") throw new CustomError("Checkout is being reconciled. Please retry shortly.", 409);
@@ -86,14 +88,25 @@ async function reserveCheckout({ customerId, cartId, email, address, urls }: Res
           }
           const priced = await priceCart(cart.products.map(item => item.toObject()), { session });
           if (priced.amountMinor < 50) throw new CustomError("Order must total at least USD 0.50", 400);
+          const quote = quoteKey ? await quoteCart(priced, customerId, cartId, cart.__v, session) : null;
+          if (quote && quote.quoteKey !== quoteKey) throw new CustomError("Cart or offer changed. Review the new total.", 409);
+          const discount = quote?.offer?.discountMinor ?? 0;
+          const amountMinor = priced.amountMinor - discount;
+          const totals = netLineTotals(priced.products.map(item => item.totalAmountMinor), discount);
           const locked = await Cart.updateOne({ _id: cart._id, userId: customerId, __v: cart.__v }, { $inc: { checkoutRevision: 1 } }, { session });
           if (locked.modifiedCount !== 1) throw new CustomError("Cart changed; refresh and retry", 409);
           const id = new mongoose.Types.ObjectId();
           const [order] = await Order.create([{
             _id: id, checkoutKey: `${checkoutRequestKey}:${id}`, checkoutRequestKey, activeCartKey: cartId,
             customer: customerId, cart: cart._id, cartVersion: cart.__v,
-            products: priced.products.map(item => ({ productType: item.productType, productId: item.ProductID, quantity: item.quantity, title: item.title, unitAmountMinor: item.unitAmountMinor, totalAmountMinor: item.totalAmountMinor, color: item.color, size: item.size })),
-            finalTotal: priced.totalAmount, amountMinor: priced.amountMinor, currency: "usd", shippingAddress: address,
+            products: priced.products.map((item, index) => ({
+              productType: item.productType, productId: item.ProductID, quantity: item.quantity, title: item.title,
+              unitAmountMinor: item.unitAmountMinor, totalAmountMinor: totals[index],
+              color: item.color, size: item.size, fulfillmentGroup: item.fulfillmentGroup,
+            })),
+            sellerDays: quote ? sellerDeadline(priced.arrivals, address.country) ?? undefined : undefined,
+            couponApplied: !!quote?.offer, appliedCouponCode: quote?.offer?.code,
+            finalTotal: amountMinor / 100, amountMinor, currency: "usd", shippingAddress: address,
             checkoutEmail: email, ...reservationDetails(urls, id, new Date()),
           }], { session });
           await reserveInventory(order, session);

@@ -1,3 +1,4 @@
+import { useExperience } from "../storefront/Experience";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import { formatMoney, secureLink } from "../storefront/commerce";
@@ -14,6 +15,7 @@ function Timeline({ shipment, locale, dates, parcel }: {
   shipment: Shipment; locale: string; dates: Intl.DateTimeFormat; parcel: string;
 }) {
   const t = copyFor(locale);
+  const { enabled, track: record } = useExperience();
   const link = secureLink(shipment.trackingUrl);
   const track = t("Track with carrier", "تتبّع لدى الناقل");
   const steps = [
@@ -33,6 +35,10 @@ function Timeline({ shipment, locale, dates, parcel }: {
       {link && <a className="hs-text-button" href={link} target="_blank" rel="noopener noreferrer"
         aria-label={`${track} · ${parcel} · ${shipment.carrier}`}>{track}</a>}
     </div>
+    {enabled && link && shipment.status !== "DELIVERED" && <a href={link} target="_blank" rel="noopener noreferrer"
+      className="hs-text-button" onClick={() => record("notice_action")}>
+      {t("Check rescheduling or address changes with the carrier ↗", "تحقّق من خيارات تأجيل التسليم أو تغيير العنوان لدى الناقل ↗")}
+    </a>}
     <ol className={css.timeline}>
       {events.map(({ status, at, title }) => <li key={status} aria-current={status === shipment.status ? "step" : undefined}>
         <span>{title}</span>{timestamp(at, dates)}

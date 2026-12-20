@@ -1,0 +1,170 @@
+.page {
+  overflow-wrap: anywhere;
+  color: var(--hs-ink);
+}
+
+.page :global(.hs-detail-grid) {
+  grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.85fr);
+  gap: clamp(2rem, 5vw, 6rem);
+}
+
+.page :global(.hs-detail) {
+  min-inline-size: 0;
+  padding-block: clamp(.5rem, 2vw, 1.6rem);
+}
+
+.page :global(.hs-detail) h1 {
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.page :global(.hs-options) button,
+.page :global(.hs-quantity) button {
+  background: var(--hs-panel);
+  color: var(--hs-ink);
+  border-color: var(--hs-line);
+  min-block-size: 2.75rem;
+  font-size: .9rem;
+}
+
+.page :global(.hs-options) button[aria-pressed="true"] {
+  background: var(--hs-accent);
+  color: var(--hs-on-accent);
+  border-color: var(--hs-accent);
+  box-shadow: none;
+}
+
+.page :global(.hs-detail-description) {
+  border-color: var(--hs-line);
+}
+
+.page :global(.hs-detail-description) :is(p, dl),
+.page :global(.hs-options) legend {
+  font-size: .95rem;
+}
+
+.page :global(.hs-detail-description) dl > div {
+  padding-block: .7rem;
+  border-block-end: 1px solid var(--hs-line);
+}
+
+.gallery {
+  min-inline-size: 0;
+}
+
+.gallery :global(.hs-gallery-main) {
+  border-radius: var(--hs-radius);
+  background: var(--hs-panel);
+}
+
+.gallery .enlarge,
+.gallery .preview,
+.lightbox button {
+  display: inline-flex;
+  gap: .45rem;
+  align-items: center;
+  min-block-size: 2.75rem;
+  background: var(--hs-panel);
+  color: var(--hs-ink);
+  border: 1px solid var(--hs-line);
+  padding: .5rem .85rem;
+  border-radius: var(--hs-radius);
+  font-weight: 600;
+  font-size: .875rem;
+}
+
+.gallery .enlarge {
+  position: absolute;
+  inset-block-end: 1rem;
+  inset-inline-end: 1rem;
+}
+
+.gallery .preview {
+  margin-block-start: .75rem;
+}
+
+.preview::after { content: attr(aria-label); }
+.preview img { object-fit: cover; }
+
+.lightbox {
+  padding: .8rem;
+  border: 1px solid var(--hs-line);
+  background: var(--hs-paper);
+  color: var(--hs-ink);
+  inline-size: min(94vw, 68rem);
+  border-radius: var(--hs-radius);
+}
+
+.lightbox::backdrop { background: rgb(0 0 0 / 72%); }
+
+.lightbox > div,
+.estimate > div,
+.rating {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.lightbox section {
+  margin-block-start: .85rem;
+  block-size: 74dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.lightbox img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+}
+
+.lightbox img.zoomed { width: 200%; height: 200%; }
+
+.estimate,
+.feedback {
+  border: 1px solid var(--hs-line);
+  border-radius: var(--hs-radius);
+  background: var(--hs-panel);
+  padding: clamp(1rem, 2.25vw, 2rem);
+  margin-block-end: 1rem;
+}
+
+.estimate strong { font-size: 1.2rem; }
+.estimate > p, .feedback > p { margin-block-start: .5rem; font-size: .9rem; }
+.rating { margin-block: 1rem; justify-content: flex-start; gap: 1rem; }
+.rating > strong { color: var(--hs-accent); font-size: 1.5rem; }
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 1.4rem;
+  padding-block: 1.2rem;
+  border-block-start: 1px solid var(--hs-line);
+}
+
+.groups h3 { margin-block-end: .55rem; font-size: 1.1rem; }
+.groups strong { display: block; margin-block-start: .5rem; }
+.compare { margin-block-start: 1.2rem; }
+.compare summary { font-weight: 650; cursor: pointer; min-block-size: 2.75rem; }
+.compare table { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: .9rem; }
+.compare :is(td, th, caption) { padding: .65rem .3rem; text-align: start; border-block-end: 1px solid var(--hs-line); }
+.compare caption { color: var(--hs-muted); }
+.compare a { color: var(--hs-accent); text-decoration: underline; text-underline-offset: .17em; }
+
+@media (min-width: 56rem) and (min-height: 48rem) {
+  .page .gallery { position: sticky; inset-block-start: 1rem; }
+  .page .gallery :global(.hs-gallery-main) { max-block-size: 72dvh; width: 100%; }
+}
+
+@media (max-width: 55.99rem) {
+  .page :global(.hs-detail-grid) { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .page .gallery :global(.hs-gallery-main) { max-block-size: 65dvh; width: 100%; }
+}
+
+@media (max-width: 28rem) {
+  .page :global(.hs-detail-actions) { grid-template-columns: minmax(0, 1fr); }
+  .page :global(.hs-detail-description) dl > div { flex-direction: column; gap: .3rem; }
+}

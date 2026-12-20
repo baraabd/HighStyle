@@ -6,6 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node dist/server.js",
+    "setup:passkeys": "npm install --ignore-scripts --no-save @simplewebauthn/server@14.2.1",
     "test": "node --test dist/test/*.test.js",
     "test:unit": "node --test dist/test/access.test.js dist/test/pricing.test.js dist/test/http.test.js dist/test/policy.test.js dist/test/auth.test.js",
     "bootstrap:local-admin": "node dist/scripts/bootstrap-local-admin.js",
