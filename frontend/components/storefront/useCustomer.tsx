@@ -7,7 +7,7 @@ export const CART_CHANGED = "highstyle:cart-changed";
 type Session = { customer: Customer | null; ready: boolean };
 const initialSession: Session = { customer: null, ready: false };
 const CustomerSession = createContext<Session>(initialSession);
-const CURRENT_CUSTOMER: TypedDocumentNode<{ currentCustomer: Customer }> = gql`query CurrentCustomer { currentCustomer { id email firstname lastname } }`;
+const CURRENT_CUSTOMER: TypedDocumentNode<{ currentCustomer: Customer }> = gql`query CurrentCustomer { currentCustomer { id isGuest email firstname lastname } }`;
 export function refreshCart() { if (typeof window !== "undefined") window.dispatchEvent(new Event(CART_CHANGED)); }
 
 // Local display storage is not authentication. Refresh from the verified server session.
@@ -26,7 +26,8 @@ export function CustomerSessionProvider({ children }: { children: React.ReactNod
       if (!active || current !== generation) return;
       try {
         const stored = localStorage.getItem("customerDetail");
-        const next = customer ? JSON.stringify(customer) : null;
+        // Do not retain guest contact addresses in long-lived display storage.
+        const next = customer ? JSON.stringify(customer.isGuest ? { id: customer.id, isGuest: true } : customer) : null;
         if (next !== stored) {
           if (next) localStorage.setItem("customerDetail", next);
           else localStorage.removeItem("customerDetail");

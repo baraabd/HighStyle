@@ -27,7 +27,9 @@ function Manual({ orderId, lineId }: { orderId: string; lineId: string }) {
   </div>;
 }
 
-function Proof({ invoice, items, orderId }: { invoice: Invoice; items: WalletItem[]; orderId: string }) {
+function Proof({ invoice, items, orderId, walletMinor }: {
+  invoice: Invoice; items: WalletItem[]; orderId: string; walletMinor: number;
+}) {
   const { text, locale, t } = useAccountText();
   const amount = (minor: number | null) => minor == null ? "—" : formatMoney(minor / invoice.scale, locale, invoice.currency.toUpperCase());
   return <section className="ac-proof">
@@ -61,12 +63,16 @@ function Proof({ invoice, items, orderId }: { invoice: Invoice; items: WalletIte
       {invoice.shippingMinor > 0 && <div><dt>{text("delivery")}</dt><dd>{amount(invoice.shippingMinor)}</dd></div>}
       {invoice.dutyMinor > 0 && <div><dt>{t("الجمارك", "Duty")}</dt><dd>{amount(invoice.dutyMinor)}</dd></div>}
       {invoice.taxMinor != null && <div><dt>{t("الضريبة", "Tax")}</dt><dd>{amount(invoice.taxMinor)}</dd></div>}
+      {walletMinor > 0 && walletMinor < invoice.amountMinor && <>
+        <div><dt>{t("المدفوع من المحفظة", "Paid from wallet")}</dt><dd>{amount(walletMinor)}</dd></div>
+        <div><dt>{t("المدفوع بالبطاقة", "Paid by card")}</dt><dd>{amount(invoice.amountMinor - walletMinor)}</dd></div>
+      </>}
       <div><dt>{text("total")}</dt><dd>{amount(invoice.amountMinor)}</dd></div>
     </dl>
   </section>;
 }
 
-export default function WalletPanel({ orderId }: { orderId: string }) {
+export default function WalletPanel({ orderId, walletMinor }: { orderId: string; walletMinor: number }) {
   const { t, locale } = useAccountText();
   const { data, error, refetch } = useQuery(WALLET, { variables: { orderId }, fetchPolicy: "no-cache" });
   if (error) return <Retry retry={refetch} />;
@@ -80,7 +86,7 @@ export default function WalletPanel({ orderId }: { orderId: string }) {
     expiredOn: t("انتهى الضمان في", "Warranty expired on"),
   };
   return <>
-    {wallet.invoice ? <Proof invoice={wallet.invoice} items={wallet.items} orderId={orderId} /> :
+    {wallet.invoice ? <Proof invoice={wallet.invoice} items={wallet.items} orderId={orderId} walletMinor={walletMinor} /> :
       <Empty>{t("المستند المالي غير متاح لهذا الطلب.", "Billing document unavailable for this order.")}</Empty>}
     <h2 className="ac-subheading">{t("الضمانات والكتيّبات", "Warranties & manuals")}</h2>
     {wallet.items.map(item => {

@@ -12,6 +12,8 @@ import PaymentEvent = require("../Model/paymentEventModel");
 import ReceiptOutbox = require("../Model/receiptOutboxModel");
 import Notification = require("../Model/notificationModel");
 import { commitInventory, releaseInventory } from "./inventory";
+import { cardAmountMinor, settleWallet } from "./wallet";
+import { eligibleForGrace, finalizeCancellation, graceDeadline } from "./gracePolicy";
 const SUPPORTED_EVENTS = new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded",
   "checkout.session.async_payment_failed", "checkout.session.expired", "charge.refunded",
   "charge.dispute.created", "payment_intent.amount_capturable_updated"]);
@@ -42,14 +44,16 @@ async function capture(order: Priced, session: ClientSession, intent: string | u
   const scale = scaleFor(order.currency);
   order.paymentLive = live;
   await commitInventory(order, session);
+  await settleWallet(order, session, "CAPTURED");
   const transaction = await Transaction.findOneAndUpdate({ order: order._id }, { $setOnInsert: {
     order: order._id, user: order.customer, transactionAmount: order.amountMinor / scale,
-    amountMinor: order.amountMinor, currency: order.currency,
+    amountMinor: order.amountMinor, walletMinor: order.walletMinor, currency: order.currency,
     transactionStatus: "SUCCESSFUL", paymentGateway: gateway, transactionId: intent,
   } }, { session, returnDocument: "after", upsert: true, runValidators: true });
   order.paymentStatus = "PAID";
   order.paymentIntentId = intent;
   order.transaction = transaction._id;
+  if (eligibleForGrace(order)) order.editUntil = graceDeadline();
   // Payment completion never asserts physical shipment.
   await order.save({ session });
   if (Number.isSafeInteger(order.cartVersion)) {
@@ -65,11 +69,16 @@ async function capture(order: Priced, session: ClientSession, intent: string | u
 }
 
 async function reverse(order: Priced, session: ClientSession, amount: number | null | undefined, confirmation?: TapEvent) {
-  if (!order.paymentIntentId || amount == null || !Number.isSafeInteger(amount) || amount <= 0 || amount > order.amountMinor) {
+  const charged = cardAmountMinor(order);
+  if (!order.paymentIntentId || amount == null || !Number.isSafeInteger(amount) || amount <= 0 || amount > charged) {
     throw new CustomError("Invalid refund amount", 400);
   }
-  order.refundedAmountMinor = Math.max(order.refundedAmountMinor || 0, amount);
+  // Stripe reports the cumulative card refund. A partial return consumes card
+  // funds first; the last cent of the card refund releases the wallet portion.
+  if (amount === charged) await settleWallet(order, session, "REFUNDED");
+  order.refundedAmountMinor = Math.max(order.refundedAmountMinor || 0, amount === charged ? order.amountMinor : amount);
   order.paymentStatus = order.refundedAmountMinor === order.amountMinor ? "REFUNDED" : "PARTIALLY_REFUNDED";
+  if (order.paymentStatus === "REFUNDED" && order.cancellationRequestedAt) await finalizeCancellation(order, session);
   await Transaction.updateOne({ order: order._id }, { $set: { transactionStatus: order.paymentStatus } }, { session, runValidators: true });
   await order.save({ session });
   if (order.bgOrderId) {
@@ -85,6 +94,7 @@ async function reverse(order: Priced, session: ClientSession, amount: number | n
 async function failCheckout(order: Purchase, session: ClientSession, reason: string) {
   if (order.paymentStatus !== "PENDING") return;
   await releaseInventory(order, session, reason);
+  await settleWallet(order, session, "RELEASED");
   order.paymentStatus = "FAILED";
   if (order.orderStatus === "PENDING") order.orderStatus = "CANCELED";
   await order.save({ session });
@@ -107,7 +117,7 @@ async function once(id: string, type: string, work: (session: ClientSession) => 
 
 function match(order: Purchase | null, amount: number | null | undefined, currency: string): asserts order is Priced {
   if (!order) throw new CustomError("Payment reconciliation pending", 503);
-  if (order.amountMinor == null || !Number.isSafeInteger(order.amountMinor) || order.amountMinor < 50 || amount !== order.amountMinor || currency !== order.currency) {
+  if (amount !== cardAmountMinor(order) || currency !== order.currency) {
     throw new CustomError("Payment amount/currency mismatch", 400);
   }
 }
@@ -153,7 +163,7 @@ async function stripeAdjustment(event: z.infer<typeof stripeEvent>, session: Cli
   }
   if (event.type === "charge.dispute.created") {
     if (!order) throw new CustomError("Awaiting capture", 503);
-    if (payload.amount == null || order.amountMinor == null || !Number.isSafeInteger(payload.amount) || payload.amount <= 0 || payload.amount > order.amountMinor ||
+    if (payload.amount == null || !Number.isSafeInteger(payload.amount) || payload.amount <= 0 || payload.amount > cardAmountMinor(order) ||
         order.currency !== payload.currency) throw new CustomError("Invalid dispute", 400);
     order.disputedAt ??= new Date();
     await Transaction.updateOne({ order: order._id }, { $set: { disputedAt: order.disputedAt } }, { session });
@@ -186,7 +196,7 @@ async function applyPaymentEvent(input: unknown): Promise<Settlement> {
     const intent = authorized ? payload.id : payload.payment_intent;
     if (order.authorizedIntent && order.authorizedIntent !== intent) throw new CustomError("Authorization mismatch", 409);
     if (authorized) {
-      if (payload.amount_capturable !== order.amountMinor || payload.status !== "requires_capture" || !stripeIntent.safeParse(intent).success) {
+      if (payload.amount_capturable !== cardAmountMinor(order) || payload.status !== "requires_capture" || !stripeIntent.safeParse(intent).success) {
         throw new CustomError("Invalid authorization", 400);
       }
       if (order.paymentIntentId && order.paymentIntentId !== intent) throw new CustomError("Payment intent mismatch", 409);

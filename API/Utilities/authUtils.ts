@@ -20,5 +20,13 @@ export async function authenticateUser(token: unknown) {
   }
   const user = identity.userId ? await User.findById(identity.userId) : await Customer.findById(identity.customerId);
   if (!user || identity.authVersion !== (user.authVersion ?? 0)) return { ...anonymous };
+  if ("isGuest" in user && user.isGuest) {
+    if (user.abandonedAt && user.abandonedAt.getTime() <= Date.now()) return { ...anonymous };
+    const userId = String(user._id);
+    return {
+      userId, principalType: "customer" as const,
+      user: { _id: user._id, id: userId, isGuest: true, email: user.guestEmail ?? "" },
+    };
+  }
   return { userId: String(user._id), user, principalType: identity.userId ? "staff" as const : "customer" as const };
 }

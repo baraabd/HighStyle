@@ -67,6 +67,7 @@ test("paid line snapshots survive catalog deletion; invoice, manual and warranty
   const purchase = await Order.create({
     customer: buyer.userId, paymentStatus: "PAID", currency: "kwd", amountMinor: 990,
     shippingMinor: 100, dutyMinor: 40, taxMinor: 50, deliveryTerms: "DDP",
+    shippingAddress: { street: "Seaside Road", unit: "04B", city: "Kuwait City" },
     invoiceIssuer: { name: "Test seller", address: "Test street", taxId: "TEST" },
     inventoryCommittedAt: new Date("2024-01-15T12:00:00Z"),
     deliveredAt: new Date("2024-01-31T12:00:00Z"),
@@ -81,6 +82,7 @@ test("paid line snapshots survive catalog deletion; invoice, manual and warranty
   const wallet = await purchaseWallet(buyer, orderId);
   assert.ok(wallet?.invoice);
   assert.equal(wallet.invoice.kind, "TAX_INVOICE");
+  assert.equal(wallet.invoice.buyerAddress, "Seaside Road, #04B, Kuwait City");
   assert.equal(wallet.invoice.taxMinor, 50);
   assert.equal(wallet.invoice.scale, 1000);
   assert.equal(wallet.invoice.amountMinor, 990);

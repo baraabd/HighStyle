@@ -56,6 +56,24 @@ test("split parcels preserve true checkpoints, ignore stored links and close res
   assert.equal(trackingView(order, [], order.deliveryWindows[0].end).arrival, null);
 });
 
+test("delivery stays on hold while customers can edit or a refund is pending", () => {
+  const pending = { ...order, orderStatus: "PENDING" as const, editUntil: now };
+  const before = new Date(now.getTime() - 1);
+  const cancel = { ...pending, cancellationRequestedAt: before };
+  for (const held of [trackingView(pending, [], before), trackingView(cancel, [], now)]) {
+    assert.equal(held.stage, "PLACED");
+    assert.equal(held.canSchedule, false);
+    assert.equal(held.arrival, null);
+    assert.deepEqual(held.events.map(event => event.stage), ["PLACED"]);
+  }
+  const released = trackingView(pending, [], now);
+  assert.equal(released.stage, "PREPARING");
+  assert.equal(released.canSchedule, true);
+  assert.equal(released.events.at(-1)?.at, now.toISOString());
+  const canceled = trackingView({ ...cancel, orderStatus: "CANCELED", canceledAt: now }, [], now);
+  assert.deepEqual(canceled.events.map(event => event.stage), ["PLACED", "CANCELED"]);
+});
+
 test("digital, disputed, unpaid and closed orders do not allow booking or local stage updates", () => {
   for (const row of [
     { ...order, products: [{ productType: "DIGITAL", quantity: 1 }] }, { ...order, disputedAt: now },

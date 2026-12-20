@@ -24,7 +24,7 @@ const cartLine = z.object({
   color: z.string(), size: z.string(), price: z.number(),
 });
 const proxyResponse = z.object({
-  currentCustomer: identity.optional(), me: identity.optional(), logout: z.literal(true).optional(),
+  currentCustomer: identity.extend({ isGuest: z.boolean() }).optional(), me: identity.optional(), logout: z.literal(true).optional(),
   getCart: z.object({
     totalAmount: z.number(), products: z.array(cartLine),
     savedProducts: z.array(cartLine.extend({ currentPrice: z.number().nullable() })),
@@ -146,23 +146,29 @@ try {
   await store.locator('[data-testid="login-form"][data-ready="true"]').waitFor();
   await store.locator('[name="email"]').fill(customerEmail); await store.locator('[name="password"]').fill(password);
   await Promise.all([store.waitForURL(url => !url.pathname.includes("/login"), { timeout: 90000 }), store.locator('[data-testid="login-form"] button[type="submit"]').click()]);
-  const customer = (await query(context, "http://localhost:3000", "storefront", "{currentCustomer{id}}")).currentCustomer;
-  assert.ok(customer);
+  const currentCustomer = async () => (await query(context, "http://localhost:3000", "storefront", "{currentCustomer{id isGuest}}")).currentCustomer;
+  const customer = await currentCustomer();
+  assert.ok(customer && !customer.isGuest);
   assert.equal((await query(context, "http://localhost:3001", "admin", "{me{id}}")).me?.id, String(staff._id));
   mark("Customer registration/login through storefront proxy preserves simultaneous staff session");
-  await store.goto(`http://localhost:3000/en/product-details/${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
-  await store.getByRole("heading", { name: title, exact: true }).waitFor();
-  await store.getByRole("button", { name: "Navy", exact: true }).click(); await store.getByRole("button", { name: "M", exact: true }).click();
-  await store.getByTestId("buy-now").click(); await store.waitForURL(/\/page\/account\/cart/, { timeout: 30000 });
+  const buyFixture = async (page: Page) => {
+    await page.goto(`http://localhost:3000/en/product-details/${product._id}`, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    await page.getByRole("button", { name: "Navy", exact: true }).click();
+    await page.getByRole("button", { name: "M", exact: true }).click();
+    await page.getByTestId("buy-now").click();
+    await page.waitForURL(/\/page\/account\/cart/, { timeout: 30000 });
+  };
+  await buyFixture(store);
   await store.getByText(title, { exact: true }).first().waitFor();
-  const readCart = async () => (await query(context, "http://localhost:3000", "storefront", `
+  const readCart = async (id = customer.id) => (await query(context, "http://localhost:3000", "storefront", `
     query BrowserCart($id: ID!) {
       getCart(userId: $id) {
         totalAmount
         products { ProductID quantity title color size price }
         savedProducts { ProductID quantity title color size price currentPrice }
       }
-    }`, { id: customer.id })).getCart;
+    }`, { id })).getCart;
   const variant = { ProductID: String(product._id), quantity: 1, title, size: "M", color: "Navy", price: 20 };
   assert.deepEqual(await readCart(), { totalAmount: 20, products: [variant], savedProducts: [] });
   mark("Edited product is visible to the customer and real cart uses server-discounted price");
@@ -188,7 +194,8 @@ try {
   mark("Arabic mobile storefront renders right-to-left without horizontal overflow");
   await store.screenshot({ path: resolve(evidence, "storefront-mobile-ar.png"), fullPage: true });
   await restoreInMobileCart(store, evidence);
-  assert.deepEqual(await readCart(), { totalAmount: 16, products: [{ ...variant, price: 16 }], savedProducts: [] });
+  const repricedCart = { totalAmount: 16, products: [{ ...variant, price: 16 }], savedProducts: [] };
+  assert.deepEqual(await readCart(), repricedCart);
   mark("Arabic mobile mini-cart reports the drop, returns focus on Escape and restores the same variant at its live price");
   const Order: typeof import("../API/Model/orderModel.js") = require("./dist/Model/orderModel");
   await Product.updateOne({ _id: product._id }, { $addToSet: { sizes: "L" } });
@@ -241,6 +248,32 @@ try {
   await admin.keyboard.press("Escape");
   await admin.waitForSelector('[aria-controls="admin-tools"][aria-expanded="false"]:focus', { timeout: 5000 });
   mark("Mobile account tools focus their first link and return focus on Escape");
+  // The customer cookie was cleared above. A fresh product view must be
+  // purchasable without registration, with its own server-scoped bag.
+  await buyFixture(store);
+  await store.getByTestId("cart-checkout").locator('[name="email"]').waitFor();
+  const guest = await currentCustomer();
+  assert.ok(guest?.isGuest && guest.id !== customer.id);
+  assert.deepEqual(await readCart(guest.id), repricedCart);
+  await store.goto("http://localhost:3000/ar/page/account/cart", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const checkout = store.getByTestId("cart-checkout");
+  await checkout.locator('[name="recipientFirst"]').fill("ريم");
+  await checkout.locator('[name="recipientLast"]').fill("سالم");
+  await checkout.locator('[name="email"]').fill("guest@example.invalid");
+  await checkout.locator('[name="country"]').fill("SE");
+  const postal = checkout.locator('[name="postalCode"]');
+  await postal.fill("41O01");
+  assert.equal(await postal.evaluate(input => (input as HTMLInputElement).checkValidity()), false);
+  await checkout.getByRole("button", { name: /41001/ }).click();
+  assert.equal(await postal.inputValue(), "41001");
+  const unit = checkout.locator('[name="unit"]');
+  await unit.fill("شقة ٠٤");
+  await unit.blur();
+  await store.waitForFunction(() => document.querySelector<HTMLInputElement>('[name="unit"]')?.value === "04");
+  assert.equal(await store.getByTestId("checkout-submit").isDisabled(), true);
+  await assertArabicViewport(store);
+  await store.screenshot({ path: resolve(evidence, "checkout-guest-mobile-ar.png"), fullPage: true });
+  mark("Guest bag and Arabic checkout validate the postal correction and apartment on mobile");
   assert.deepEqual(errors, [], "Browser runtime exceptions occurred"); mark("No JavaScript page exceptions in connected journeys");
   await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: true, checks, built, paymentAcceptance: false, environment: process.env.GITHUB_ACTIONS === "true" ? "GitHub CI, payments disabled" : "isolated local run, payments disabled" }, null, 2));
 } catch (cause) {

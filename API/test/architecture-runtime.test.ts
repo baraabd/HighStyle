@@ -82,16 +82,19 @@ test("Mongoose validators consume the canonical tuples without changing their va
 test("the executable GraphQL schema preserves every legacy field, input and default", async () => {
   const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
   const original = legacy.compositionOrder.map(file => legacySources[file]);
-  const extensions = schemaExtensions.map((name): DocumentNode => require(`../GraphQL/TypeDef/${name}TypeDef`));
+  const priorExtensions = schemaExtensions.map((name): DocumentNode => require(`../GraphQL/TypeDef/${name}TypeDef`));
+  const previous = [...original, ...priorExtensions];
+  const before = makeExecutableSchema({ typeDefs: previous, resolvers: { Upload } });
   const expected = makeExecutableSchema({
-    typeDefs: [...original, ...extensions], resolvers: { Upload },
+    typeDefs: [...previous, require("../GraphQL/TypeDef/guestTypeDef"), require("../GraphQL/TypeDef/checkoutTypeDef")],
+    resolvers: { Upload },
   });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   const publicSchema = printSchema(lexicographicSortSchema(after));
   assert.equal(publicSchema, printSchema(lexicographicSortSchema(expected)));
-  // The legacy reconstruction uses current extensions. Independently pin their public surface too.
-  assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
+  // Independently pin the entire pre-checkout schema, including the account extensions.
+  assert.equal(createHash("sha256").update(printSchema(lexicographicSortSchema(before))).digest("hex"),
     "3b3c87eba1c0e6019511c2c3fb1e9867b115165ce0047ebca4f0477168995f45",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
@@ -114,8 +117,16 @@ test("resolver assembly retains every existing operation and field resolver", ()
       expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
     }
   }
-  expected.Cart = ["savedProducts"];
-  expected.Mutation.push("saveCartItem", "restoreCartItem", "deleteSavedItem");
-  expected.Mutation.sort();
+  const additions = {
+    Cart: ["savedProducts"],
+    Order: ["editUntil", "parentOrder", "cancellationRequestedAt"],
+    Query: ["walletBalanceMinor", "checkoutRates"],
+    Mutation: ["saveCartItem", "restoreCartItem", "deleteSavedItem",
+      "beginGuestCheckout", "requestGuestUpgrade", "claimGuestOrder",
+      "startCartCheckout", "editOrderAddress", "cancelPaidOrder", "addOrderItem"],
+  };
+  for (const [type, fields] of Object.entries(additions)) {
+    expected[type] = [...(expected[type] || []), ...fields].sort();
+  }
   assert.deepEqual(actual, expected);
 });

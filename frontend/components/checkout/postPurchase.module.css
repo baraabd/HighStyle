@@ -1,0 +1,135 @@
+.panel, .invitation {
+  --ink: #14392f;
+  --line: #dfd7c8;
+  --bronze: #805827;
+  --danger: #923927;
+  color: var(--ink);
+  text-align: start;
+  display: grid;
+  gap: 20px;
+  min-inline-size: 0;
+  padding: clamp(18px, 4vw, 32px);
+  margin-block: 0 24px;
+  border-radius: 20px;
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.panel h2, .invitation h2 {
+  font-size: clamp(19px, 2.5vw, 25px);
+  line-height: 1.35;
+  margin: 0;
+  color: var(--ink);
+}
+.panel p, .invitation p, .closed {
+  font-size: 14px;
+  color: #58584f;
+  line-height: 1.65;
+  margin: 0;
+}
+.panel h2 + p, .invitation h2 + p { margin-block-start: 5px; }
+.panel .error, .invitation .error { color: var(--danger); }
+.heading, .invitation, .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.invitation { background: #edf2eb; border-color: #d7e1d5; margin-block: 24px 0; }
+.invitation > div { flex: 1 1 300px; }
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #e4d7bf;
+  background: #f7f0e2;
+  color: var(--bronze);
+  border-radius: 100px;
+  padding: 8px 14px;
+  font: 600 16px/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.actions, .options, .products {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+}
+.panel .action, .panel .button, .invitation .button {
+  background: var(--ink);
+  color: white;
+  border: 1px solid var(--ink);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  min-block-size: 48px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+  padding: 11px 16px;
+  text-align: center;
+}
+.panel .action { background: white; border-color: var(--line); color: var(--ink); }
+.panel .action:hover, .panel .action[aria-expanded=true] {
+  border-color: var(--ink); background: #edf2eb;
+}
+.panel .action[data-danger=true] { color: var(--danger); }
+.panel .action[data-danger=true][aria-expanded=true] { border-color: var(--danger); background: #fff0e8; }
+.panel .button[data-danger=true] { border-color: var(--danger); background: var(--danger); }
+.button:hover { filter: brightness(1.2); }
+.panel button:disabled, .invitation button:disabled { opacity: .6; cursor: wait; }
+.panel button:disabled:not([aria-busy=true]) { cursor: not-allowed; }
+.panel :is(button,input,select,a):focus-visible, .invitation button:focus-visible {
+  outline: 3px solid #9a6f37;
+  outline-offset: 3px;
+}
+.closed { padding-block: 0 20px; text-align: center; }
+.editor {
+  min-inline-size: 0;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 16px;
+}
+form.editor { border-block-start: 1px solid var(--line); padding-block-start: 20px; }
+fieldset.editor label {
+  display: grid;
+  min-inline-size: 0;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+}
+fieldset.editor :is(input[type=search],select) {
+  padding: 10px 12px;
+  color: var(--ink);
+  border: 1px solid #a69e8e;
+  min-block-size: 46px;
+  min-inline-size: 0;
+  border-radius: 10px;
+  font-size: 16px;
+  background: white;
+}
+.products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.products .product {
+  align-items: center;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  background: white;
+}
+.product img { border-radius: 6px; object-fit: cover; background: #f6f1e7; }
+.product strong { display: block; color: var(--bronze); margin-block-start: 4px; font-size: 13px; }
+.product input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.product:has(input:checked) { border-color: var(--ink); background: #edf2eb; }
+.product:has(input:disabled) { opacity: .65; cursor: not-allowed; }
+@media (max-width: 600px) {
+  .products, .actions, .options { grid-template-columns: minmax(0, 1fr); }
+  .invitation .button { width: 100%; }
+  .heading { align-items: start; }
+}

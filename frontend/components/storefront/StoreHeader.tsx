@@ -23,6 +23,7 @@ export default function StoreHeader() {
   const router = useRouter();
   const client = useApolloClient();
   const { customer, ready } = useCustomer();
+  const member = customer && !customer.isGuest;
   const [miniOwner, setMiniOwner] = useState<string>();
   const closeCart = useCallback(() => setMiniOwner(undefined), []);
   const onCartPage = router.pathname === "/[lng]/page/account/cart";
@@ -88,7 +89,9 @@ export default function StoreHeader() {
           <select id="store-language" className="hs-language" value={locale} onChange={event => changeLanguage(event.target.value)}>
             {supportedLocales.map(key => <option key={key} value={key}>{key === "ar" ? "عربي" : key.toUpperCase()}</option>)}
           </select>
-          <LocalLink className="hs-icon-button hs-account-link" href={customer ? "/page/account/profile" : "/page/account/login"} aria-label={customer ? text("account") : text("signIn")}><Icon name="user" /></LocalLink>
+          <LocalLink className="hs-icon-button hs-account-link"
+            href={member ? "/page/account/profile" : "/page/account/login"}
+            aria-label={member ? text("account") : text("signIn")}><Icon name="user" /></LocalLink>
           {customer && !onCartPage ? <button className="hs-icon-button hs-bag-link" type="button"
             data-testid="mini-cart-trigger" aria-label={bagLabel} aria-haspopup="dialog"
             aria-expanded={miniOwner === customer.id} onClick={() => setMiniOwner(customer.id)}>{bagIcon}</button>
@@ -97,7 +100,7 @@ export default function StoreHeader() {
       </div>
       {(merchantHref || gulfLink) && <div className="hs-container hs-merchant-mobile">{gulfLink}{merchantHref && <a href={merchantHref}>{merchantLabel}</a>}</div>}
       {(!ready || customer) && <div className="hs-container hs-account-row">
-        {customer && <><bdi>{customer.firstname}</bdi><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></>}
+        {customer && <><bdi>{customer.isGuest ? (locale === "ar" ? "ضيف" : locale === "sv" ? "Gäst" : "Guest") : customer.firstname}</bdi><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></>}
       </div>}
     </header>
     {customer && customer.id === miniOwner && !onCartPage && <MiniCart customerId={customer.id} close={closeCart} />}

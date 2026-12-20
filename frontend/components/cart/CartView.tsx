@@ -5,13 +5,16 @@ import useStoreText from "../storefront/useStoreText";
 import { formatMoney } from "../storefront/commerce";
 import { cartCopy } from "./copy";
 import useCart, { type CartState } from "./useCart";
-import { CartFeedback, CheckoutForm, Payment } from "./Checkout";
+import { CartFeedback } from "./Checkout";
+import CheckoutForm from "../checkout/CheckoutForm";
+import useCustomer from "../storefront/useCustomer";
 import { CartLine, SavedList } from "./CartLines";
 import { Complement, Rewards } from "./Rewards";
 import { Delivery, useEstimate } from "./Delivery";
 import css from "./cart.module.css";
 
 function ActiveCart({ cart, state, compact }: { cart: Cart; state: CartState; compact: boolean }) {
+  const { customer } = useCustomer();
   const comparison = useEstimate(cart);
   const { estimate } = comparison;
   const contents = <div className={css.items}>
@@ -21,14 +24,16 @@ function ActiveCart({ cart, state, compact }: { cart: Cart; state: CartState; co
   </div>;
   const delivery = <Delivery {...comparison} />;
   if (compact) return <>{contents}{delivery}<SavedList state={state} /></>;
-  return <CheckoutForm state={state}>
-    {contents}
-    <aside className={css.side}>
+  if (!customer || customer.id !== state.customerId) return null;
+  return <>
+    <CheckoutForm customer={customer} total={cart.totalAmount} count={cartQuantity(cart.products)}
+      busy={state.busy === "checkout"} enabled={state.checkoutEnabled} disabled={state.disabled}
+      onCheckout={state.checkout} error={state.checkoutError}>
+      {contents}
       {delivery}
-      <Payment state={state} />
-    </aside>
+    </CheckoutForm>
     <SavedList state={state} />
-  </CheckoutForm>;
+  </>;
 }
 
 function Contents({ state, compact }: { state: CartState; compact: boolean }) {
@@ -56,6 +61,7 @@ export default function CartView({ customerId, close }: { customerId: string; cl
   const { text, locale } = useStoreText();
   const copy = cartCopy(locale);
   const count = cartQuantity(state.cart?.products ?? []);
+  const heading = locale === "ar" ? "إتمام الطلب" : locale === "sv" ? "Till kassan" : "Checkout";
   const title = <>{text("bag")} <span className={css.count}>{count}</span></>;
   const contents = <>
     <CartFeedback state={state} />
@@ -77,7 +83,7 @@ export default function CartView({ customerId, close }: { customerId: string; cl
   </div>;
   return <section className={"hs-container " + css.page}>
     <div className={css.heading}>
-      <h1 id="bag-title">{title}</h1>
+      <h1 id="bag-title">{count ? heading : title}</h1>
       <LocalLink href="/#collection">{text("resume")} <Icon name="arrow" size={17} /></LocalLink>
     </div>
     {contents}

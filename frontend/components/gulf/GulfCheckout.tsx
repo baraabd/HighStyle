@@ -6,6 +6,8 @@ import useRecovery from "../storefront/useRecovery";
 import { checkoutDestination, formatMoney } from "../storefront/commerce";
 import { validId } from "../storefront/checkoutRecovery";
 import useCustomer from "../storefront/useCustomer";
+import AddressFields from "../checkout/AddressFields";
+import { emptyAddress, latinDigits, normalizeAddress, type DeliveryAddress } from "../../../API/shared/checkoutAddress.ts";
 import { QUOTES, START, type Delivery, type Item, type Quote } from "./operations";
 import { canPay, copyFor, nextAttempt, paymentOptions, paymentSelection, tapDestination, type Copy, type Country } from "./presentation";
 import css from "./gulf.module.css";
@@ -13,7 +15,9 @@ import css from "./gulf.module.css";
 import { prefixes } from "../../../API/shared/catalogMoney.ts";
 const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
 
-function DeliveryFields({ t, country }: { t: Copy; country: Country }) {
+function DeliveryFields({ locale, country }: { locale: string; country: Country }) {
+  const t = copyFor(locale);
+  const [address, setAddress] = useState<DeliveryAddress>({ ...emptyAddress, country });
   const prefix = prefixes[country];
   return <fieldset className={css.fields}>
     <legend>{t("Delivery address", "عنوان التوصيل")}</legend>
@@ -23,29 +27,25 @@ function DeliveryFields({ t, country }: { t: Copy; country: Country }) {
       <input type="tel" name="phone" required dir="ltr" autoComplete="tel" placeholder={prefix + "…"}
         pattern={`\\${prefix}[0-9]{7,10}`} title={t(`Enter ${prefix} then 7–10 digits`, `اكتب ${prefix} ثم من ٧ إلى ١٠ أرقام`)} />
     </label>
-    <label className={css.full}>{t("Street, building and unit", "الشارع والمبنى والوحدة")}
-      <input name="street" autoComplete="street-address" required maxLength={150} />
-    </label>
-    <label>{t("City", "المدينة")}<input name="city" autoComplete="address-level2" required maxLength={70} /></label>
-    <label>{t("Region", "المنطقة")}<input name="state" autoComplete="address-level1" required maxLength={70} /></label>
-    <label>{t("Postal code", "الرمز البريدي")}
-      <input name="postalCode" autoComplete="postal-code" dir="ltr" required
-        pattern={country === "SA" ? "[0-9]{5}" : "(?=.*[A-Za-z0-9])[A-Za-z0-9 \\-]{1,12}"} maxLength={country === "SA" ? 5 : 12} />
-    </label>
+    <AddressFields value={address} onChange={setAddress} locale={locale} gulf />
     {country === "SA" && <label>{t("Saudi short address", "العنوان الوطني المختصر")}
       <input name="shortAddress" required dir="ltr" placeholder="ABCD1234" maxLength={8}
-        pattern="[A-Za-z]{4}[0-9]{4}" aria-describedby="short-hint" />
+        pattern="[A-Za-z]{4}[0-9٠-٩۰-۹０-９]{4}" aria-describedby="short-hint" />
       <small id="short-hint">{t("4 Latin letters then 4 digits", "٤ أحرف إنجليزية ثم ٤ أرقام")}</small>
     </label>}
   </fieldset>;
 }
 
 function deliveryFrom(data: FormData, country: Country): Delivery {
-  const read = (field: keyof Delivery) => String(data.get(field) ?? "").trim();
+  const read = (field: keyof Delivery | "unit") => String(data.get(field) ?? "").trim();
+  const address = normalizeAddress({ country, street: read("street"), city: read("city"), state: read("state"),
+    postalCode: read("postalCode"), unit: read("unit") });
+  // The supplier reserves address_2 for the Saudi short address.
+  const street = address.unit ? address.street + ", #" + address.unit : address.street;
   return {
-    firstName: read("firstName"), lastName: read("lastName"), phone: read("phone"), street: read("street"),
-    city: read("city"), state: read("state"), postalCode: read("postalCode"),
-    ...(country === "SA" && { shortAddress: read("shortAddress").toUpperCase() }),
+    firstName: read("firstName"), lastName: read("lastName"), phone: read("phone"), street,
+    city: address.city, state: address.state, postalCode: address.postalCode,
+    ...(country === "SA" && { shortAddress: latinDigits(read("shortAddress")).toUpperCase() }),
   };
 }
 
@@ -146,7 +146,7 @@ function Payment({ customerId, item, country, locale, quantity, quote }: {
     {t("Review previous checkout first", "راجع عملية الدفع السابقة أولًا")}</Link>;
   return <form className={css.stack} onSubmit={submit} method="post" aria-busy={busy} hidden={!quote?.payable}>
     {quote && <PaymentMethods key={quote.key} methods={quote.methods} t={t} />}
-    <DeliveryFields t={t} country={country} />
+    <DeliveryFields key={country} locale={locale} country={country} />
     {error && <p className={css.error} role="alert">{t("Checkout could not start. Check your orders and refresh the quote before retrying.",
       "تعذّر بدء الدفع. تحقّق من طلباتك وحدّث عرض الشحن قبل المحاولة مجددًا.")}</p>}
     <button className="hs-button hs-button-wide" type="submit" disabled={busy}>
@@ -158,7 +158,7 @@ function Payment({ customerId, item, country, locale, quantity, quote }: {
 export default function GulfCheckout({ item, locale, country }: { item: Item; locale: string; country: Country }) {
   const t = copyFor(locale);
   const router = useRouter();
-  const session: { ready: boolean; customer: { id: string } | null } = useCustomer();
+  const session = useCustomer();
   const [quantity, setQuantity] = useState(1);
   const [quoteKey, setQuoteKey] = useState("");
   const quotes = useQuery(QUOTES, {
@@ -195,11 +195,11 @@ export default function GulfCheckout({ item, locale, country }: { item: Item; lo
         {!checkoutEnabled || !active ? <p role="status" className={css.notice}>
           {t("Online payment is unavailable for this destination.", "الدفع الإلكتروني غير متاح حاليًا لهذه الوجهة.")}
         </p> : !session.ready ? <p role="status">{t("Loading…", "جارٍ التحميل…")}</p>
-          : !session.customer ? <Link className="hs-button" href={{ pathname: `/${locale}/page/account/login`, query: { returnTo: router.asPath } }}>
+          : !session.customer || session.customer.isGuest ? <Link className="hs-button" href={{ pathname: `/${locale}/page/account/login`, query: { returnTo: router.asPath } }}>
             {t("Sign in to continue", "سجّل الدخول للمتابعة")}</Link>
             : null}
       </>}
-    {checkoutEnabled && session.ready && session.customer && <Payment
+    {checkoutEnabled && session.ready && session.customer && !session.customer.isGuest && <Payment
       key={session.customer.id} customerId={session.customer.id} item={item}
       country={country} locale={locale} quantity={quantity} quote={active} />}
   </>;

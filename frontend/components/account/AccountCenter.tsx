@@ -13,6 +13,9 @@ import TrackingPanel from "./TrackingPanel";
 import ExchangePanel from "./ExchangePanel";
 import Subscriptions from "./Subscriptions";
 import WalletPanel from "./WalletPanel";
+import PurchaseActions from "./PurchaseActions";
+import { postPurchaseText } from "../checkout/postPurchaseText";
+import { remainingSeconds } from "../checkout/orderWindow";
 
 function OrderPicker({ orders, active, section, refresh }: {
   orders: Order[]; active: Order; section: Section; refresh: () => Promise<unknown>;
@@ -44,10 +47,11 @@ function OrderPicker({ orders, active, section, refresh }: {
   </aside>;
 }
 
-function OrderCenter({ customerId }: { customerId: string }) {
-  const { t, text } = useAccountText();
+function OrderCenter({ customerId, guest }: { customerId: string; guest: boolean }) {
+  const { t, text, locale } = useAccountText();
+  const copy = postPurchaseText(locale);
   const { query } = useRouter();
-  const section = sectionOf(query.section);
+  const section = guest ? "tracking" : sectionOf(query.section);
   const { data, error, refetch } = useQuery(GET_MY_ORDERS, {
     variables: { customerId }, fetchPolicy: "no-cache", notifyOnNetworkStatusChange: false,
   });
@@ -66,25 +70,35 @@ function OrderCenter({ customerId }: { customerId: string }) {
     <LocalLink className="ac-primary" href="/#collection">{text("explore")}</LocalLink>
   </div>;
   const orderId = selected.id;
+  const canceling = selected.paymentStatus === "PAID" && !!selected.cancellationRequestedAt;
+  const showActions = guest || (section === "tracking" && (canceling || remainingSeconds(selected, Date.now()) > 0));
   return <div className="ac-layout">
     <OrderPicker orders={orders} active={selected} section={section} refresh={refetch} />
     <article className="ac-main">
       <header className="ac-row ac-summary">
-        <div><span className="ac-kicker">{text("orderReference")} · {statusText(selected.paymentStatus, text)}</span>
-          <bdi>{orderId}</bdi></div>
+        <div><span className="ac-kicker">{text("orderReference")} · {canceling ? copy.refundPending : statusText(selected.paymentStatus, text)}</span>
+          <bdi>{orderId}</bdi>
+          {selected.parentOrder && <div><LocalLink className="ac-link" href={"/page/order-success?order_id=" + selected.parentOrder}>
+            {copy.original}
+          </LocalLink></div>}
+        </div>
         <LocalLink className="ac-link" href={"/page/order-success?order_id=" + orderId}>
           {text("viewOrder")}<Icon name="arrow" size={16} />
         </LocalLink>
       </header>
-      <nav className="ac-sections" aria-label={t("خدمات الطلب", "Order services")}>
+      {!guest && <nav className="ac-sections" aria-label={t("خدمات الطلب", "Order services")}>
         {sections.map(name => <LocalLink key={name} href={accountPath(name, orderId)} shallow scroll={false}
           aria-current={name === section ? "page" : undefined}>{titles[name]}</LocalLink>)}
-      </nav>
+      </nav>}
       <div className="ac-panel" key={orderId}>
-        {section === "tracking" && <TrackingPanel orderId={orderId} />}
-        {section === "exchange" && <ExchangePanel orderId={orderId} customerId={customerId} refresh={refetch} />}
-        {section === "subscriptions" && <Subscriptions orderId={orderId} />}
-        {section === "wallet" && <WalletPanel orderId={orderId} />}
+        {showActions && <PurchaseActions key={[selected.paymentStatus, selected.orderStatus, canceling].join("-")}
+          customerId={customerId} orderId={orderId} guest={guest} refresh={refetch} />}
+        {!guest && <>
+          {section === "tracking" && !canceling && <TrackingPanel orderId={orderId} />}
+          {section === "exchange" && <ExchangePanel orderId={orderId} customerId={customerId} refresh={refetch} />}
+          {section === "subscriptions" && <Subscriptions orderId={orderId} />}
+          {section === "wallet" && <WalletPanel orderId={orderId} walletMinor={selected.walletMinor ?? 0} />}
+        </>}
       </div>
     </article>
   </div>;
@@ -94,16 +108,17 @@ export default function AccountCenter({ profile = false }: { profile?: boolean }
   const { t, text, locale } = useAccountText();
   const { ready, customer } = useCustomer();
   const router = useRouter();
+  const guest = Boolean(customer?.isGuest);
   const returnTo = router.isReady ? router.asPath : "/" + locale + "/page/account/orders";
   return <CommonLayout title={profile ? text("account") : text("orders")}>
     <section className="hs-container ac-center">
       <header className="ac-head">
         <div>
           <span className="ac-kicker" dir="ltr">HIGHSTYLE &nbsp; / &nbsp; MAISON</span>
-          <h1>{profile ? text("account") : t("مركز الطلبات", "Order centre")}</h1>
-          {customer && <p><bdi>{customer.firstname} {customer.lastname}</bdi>{profile && <> · <bdi>{customer.email}</bdi></>}</p>}
+          <h1>{guest ? text("orders") : profile ? text("account") : t("مركز الطلبات", "Order centre")}</h1>
+          {customer && !guest && <p><bdi>{customer.firstname} {customer.lastname}</bdi>{profile && <> · <bdi>{customer.email}</bdi></>}</p>}
         </div>
-        {customer && <nav aria-label={text("account")}>
+        {customer && !guest && <nav aria-label={text("account")}>
           <LocalLink className="ac-link" href={profile ? "/page/account/forget-pwd" : "/page/account/profile"}>
             {profile ? text("forgot") : text("account")}
           </LocalLink>
@@ -114,7 +129,7 @@ export default function AccountCenter({ profile = false }: { profile?: boolean }
         <LocalLink className="ac-primary" href={"/page/account/login?returnTo=" + encodeURIComponent(returnTo)}>
           {text("signIn")}
         </LocalLink>
-      </div> : <OrderCenter key={customer.id} customerId={customer.id} />}
+      </div> : <OrderCenter key={customer.id} customerId={customer.id} guest={guest} />}
     </section>
   </CommonLayout>;
 }

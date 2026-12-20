@@ -56,7 +56,8 @@ export = {
       if (!Array.isArray(input.products) || !input.products.length) throw new CustomError("Cart products are required", 400);
       let cart;
       try {
-        cart = await Cart.findOneAndUpdate({ userId }, { $setOnInsert: { userId, products: [], totalAmount: 0 } }, { returnDocument: "after", upsert: true, runValidators: true });
+        const guestExpiry = context.user?.isGuest ? { guestExpiresAt: new Date(Date.now() + 48 * 3600_000) } : {};
+        cart = await Cart.findOneAndUpdate({ userId }, { $setOnInsert: { userId, products: [], totalAmount: 0, ...guestExpiry } }, { returnDocument: "after", upsert: true, runValidators: true });
       } catch (error) {
         if (!(error instanceof Error && "code" in error && error.code === 11000)) throw error;
         cart = await Cart.findOne({ userId });

@@ -7,6 +7,7 @@ export type Identity = {
   user?: {
     _id?: unknown;
     role?: string;
+    isGuest?: boolean;
     email?: string;
     company?: unknown;
     permissions?: readonly unknown[];

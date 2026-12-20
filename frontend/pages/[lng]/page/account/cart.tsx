@@ -13,10 +13,10 @@ export default function CartPage() {
     {!ready ? <div className="hs-empty" role="status">{text("bag")}…</div>
       : customer ? <CartView key={customer.id} customerId={customer.id} />
       : <section className="hs-container hs-empty hs-page-space">
-        <Icon name="bag" size={48} /><h1>{text("signInBag")}</h1><p>{text("signInBagBody")}</p>
-        <LocalLink href={"/page/account/login?returnTo=" + returnTo} className="hs-button">
-          {text("signIn")}<Icon name="arrow" />
-        </LocalLink>
+        <Icon name="bag" size={48} /><h1>{text("emptyBag")}</h1>
+        <p>{locale === "ar" ? "أضف قطعك المفضلة وتابع الشراء كضيف." : locale === "sv" ? "Lägg till varor och handla som gäst." : "Add a piece to check out as a guest."}</p>
+        <LocalLink href="/#collection" className="hs-button">{text("explore")}<Icon name="arrow" /></LocalLink>
+        <LocalLink href={"/page/account/login?returnTo=" + returnTo} className="hs-text-button">{text("signIn")}</LocalLink>
       </section>}
   </CommonLayout>;
 }

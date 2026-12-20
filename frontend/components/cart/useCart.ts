@@ -5,8 +5,8 @@ import {
   cartLine, CREATE_ADD_TO_CART, DELETE_CART_ITEM, DELETE_SAVED_ITEM, RESTORE_CART_ITEM,
   SAVE_CART_ITEM, UPDATE_CART_ITEM,
 } from "../../GraphQL/Mutations/cartMutations";
-import { CANCEL_CHECKOUT, CREATE_ORDER } from "../../GraphQL/Mutations/orderMutations";
-import type { Address } from "../../GraphQL/Queries/orderQueries";
+import { CANCEL_CHECKOUT, CREATE_ORDER, type CheckoutDetails } from "../../GraphQL/Mutations/orderMutations";
+import { isValidAddress } from "../../../API/shared/checkoutAddress.ts";
 import { checkoutDestination, type Product } from "../storefront/commerce";
 import { validId } from "../storefront/checkoutRecovery";
 import useRecovery from "../storefront/useRecovery";
@@ -31,6 +31,7 @@ export default function useCart(customerId: string) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [notice, setNotice] = useState("");
   const [failure, setFailure] = useState("");
+  const [checkoutError, setCheckoutError] = useState("");
   const pending = useRef(false);
   const { data, error, loading, refetch } = useQuery(GET_CART, {
     variables: { userId: customerId }, fetchPolicy: "network-only", notifyOnNetworkStatusChange: true,
@@ -47,6 +48,7 @@ export default function useCart(customerId: string) {
       pending.current = false;
       setBusy(null);
       setFailure("");
+      setCheckoutError("");
       refresh();
     };
     document.addEventListener("visibilitychange", refresh);
@@ -65,6 +67,7 @@ export default function useCart(customerId: string) {
     setBusy(action);
     setFailure("");
     setNotice("");
+    setCheckoutError("");
     try {
       const message = await operation();
       if (action === "checkout") return;
@@ -72,7 +75,8 @@ export default function useCart(customerId: string) {
       setNotice(message);
     } catch {
       const key = { cancel: "cancelError", checkout: "checkoutError", edit: "updateError", add: "addError" };
-      setFailure(text(key[action]));
+      if (action === "checkout") setCheckoutError(text(key[action]));
+      else setFailure(text(key[action]));
       if (action === "cancel") void recovery.refetch().catch(() => undefined);
       if (action === "edit" || action === "add") void refetch().catch(() => undefined);
     }
@@ -103,16 +107,16 @@ export default function useCart(customerId: string) {
     });
   }
 
-  function checkout(shippingAddress: Address) {
+  async function checkout(details: CheckoutDetails) {
     if (!checkoutEnabled || !cart?.products.length) return;
-    if (Object.values(shippingAddress).some(value => !value)) {
+    if (!isValidAddress(details.shippingAddress)) {
       setFailure(text("addressRequired"));
       return;
     }
     return run("checkout", async () => {
-      const variables = { customerId, cartId: cart.id, shippingAddress, locale };
+      const variables = { customerId, cartId: cart.id, ...details, locale };
       const result = await client.mutate({ mutation: CREATE_ORDER, variables });
-      const order = result.data?.AddOrder;
+      const order = result.data?.startCartCheckout;
       if (!validId(order?.order)) throw new Error("Missing order reference");
       await recovery.persist(order.order);
       const destination = checkoutDestination(order.paymentIntentClientSecret);
@@ -135,7 +139,7 @@ export default function useCart(customerId: string) {
   }
 
   return {
-    cart, customerId, loading, error, refetch, recovery, notice, failure, busy,
+    cart, customerId, loading, error, refetch, recovery, notice, failure, checkoutError, busy,
     disabled: !!busy || loading || recovery.blocked, checkoutEnabled, checkout, cancel, change, add,
   };
 }

@@ -5,7 +5,11 @@ import { type Identity, requireCustomer, objectId } from "../../Security/access"
 import { createCheckout, type CheckoutInput } from "../../Services/checkout";
 import { cancelCheckout } from "../../Services/reservationReconciliation";
 
-const summary = "_id bgOrderId finalTotal currency inventoryStatus reservationExpiresAt paymentStatus orderStatus createdAt updatedAt";
+import { walletBalanceMinor } from "../../Services/wallet";
+import { checkoutRates } from "../../Services/checkoutRates";
+import { editOrderAddress, addOrderItem, cancelPaidOrder } from "../../Services/orderGrace";
+
+const summary = "_id editUntil parentOrder cancellationRequestedAt walletMinor bgOrderId finalTotal currency inventoryStatus reservationExpiresAt paymentStatus orderStatus createdAt updatedAt";
 
 // Keep fragments conservative. A detail field selected under an alias or by
 // another merged field must remain available regardless of the list defaults.
@@ -25,8 +29,21 @@ function projection(info?: GraphQLResolveInfo) {
   return [summary, ...details].join(" ");
 }
 
+type OrderDocument = InstanceType<typeof Order>;
+type Reference = { orderId: string };
+function orderResponse(order: OrderDocument, context: Identity) {
+  return { ...order.toObject(), id: String(order._id), user: context.user };
+}
+
 export = {
+  Order: {
+    editUntil: (row: Pick<OrderDocument, "editUntil">) => row.editUntil?.toISOString() ?? null,
+    cancellationRequestedAt: (row: Pick<OrderDocument, "cancellationRequestedAt">) => row.cancellationRequestedAt?.toISOString() ?? null,
+    parentOrder: (row: Pick<OrderDocument, "parentOrder">) => row.parentOrder?.toString() ?? null,
+  },
   Query: {
+    walletBalanceMinor: (_: unknown, _args: unknown, context: Identity) => walletBalanceMinor(context),
+    checkoutRates: () => checkoutRates(),
     GetMyOrder: async (_: unknown, { customerId, orderId }: { customerId: string; orderId?: string }, context: Identity, info?: GraphQLResolveInfo) => {
       const customer = requireCustomer(context, customerId);
       const filter = { customer, ...(orderId == null ? {} : { _id: objectId(orderId, "Order") }) };
@@ -36,10 +53,14 @@ export = {
   },
   Mutation: {
     AddOrder: (_: unknown, args: CheckoutInput, context: Identity) => createCheckout(args, context),
-    cancelCheckout: async (_: unknown, { orderId }: { orderId: string }, context: Identity) => {
-      const order = await cancelCheckout(orderId, context);
-      return { ...order.toObject(), id: String(order._id), user: context.user };
-    },
+    startCartCheckout: (_: unknown, args: CheckoutInput, context: Identity) => createCheckout(args, context),
+    editOrderAddress: async (_: unknown, args: Reference & { shippingAddress: unknown }, context: Identity) =>
+      orderResponse(await editOrderAddress(args.orderId, args.shippingAddress, context), context),
+    addOrderItem: (_: unknown, args: Parameters<typeof addOrderItem>[0], context: Identity) => addOrderItem(args, context),
+    cancelPaidOrder: async (_: unknown, { orderId }: Reference, context: Identity) =>
+      orderResponse(await cancelPaidOrder(orderId, context), context),
+    cancelCheckout: async (_: unknown, { orderId }: Reference, context: Identity) =>
+      orderResponse(await cancelCheckout(orderId, context), context),
     deleteOldPendingOrders: async () => {
       throw new CustomError("Orders are audit records and cannot be deleted through the public API", 403);
     },

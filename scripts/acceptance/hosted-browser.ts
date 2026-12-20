@@ -96,11 +96,11 @@ export async function payInBrowser(playwright: Engines, config: ClientConfig, cu
   try {
     await shopJourney(page, config, customer, product);
     ensure(await page.getByTestId('checkout-submit').isEnabled(), 'Hosted checkout is disabled or its delivery form is incomplete');
-    const responsePromise = page.waitForResponse(response => /\bAddOrder\b/.test(response.request().postData() || '') && response.request().method() === 'POST');
+    const responsePromise = page.waitForResponse(response => /\bstartCartCheckout\b/.test(response.request().postData() || '') && response.request().method() === 'POST');
     await page.getByTestId('checkout-submit').click();
     const result = parseGraphql(await (await responsePromise).json());
-    ensure(!result.errors && result.data?.AddOrder?.order, 'Browser checkout did not create an order');
-    const checkout = result.data.AddOrder;
+    ensure(!result.errors && result.data?.startCartCheckout?.order, 'Browser checkout did not create an order');
+    const checkout = result.data.startCartCheckout;
     const url = new URL(checkout.paymentIntentClientSecret);
     ensure(url.protocol === 'https:' && url.hostname === 'checkout.stripe.com', 'Browser did not receive an official Stripe hosted Checkout URL');
     await page.waitForURL(current => current.origin === 'https://checkout.stripe.com', { timeout: 45_000 });

@@ -1,6 +1,6 @@
 import { gql, type TypedDocumentNode } from "@apollo/client";
 
-export type Customer = { id: string; email: string; firstname: string | null; lastname: string | null };
+export type Customer = { isGuest?: boolean; id: string; email: string; firstname: string | null; lastname: string | null };
 type Registration = { firstname: string; lastname: string; email: string };
 
 export const REGISTER_USER: TypedDocumentNode<{ createCustomer: Customer }, { input: Registration; password: string }> = gql`

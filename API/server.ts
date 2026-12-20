@@ -54,11 +54,17 @@ async function startServer() {
   }
   let reservationTimer: NodeJS.Timeout | undefined;
   if (process.env.PAYMENTS_ENABLED === "true") {
+    const { processGraceRefunds }: typeof import("./Services/graceRefunds") = require("./Services/graceRefunds");
     let reconciling = false;
     const reconcile = async () => {
       if (reconciling) return;
       reconciling = true;
-      try { await require("./Services/reservationReconciliation").reconcileReservations({ limit: 20 }); }
+      try {
+        await Promise.all([
+          require("./Services/reservationReconciliation").reconcileReservations({ limit: 20 }),
+          processGraceRefunds(),
+        ]);
+      }
       catch (error) { console.error("Inventory reconciliation failed", error instanceof Error && "code" in error ? error.code : "UNAVAILABLE"); }
       finally { reconciling = false; }
     };

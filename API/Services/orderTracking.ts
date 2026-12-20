@@ -10,14 +10,16 @@ import Order = require("../Model/orderModel");
 import Shipments = require("../Model/shipmentModel");
 import { objectId } from "../Security/access";
 import CustomError = require("../Utilities/CustomError");
+import { fulfillmentOnHold } from "./gracePolicy";
 
 const projection = "orderStatus paymentStatus products.productType products.quantity bgOrderId disputedAt " +
-  "createdAt updatedAt inventoryCommittedAt shippedAt deliveredAt canceledAt deliveryRevision deliveryWindows";
+  "createdAt updatedAt inventoryCommittedAt editUntil cancellationRequestedAt shippedAt deliveredAt canceledAt deliveryRevision deliveryWindows";
 type OrderRow = {
   _id: unknown; orderStatus: OrderStatus; paymentStatus: PaymentStatus;
   products: { productType?: string; quantity: number }[];
   bgOrderId?: number; disputedAt?: Date; createdAt: Date; updatedAt: Date;
   inventoryCommittedAt?: Date; shippedAt?: Date; deliveredAt?: Date; canceledAt?: Date;
+  editUntil?: Date; cancellationRequestedAt?: Date;
   deliveryRevision?: number; deliveryWindows?: DeliveryWindow[];
 };
 type Parcel = Shipment & { updatedAt: Date };
@@ -35,14 +37,16 @@ function currentStage(order: OrderRow, shipments: Parcel[]) {
   return ["PENDING", "FAILED"].includes(order.paymentStatus) ? "PAYMENT_PENDING" : "PREPARING";
 }
 
-function timeline(order: OrderRow, shipments: Parcel[]) {
+function timeline(order: OrderRow, shipments: Parcel[], now: Date) {
   const events = new Map<string, Date>();
   function add(stage: string, at?: Date) {
     const prior = events.get(stage);
     if (at && (!prior || at < prior)) events.set(stage, at);
   }
   add("PLACED", order.createdAt);
-  add("PREPARING", order.inventoryCommittedAt);
+  if (!order.cancellationRequestedAt && order.inventoryCommittedAt && (!order.editUntil || order.editUntil <= now)) {
+    add("PREPARING", order.editUntil ?? order.inventoryCommittedAt);
+  }
   if (!shipments.length) add("IN_TRANSIT", order.shippedAt);
   for (const parcel of shipments) {
     for (const stage of statuses) if (stage !== "DELIVERED") add(stage, parcel[stamps[stage]]);
@@ -58,9 +62,10 @@ function windowView(slot: DeliveryWindow) {
 }
 
 export function trackingView(order: OrderRow, shipments: Parcel[], now: Date) {
-  const stage = currentStage(order, shipments);
+  const held = fulfillmentOnHold(order, now);
+  const stage = held ? "PLACED" : currentStage(order, shipments);
   const isPhysical = order.products.some(line => line.productType === "PHYSICAL");
-  const open = isPhysical && !order.disputedAt && ["PENDING", "SHIPPED"].includes(order.orderStatus)
+  const open = isPhysical && !held && !order.disputedAt && ["PENDING", "SHIPPED"].includes(order.orderStatus)
     && ["PAID", "CASH_ON_DELIVERY"].includes(order.paymentStatus);
   const canSchedule = open && !shipments.some(row => ["OUT_FOR_DELIVERY", "DELIVERED"].includes(row.status));
   const canRecordStage = open && !order.bgOrderId && order.orderStatus === "SHIPPED" && shipments.length <= 1;
@@ -71,7 +76,7 @@ export function trackingView(order: OrderRow, shipments: Parcel[], now: Date) {
   const slots = canSchedule ? availableWindows(schedule, now).map(windowView) : [];
   return {
     orderId: String(order._id), orderStatus: order.orderStatus, stage, isPhysical, revision: order.deliveryRevision ?? 0,
-    updatedAt: order.updatedAt.toISOString(), events: timeline(order, shipments),
+    updatedAt: order.updatedAt.toISOString(), events: timeline(order, shipments, now),
     shipments: shipments.map(row => ({ ...row, trackingUrl: trackingUrl(row.carrier, row.trackingNumber) })),
     arrival: open && booked && booked.end > now ? windowView(booked) : null,
     slots, canSchedule, canReschedule: slots.length > 0, canRecordStage, allowedStages,

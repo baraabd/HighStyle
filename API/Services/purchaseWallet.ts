@@ -63,7 +63,7 @@ function purchaseInvoice(order: Purchase) {
     amountMinor, shippingMinor, dutyMinor, taxMinor,
     issuerName: invoiceIssuer?.name, issuerAddress: invoiceIssuer?.address, issuerTaxId: invoiceIssuer?.taxId,
     buyerName: [order.recipientFirst, order.recipientLast].filter(Boolean).join(" ") || null,
-    buyerAddress: [shippingAddress?.street, shippingAddress?.city, shippingAddress?.state,
+    buyerAddress: [shippingAddress?.street, shippingAddress?.unit && "#" + shippingAddress.unit, shippingAddress?.city, shippingAddress?.state,
       shippingAddress?.postalCode, shippingAddress?.country].filter(Boolean).join(", ") || null,
     buyerEmail: order.checkoutEmail,
   };
