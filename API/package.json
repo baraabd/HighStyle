@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "main": "dist/server.js",
+  "type": "commonjs",
   "scripts": {
     "start": "node dist/server.js",
     "test": "node --test dist/test/*.test.js",

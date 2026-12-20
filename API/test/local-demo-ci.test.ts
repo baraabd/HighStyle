@@ -4,8 +4,23 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
-import { assertTestServer, browserUri, demoCiTarget, CI_URI, DEMO_URI, isolatedEnvironment, ownerFile } from "./helpers/demo-ci-target";
+import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+import { assertTestServer, browserUri, demoCiTarget, CI_URI, DEMO_URI, isolatedEnvironment, ownerFile } from "../shared/demo-ci-target.js";
 const env = { GITHUB_ACTIONS: "true", CI: "true", RUN_DB_TESTS: "true", MONGODB_TEST_URI: CI_URI };
+
+test("shared TypeScript sources and compiled modules have explicit Node formats", () => {
+  const api = join(__dirname, "../..");
+  for (const name of ["catalogMoney", "demo-ci-target"]) {
+    const source = pathToFileURL(join(api, "shared", name + ".ts")).href;
+    const compiled = join(api, "dist/shared", name + ".js");
+    const child = spawnSync(process.execPath, [
+      "--experimental-strip-types", "--import", source, "--require", compiled, "-",
+    ], { input: "", encoding: "utf8", env: isolatedEnvironment(process.env) });
+    assert.equal(child.status, 0, child.stderr);
+    assert.doesNotMatch(child.stderr, /MODULE_TYPELESS_PACKAGE_JSON|Reparsing as ES module/);
+  }
+});
 
 test("isolated children inherit only tool paths and safe system settings", () => {
   const profile = isolatedEnvironment({
@@ -57,10 +72,10 @@ test("isolated launcher requires a private temporary marker, exact PID and actua
   ]) assert.throws(() => demoCiTarget({ ...isolated, ...patch }), /Invalid isolated/);
   const parsed = { net: { bindIp: "127.0.0.1", port: 27017 }, replication: { replSet: "rs0" }, storage: { dbPath: path } };
   const server = (pid: number, overrides: Partial<typeof parsed> = {}) => ({
-    command: async (request: Record<string, number>) => request.serverStatus ? { pid } : { parsed: { ...parsed, ...overrides } },
+    command: async (request: Record<string, number>) => request.serverStatus ? { pid, version: "8.0.40" } : { parsed: { ...parsed, ...overrides } },
   });
   assert.equal(demoCiTarget(isolated), DEMO_URI);
-  await assertTestServer(server(123), isolated);
+  assert.equal(await assertTestServer(server(123), isolated), "8.0.40");
   await assertTestServer(server(123), isolated, "browser");
   await assert.rejects(assertTestServer(server(234), isolated), /foreign MongoDB/);
   for (const mismatch of [

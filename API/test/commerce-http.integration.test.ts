@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { graphqlResponse } from "./helpers/responses";
-import { CI_URI } from "./helpers/demo-ci-target";
+import { CI_URI } from "../shared/demo-ci-target.js";
 import stripeClient = require("../Services/stripeClient");
 import { fakeSession, type CheckoutOptions, type CheckoutParams, type FakeSession } from "./helpers/stripe";
 import { disposableDatabase } from "./helpers/database";

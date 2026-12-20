@@ -10,7 +10,7 @@ import { QUOTES, START, type Delivery, type Item, type Quote } from "./operation
 import { canPay, copyFor, nextAttempt, paymentOptions, paymentSelection, tapDestination, type Copy, type Country } from "./presentation";
 import css from "./gulf.module.css";
 
-import { prefixes } from "../../../API/Domain/catalogMoney.ts";
+import { prefixes } from "../../../API/shared/catalogMoney.ts";
 const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
 
 function DeliveryFields({ t, country }: { t: Copy; country: Country }) {

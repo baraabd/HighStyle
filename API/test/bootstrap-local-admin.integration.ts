@@ -1,4 +1,4 @@
-// This integration test is run only on a disposable MongoDB 7 replica set in CI.
+// This integration test is run only on a disposable MongoDB 8 replica set in CI.
 // It creates random, never-printed test credentials in highstyle_dev on port 27018.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";

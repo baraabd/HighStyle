@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
-import { CI_URI } from "./demo-ci-target";
+import { CI_URI } from "../../shared/demo-ci-target.js";
 
 // Allocate one database per suite. Never clear a database provided by the caller.
 export async function disposableDatabase() {

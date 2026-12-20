@@ -22,6 +22,17 @@ for (const name of workflows) {
   });
 }
 
+test('database tests and offline tools share one pinned MongoDB 8 image', () => {
+  const image = readFileSync(new URL('.mongo-image', root), 'utf8').trim();
+  assert.match(image, /^mongo:8\.\d+\.\d+@sha256:[a-f0-9]{64}$/);
+  for (const [file, count] of [['connected-browser', 1], ['security-validation', 2], ['source-provenance', 1]] as const) {
+    const yaml = readFileSync(new URL(`.github/workflows/${file}.yml`, root), 'utf8');
+    const commands = yaml.split(/\r?\n/).filter(line => /^\s*docker (run|create)\b/.test(line));
+    assert.equal(commands.length, count, file);
+    for (const command of commands) assert.ok(command.includes('"$(cat .mongo-image)"'), file);
+  }
+});
+
 for (const path of ['vercel.json', 'frontend/vercel.json', 'backend/vercel.json', 'API/vercel.json']) {
   test(`${path}: Git auto-deploy is disabled`, () => {
     const configuration = JSON.parse(readFileSync(new URL(path, root), 'utf8'));

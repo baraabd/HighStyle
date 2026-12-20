@@ -1,4 +1,4 @@
-import { CI_URI } from "./helpers/demo-ci-target";
+import { CI_URI } from "../shared/demo-ci-target.js";
 import { disposableDatabase } from "./helpers/database";
 import { test } from "node:test";
 import assert from "node:assert/strict";

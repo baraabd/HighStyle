@@ -55,8 +55,9 @@ Stripe checkout or provider acceptance.
 
 ### Isolated local acceptance with a fresh MongoDB process
 
-From a clean checkout, install the four lockfiles as above. MongoDB Server 7
-must be available as a local executable. Supply its absolute path. Leave
+From a clean checkout, install the four lockfiles as above. Use MongoDB Server
+8.0.40 as a local executable. The CI and new Docker development instances share
+the exact image digest in `.mongo-image`. Supply the executable's absolute path. Leave
 `127.0.0.1:27017` free. Keep a separate development database on 27018.
 Do not start a development server or a second acceptance runner on the same ports.
 For example, in Windows PowerShell with the tools on PATH:
@@ -78,6 +79,23 @@ $env:MONGODUMP_BIN = (Get-Command mongodump.exe -ErrorAction Stop).Source
 $env:MONGORESTORE_BIN = (Get-Command mongorestore.exe -ErrorAction Stop).Source
 npm.cmd run test:isolated -- all
 ```
+
+Native MongoDB is the default. In a Linux x64 sandbox without
+`/sys/devices/system/cpu/possible`, MongoDB 8 can exit in
+`NumPossibleCPUsNoCache` before listening. In that case, keep `MONGOD_BIN`
+pointing to the official MongoDB executable and opt into a locally installed
+QEMU user-mode binary for the test process only.
+
+```bash
+MONGOD_QEMU_BIN="$(command -v qemu-x86_64)" npm run test:isolated -- all
+```
+
+The runner supplies the current CPU affinity from `/proc/self/status` in a
+private guest directory and removes it with the test database. It checks the
+same PID, binding, data path and replica set as a native run. The verified
+server version and launch mode appear in the log. Emulated timings are for
+functional checks only. Windows, ordinary Linux hosts and the pinned CI
+containers do not need QEMU.
 
 The full run starts both freshly built Next apps locally. It checks session separation,
 a merchant edit, storefront cart and images through the API. The recovery drill

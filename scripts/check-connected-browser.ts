@@ -1,4 +1,4 @@
-import { assertTestServer, demoCiTarget } from "../API/test/helpers/demo-ci-target.ts";
+import { assertTestServer, demoCiTarget } from "../API/shared/demo-ci-target.ts";
 import { waitForLoginHydration } from "./browser-login.ts";
 /** Real local Next.js + API + MongoDB acceptance. Never targets a hosted deployment. */
 import assert from "node:assert/strict";

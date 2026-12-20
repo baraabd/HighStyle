@@ -55,7 +55,7 @@ jobs:
           tar -czf "$RUNNER_TEMP/highstyle-offline-tools/root-dependencies.tar.gz" node_modules
           cp package-lock.json "$RUNNER_TEMP/highstyle-offline-tools/root-package-lock.json"
           tar -czf "$RUNNER_TEMP/highstyle-offline-tools/api-dependencies.tar.gz" -C API node_modules
-          docker create --name highstyle-tools mongo@sha256:9cd8fe3671ece58fce719a18daf16aab516a971f5f5ba59bed330ae10778c20f
+          docker create --name highstyle-tools "$(cat .mongo-image)"
           trap 'docker rm --force highstyle-tools >/dev/null 2>&1 || true' EXIT
           docker cp highstyle-tools:/usr/bin/mongod "$RUNNER_TEMP/highstyle-offline-tools/mongod"
           gzip "$RUNNER_TEMP/highstyle-offline-tools/mongod"

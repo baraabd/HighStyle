@@ -6,7 +6,7 @@ import { configuration as tapConfiguration } from "./tap/config";
 import { stripeCheckoutReady } from "../Services/stripeClient";
 
 import CustomError = require("../Utilities/CustomError");
-import { countries, currencies, scaleFor, type Country } from "../Domain/catalogMoney";
+import { countries, currencies, scaleFor, type Country } from "../shared/catalogMoney.js";
 export { scaleFor };
 
 export const country = z.enum(countries);

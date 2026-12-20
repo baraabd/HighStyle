@@ -1,6 +1,6 @@
 import { secureLink } from "../storefront/commerce.ts";
 
-import { countries, currencies, scaleFor, type Country } from "../../../API/Domain/catalogMoney.ts";
+import { countries, currencies, scaleFor, type Country } from "../../../API/shared/catalogMoney.ts";
 import type { Journey, Quote } from "./operations";
 export { countries, type Country };
 export type Copy = (english: string, arabic: string) => string;

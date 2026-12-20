@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { check, scaleFor } from "../pricing";
 
-import { currencies } from "../../Domain/catalogMoney";
+import { currencies } from "../../shared/catalogMoney.js";
 export const currency = z.enum(Object.values(currencies));
 export const orderId = z.string().regex(/^[a-f0-9]{24}$/);
 export const chargeId = z.string().regex(/^chg_[A-Za-z0-9_]{1,120}$/);
