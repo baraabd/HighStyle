@@ -60,7 +60,8 @@ async function shopJourney(page: Page, config: ClientConfig, customer: Customer,
   for (const options of await page.locator('fieldset.hs-options').all()) await options.locator('button').first().click();
   await page.getByTestId('add-to-cart').click();
   await poll(async () => page.locator('.hs-count').first().textContent().catch(() => ''), value => Number(value) >= 1, 'cart updated after adding product', { timeout: 20_000 });
-  await page.locator('a.hs-bag-link').click();
+  await page.getByTestId('mini-cart-trigger').click();
+  await page.getByRole('dialog').getByTestId('view-cart').click();
   await page.waitForURL(url => url.pathname === '/en/page/account/cart');
   await page.getByTestId('checkout-submit').waitFor({ state: 'visible' });
   ensure((await page.locator('body').innerText()).includes(product.title), 'The added product was not shown in the browser cart');

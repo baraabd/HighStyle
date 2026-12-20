@@ -1,28 +1,48 @@
 import Cart = require("../../Model/cartModel");
 import CustomError = require("../../Utilities/CustomError");
 import { type Identity, requireCustomer, requireOwnership, objectId } from "../../Security/access";
-import { savePriced } from "../../Services/cart";
-import { type priceCart, quantity } from "../../Services/catalogPricing";
+import { persist, savePriced } from "../../Services/cart";
+import { MAX_CART_LINES, type priceCart, quantity, watchSavedLines } from "../../Services/catalogPricing";
 
+type CartDocument = InstanceType<typeof Cart>;
 type CartLine = { cartId: string; productId: string };
 type NewCart = { input: { userId: string; products: Parameters<typeof priceCart>[0] } };
 
-async function changeLine({ cartId, productId }: CartLine, count: number, context: Identity) {
-  quantity(count, true);
+type Edit = number | "save" | "restore" | "dismiss";
+
+async function changeLine({ cartId, productId }: CartLine, edit: Edit, context: Identity) {
+  if (typeof edit === "number") quantity(edit, true);
   const customerId = requireCustomer(context);
   const cart = await Cart.findById(objectId(cartId, "Cart"));
   if (!cart) throw new CustomError("Cart not found", 404);
   requireOwnership(cart.userId, customerId);
   const id = objectId(productId, "Cart line");
-  const lines = cart.products.map(item => item.toObject());
-  const index = lines.findIndex(item => String(item._id) === id);
+  const active = cart.products.map(item => item.toObject());
+  const fromSaved = edit === "restore" || edit === "dismiss";
+  const source = fromSaved ? cart.savedProducts : active;
+  const index = source.findIndex(item => String(item._id) === id);
   if (index < 0) throw new CustomError("Cart line not found", 404);
-  if (count === 0) lines.splice(index, 1);
-  else lines[index].quantity = count;
-  return savePriced(cart, lines);
+
+  if (fromSaved) {
+    const [saved] = cart.savedProducts.splice(index, 1);
+    if (edit === "dismiss") return persist(cart);
+    // Reprice and check the entire active cart before persisting either list.
+    active.push(saved.toObject());
+  } else if (edit === "save") {
+    if (cart.savedProducts.length >= MAX_CART_LINES) throw new CustomError("Saved list is full", 409);
+    cart.savedProducts.push(active.splice(index, 1)[0]);
+  } else if (edit === 0) active.splice(index, 1);
+  else active[index].quantity = edit;
+  return savePriced(cart, active);
 }
 
 export = {
+  Cart: {
+    savedProducts: (cart: CartDocument, _: unknown, context: Identity) => {
+      requireCustomer(context, cart.userId);
+      return watchSavedLines(cart.savedProducts.map(item => item.toObject()), cart.products);
+    },
+  },
   Query: {
     getCart: async (_: unknown, { userId }: { userId: string }, context: Identity) => {
       requireCustomer(context, userId);
@@ -46,5 +66,8 @@ export = {
     },
     updateCart: (_: unknown, args: CartLine & { newQuantity: number }, context: Identity) => changeLine(args, args.newQuantity, context),
     deleteCart: (_: unknown, args: CartLine, context: Identity) => changeLine(args, 0, context),
+    saveCartItem: (_: unknown, args: CartLine, context: Identity) => changeLine(args, "save", context),
+    restoreCartItem: (_: unknown, args: CartLine, context: Identity) => changeLine(args, "restore", context),
+    deleteSavedItem: (_: unknown, args: CartLine, context: Identity) => changeLine(args, "dismiss", context),
   },
 };

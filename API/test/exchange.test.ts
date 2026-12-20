@@ -97,6 +97,7 @@ test("the return and immediate replacement commit once, respect holds and use is
   assert.equal(replacement.orderStatus, "PENDING");
   assert.equal(replacement.exchange?.status, "REQUESTED");
   assert.equal(replacement.inventoryStatus, "COMMITTED");
+  assert.ok(replacement.inventoryCommittedAt && replacement.createdAt <= replacement.inventoryCommittedAt);
   assert.equal(replacement.amountMinor, 0);
   assert.equal(replacement.paymentIntentId, undefined);
   assert.equal(replacement.products[0].size, "S");

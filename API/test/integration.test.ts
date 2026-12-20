@@ -48,6 +48,7 @@ const resolvers: {
   };
   Mutation: {
     createCart: Resolver<CartSnapshot>; updateCart: Resolver; deleteCart: Resolver;
+    saveCartItem: Resolver; restoreCartItem: Resolver; deleteSavedItem: Resolver;
     addToFavourite: Resolver; writeReview: Resolver; resetPassword: Resolver;
     updateOrderStatus: Resolver; updateTransactionStatus: Resolver;
     updatePhysicalProduct: Resolver; deletePhysicalProduct: Resolver; suggestPhysicalProduct: Resolver;
@@ -123,6 +124,8 @@ dbtest("customer isolation protects cart, orders, favourites and reviews", async
     () => resolvers.Query.GetMyOrder(null, { customerId: a.userId }, b),
     () => resolvers.Mutation.updateCart(null, { cartId: String(cart._id), productId: String(cart.products[0]._id), newQuantity: 1 }, b),
     () => resolvers.Mutation.deleteCart(null, { cartId: String(cart._id), productId: String(cart.products[0]._id) }, b),
+    ...(["saveCartItem", "restoreCartItem", "deleteSavedItem"] as const).map(operation =>
+      () => resolvers.Mutation[operation](null, { cartId: String(cart._id), productId: String(cart.products[0]._id) }, b)),
     () => resolvers.Mutation.addToFavourite(null, { userId: a.userId, productId: String(product._id), productType: "PhysicalProduct" }, b),
     () => resolvers.Mutation.writeReview(null, { userId: a.userId, productId: String(product._id), rating: 5, comment: "Forged" }, b),
   ];
@@ -330,6 +333,57 @@ function paidInventoryEvent(f: { provider: ReturnType<typeof fakeStripe>; order:
   Object.assign(checkout, { status: "complete", payment_status: "paid", payment_intent: `pi_inventory_${f.order._id}` });
   return { id, type: "checkout.session.completed", livemode: false, data: { object: checkout } };
 }
+
+dbtest("save and restore move a variant once, keep its baseline, and recheck current price and stock", async () => {
+  const item = await inventoryProduct(2, { colors: ["Blue"], sizes: ["M"] });
+  const f = await inventoryCart([{ product: item, quantity: 2, color: "Blue", size: "M" }]);
+  const args = { cartId: f.args.cartId, productId: String(f.cart.products[0]._id) };
+  const attempts = await Promise.allSettled([1, 2].map(() => resolvers.Mutation.saveCartItem(null, args, f.context)));
+  assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
+  const saved = await Cart.findById(f.cart._id).orFail();
+  assert.equal(saved.totalAmount, 0);
+  assert.equal(saved.products.length, 0);
+  assert.equal(saved.savedProducts.length, 1);
+  assert.equal(saved.savedProducts[0].price, 10);
+  await Product.updateOne({ _id: item._id }, { $set: { discount: 25, stockQuantity: 1 } });
+  const { Cart: fields }: typeof import("../GraphQL/Resolver/cartResolver") = require("../GraphQL/Resolver/cartResolver");
+  const [watch] = await fields.savedProducts(saved, {}, f.context);
+  assert.equal(watch.currentPrice, 7.5);
+  assert.equal(watch.available, false);
+  assert.equal(watch.price, 10);
+  await assert.rejects(resolvers.Mutation.restoreCartItem(null, args, f.context), { statusCode: 409 });
+  assert.equal((await Cart.findById(f.cart._id).orFail()).savedProducts.length, 1);
+  await Product.updateOne({ _id: item._id }, { $set: { stockQuantity: 2 } });
+  await resolvers.Mutation.restoreCartItem(null, args, f.context);
+  const restored = await Cart.findById(f.cart._id).orFail();
+  assert.equal(restored.savedProducts.length, 0);
+  assert.equal(restored.products.length, 1);
+  assert.equal(restored.totalAmount, 15);
+  const line = restored.products[0];
+  assert.deepEqual([String(line._id), line.quantity, line.color, line.size], [args.productId, 2, "Blue", "M"]);
+});
+
+dbtest("settlement preserves saved variants without charging or reserving them, including after delisting", async () => {
+  const item = await inventoryProduct(2, { sizes: ["M", "L"] });
+  const f = await inventoryCart([{ product: item, size: "M" }, { product: item, size: "L" }]);
+  const args = { cartId: f.args.cartId, productId: String(f.cart.products[0]._id) };
+  await resolvers.Mutation.saveCartItem(null, args, f.context);
+  const provider = fakeStripe();
+  const result = await createCheckout(f.args, f.context, provider.client);
+  const order = await Order.findById(result.order).orFail();
+  assert.deepEqual(order.products.map(line => line.size), ["L"]);
+  assert.equal(order.amountMinor, 1000);
+  assert.equal((await Product.findById(item._id).orFail()).reservedQuantity, 1);
+  await applyPaymentEvent(paidInventoryEvent({ order, provider }));
+  const paid = await Cart.findById(f.cart._id).orFail();
+  assert.equal(paid.totalAmount, 0);
+  assert.equal(paid.products.length, 0);
+  assert.deepEqual(paid.savedProducts.map(line => line.size), ["M"]);
+  await Product.updateOne({ _id: item._id }, { $set: { status: "Unavailable" } });
+  await assert.rejects(resolvers.Mutation.restoreCartItem(null, args, f.context), { statusCode: 400 });
+  await resolvers.Mutation.deleteSavedItem(null, args, f.context);
+  assert.equal((await Cart.findById(f.cart._id).orFail()).savedProducts.length, 0);
+});
 
 dbtest("simultaneous buyers cannot reserve or sell more units than exist", async () => {
   const item = await inventoryProduct(3);

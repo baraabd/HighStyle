@@ -3,10 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Page } from "playwright-core";
-
-export async function assertMobileWidth(page: Page) {
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
-}
+import { assertArabicViewport } from "./cart-browser.ts";
 
 export async function accountJourney(page: Page, orderId: string, evidence: string) {
   const panel = page.locator(".ac-panel");
@@ -14,7 +11,7 @@ export async function accountJourney(page: Page, orderId: string, evidence: stri
   await page.goto("http://localhost:3000/ar/page/account/orders?section=wallet&order=" + orderId, { waitUntil: "domcontentloaded" });
   await panel.getByText("فاتورة ضريبية", { exact: true }).waitFor();
   await panel.getByText(/الضمان سارٍ/).waitFor();
-  await assertMobileWidth(page);
+  await assertArabicViewport(page);
   await page.screenshot({ path: resolve(evidence, "wallet-mobile-ar.png"), fullPage: true });
   const [file] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: /تنزيل كتيّب/ }).click()]);
   assert.equal((await readFile(await file.path(), "utf8")).trim(), "Care instructions");
@@ -63,7 +60,7 @@ export async function accountJourney(page: Page, orderId: string, evidence: stri
   await panel.getByRole("radio").check();
   await panel.getByRole("button", { name: "تأكيد الموعد" }).click();
   await panel.getByText("تم تأكيد الموعد الجديد.").waitFor();
-  await assertMobileWidth(page);
+  await assertArabicViewport(page);
   await panel.getByText("TEST-12345").waitFor();
   await page.screenshot({ path: resolve(evidence, "tracking-mobile-ar.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 900 });

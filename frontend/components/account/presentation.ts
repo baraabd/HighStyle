@@ -11,6 +11,15 @@ export function accountPath(section: Section, orderId?: string) {
   return "/page/account/orders?" + search;
 }
 
+// Native select options only support text, so isolate each mixed-direction field.
+function ltr(value: string) {
+  return `\u2066${value}\u2069`;
+}
+
+export function orderOption(id: string, date: string, status: string) {
+  return `${ltr("#" + id.slice(-8))} · \u2068${date}\u2069 · ${status}`;
+}
+
 export function localTime(iso: string, locale: string) {
   const date = new Date(iso);
   return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(locale, {
@@ -19,10 +28,18 @@ export function localTime(iso: string, locale: string) {
 }
 
 export function localRange(slot: { start: string; end: string }, locale: string) {
-  const format = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
-  return format.formatRange(new Date(slot.start), new Date(slot.end));
+  const start = new Date(slot.start);
+  const end = new Date(slot.end);
+  if (!locale.startsWith("ar")) {
+    return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).formatRange(start, end);
+  }
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const time = new Intl.DateTimeFormat(locale, {
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23", numberingSystem: "latn",
+  });
+  const endDay = day.format(start) === day.format(end) ? "" : day.format(end) + " ";
+  return `${day.format(start)} من ${ltr(time.format(start))} إلى ${endDay}${ltr(time.format(end))}`;
 }
-
 
 export function variant(item: { size: string | null; color: string | null }) {
   return [item.size, item.color].filter(Boolean).join(" · ");

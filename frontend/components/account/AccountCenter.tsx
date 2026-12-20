@@ -7,7 +7,7 @@ import { formatMoney } from "../storefront/commerce";
 import Icon from "../storefront/Icon";
 import { orderDate, statusText } from "../storefront/OrderSummary";
 import useCustomer from "../storefront/useCustomer";
-import { accountPath, sectionOf, sections, type Section } from "./presentation";
+import { accountPath, orderOption, sectionOf, sections, type Section } from "./presentation";
 import { Loading, Retry, useAccountText } from "./shared";
 import TrackingPanel from "./TrackingPanel";
 import ExchangePanel from "./ExchangePanel";
@@ -28,7 +28,7 @@ function OrderPicker({ orders, active, section, refresh }: {
       void router.push("/" + locale + accountPath(section, event.target.value), undefined, { shallow: true, scroll: false });
     }}>
       {orders.map(order => <option key={order.id} value={order.id}>
-        #{order.id.slice(-8)} · {orderDate(order.createdAt, locale)} · {statusText(order.orderStatus, text)}
+        {orderOption(order.id, orderDate(order.createdAt, locale), statusText(order.orderStatus, text))}
       </option>)}
     </select>
     <nav aria-label={text("orders")}>

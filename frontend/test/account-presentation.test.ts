@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { accountPath, changedVariant, localRange, localTime, sectionOf, variant, warrantyState } from "../components/account/presentation.ts";
+import { accountPath, changedVariant, localRange, localTime, orderOption, sectionOf, variant, warrantyState } from "../components/account/presentation.ts";
 
 test("order services keep the selected order in navigation and reject unknown tabs", () => {
   assert.equal(sectionOf("wallet"), "wallet");
@@ -15,6 +15,21 @@ test("delivery windows cross midnight in the shopper's local time", () => {
   const range = localRange({ start: start.toISOString(), end: end.toISOString() }, "en-GB");
   assert.match(range, /20.*23:00.*21.*02:00/);
   assert.equal(localTime("bad date", "ar"), "—");
+});
+
+test("Arabic order options isolate the hash, Latin reference and localized date", () => {
+  assert.equal(orderOption("abcd123456ef", "20 أكتوبر", "قيد الشحن"),
+    "\u2066#123456ef\u2069 · \u206820 أكتوبر\u2069 · قيد الشحن");
+});
+
+test("Arabic windows keep both 24-hour times ordered and identify the next day", () => {
+  const start = new Date(2026, 9, 20, 13, 30);
+  const day = new Intl.DateTimeFormat("ar", { dateStyle: "medium" });
+  const range = (end: Date) => localRange({ start: start.toISOString(), end: end.toISOString() }, "ar");
+  const prefix = day.format(start) + " من \u206613:30\u2069 إلى ";
+  assert.equal(range(new Date(2026, 9, 20, 15)), prefix + "\u206615:00\u2069");
+  const midnight = new Date(2026, 9, 21, 0, 15);
+  assert.equal(range(midnight), prefix + day.format(midnight) + " \u206600:15\u2069");
 });
 
 test("an exchange requires an actual change and preserves unconfigured dimensions", () => {

@@ -84,7 +84,7 @@ export async function requestInstantExchange(customer: string, value: unknown) {
     const locked = await Order.updateOne({ _id: order._id, customer }, { $inc: { __v: 1 } }, { session, timestamps: false });
     if (locked.modifiedCount !== 1) throw new CustomError("Order changed, refresh and retry", 409);
     const replacement = new Order({
-      customer, shippingAddress: order.shippingAddress, currency: order.currency,
+      customer, createdAt: now, shippingAddress: order.shippingAddress, currency: order.currency,
       exchange: { originalOrder: order._id, lineIndex, deadline: offer.deadline, ...condition },
       products: [{
         productId: item.productId, title: item.title, productType: "PHYSICAL", size, color,

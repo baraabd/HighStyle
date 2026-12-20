@@ -9,7 +9,7 @@ import { makeExecutableSchema } from "@graphql-tools/schema";
 import { buildSchema } from "../app";
 import contract = require("../Domain/commerceContracts");
 import { PUBLIC_COMMERCE_ENUMS } from "../GraphQL/support/commerceEnums";
-import { ownership, baseline as legacy, legacySources, schemaExtensions } from "./helpers/schema";
+import { ownership, baseline as legacy, legacySources, schemaExtensions, resolverExtensions } from "./helpers/schema";
 import { disposableDatabase } from "./helpers/database";
 
 // Missing dependencies must fail this suite. Never substitute stubs for these checks.
@@ -92,7 +92,7 @@ test("the executable GraphQL schema preserves every legacy field, input and defa
   assert.equal(publicSchema, printSchema(lexicographicSortSchema(expected)));
   // The legacy reconstruction uses current extensions. Independently pin their public surface too.
   assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
-    "084a914a2613e54f2dd48dd2c19975b28f8febc969a3ed3fa8f6d75e220651b1",
+    "37dc98db4f18d388ee82285421324d53c83a5c9437a251e14c0d2ec946e54085",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
     assert.deepEqual(assertEnumType(after.getType(name)).getValues().map(value => value.name), [...values]);
@@ -105,12 +105,15 @@ test("resolver assembly retains every existing operation and field resolver", ()
   const resolvers: Record<string, object> = require("../GraphQL/Resolver");
   const actual = Object.fromEntries(Object.keys(resolvers).sort().map(type => [type, Object.keys(resolvers[type]).sort()]));
   const expected = structuredClone(baseline);
-  for (const name of schemaExtensions) {
+  for (const name of resolverExtensions) {
     const extension: Record<string, unknown> = require(`../GraphQL/Resolver/${name}Resolver`);
     for (const [type, fields] of Object.entries(extension)) {
       assert.ok(fields && typeof fields === "object");
       expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
     }
   }
+  expected.Cart = ["savedProducts"];
+  expected.Mutation.push("saveCartItem", "restoreCartItem", "deleteSavedItem");
+  expected.Mutation.sort();
   assert.deepEqual(actual, expected);
 });
