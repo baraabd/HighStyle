@@ -1,3 +1,5 @@
+import checkoutTypeDef = require("./checkoutTypeDef");
+import guestTypeDef = require("./guestTypeDef");
 import gulfTypeDef = require("./gulfTypeDef");
 import { gql } from "graphql-tag";
 import commerceTypeDef = require("./commerceTypeDef");
@@ -43,6 +45,8 @@ const typeDefs = gql`
   ${emailTypeDef}
   ${dashboardTypeDef}
   ${gulfTypeDef}
+  ${guestTypeDef}
+  ${checkoutTypeDef}
 `;
 
 export = typeDefs;

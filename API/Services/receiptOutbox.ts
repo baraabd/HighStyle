@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import ReceiptOutbox = require("../Model/receiptOutboxModel");
 import Order = require("../Model/orderModel");
 import Customer = require("../Model/customerModel");
+import { cardAmountMinor } from "./wallet";
 const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => entities[char]);
 
@@ -17,7 +18,7 @@ const milestones = {
   EXCEPTION: ["Check the carrier update", "راجع تحديث شركة الشحن"],
 };
 
-type ReceiptOrder = { _id: unknown; currency?: string; amountMinor?: number | null; checkoutSuccessUrl?: string | null;
+type ReceiptOrder = { _id: unknown; currency?: string; amountMinor?: number | null; walletMinor?: number | null; checkoutSuccessUrl?: string | null;
   products: { title?: string | null; quantity: number }[] };
 type Task = Partial<Pick<InstanceType<typeof ReceiptOutbox>, "_id" | "trackingStatus" | "trackingNumber" | "carrier">>;
 function receiptContent(order: ReceiptOrder, task: Task) {
@@ -40,14 +41,19 @@ function receiptContent(order: ReceiptOrder, task: Task) {
   const formatter = new Intl.NumberFormat(arabic ? "ar" : "en", {
     style: "currency", currency: order.currency || "USD", currencyDisplay: "code",
   });
-  const amount = formatter.format(order.amountMinor / scaleFor(order.currency || "USD"));
+  const scale = scaleFor(order.currency || "USD");
+  const amount = formatter.format(order.amountMinor / scale);
+  const breakdown = order.walletMinor ? [
+    `${arabic ? "المحفظة" : "Wallet"} · ${formatter.format(order.walletMinor / scale)}`,
+    `${arabic ? "البطاقة" : "Card"} · ${formatter.format(cardAmountMinor({ ...order, currency: order.currency || "usd" }) / scale)}`,
+  ] : [];
   const rows = order.products.map(item => `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(item.quantity)}</td></tr>`).join("");
   const heading = arabic ? "تم استلام الدفعة" : "Payment received";
   return {
     messageId: `<highstyle-order-${order._id}@receipts.highstyle.invalid>`,
     subject: arabic ? "HighStyle · تأكيد الدفع" : "HighStyle payment confirmation",
-    html: `${header}<h1>${heading}</h1>${reference}<table>${rows}</table><p>${amount}</p></div>`,
-    text: `${heading}\n${order._id}\n${amount}`,
+    html: `${header}<h1>${heading}</h1>${reference}<table>${rows}</table><p>${amount}</p>${breakdown.map(row => `<p>${row}</p>`).join("")}</div>`,
+    text: [heading, order._id, amount, ...breakdown].join("\n"),
   };
 }
 
@@ -70,11 +76,12 @@ async function dispatchReceipts(transporter: Transport | null, limit = 5) {
     if (!task) break;
     const owner = { _id: task._id, claimId, status: "processing" } as const;
     try {
-      const order = await Order.findById(task.order).select("customer currency amountMinor checkoutSuccessUrl products.title products.quantity").lean();
-      const customer = order && await Customer.findById(order.customer).select("email").lean();
-      if (!order || !customer?.email) throw Object.assign(new Error("Recipient unavailable"), { code: "RECIPIENT_UNAVAILABLE" });
+      const order = await Order.findById(task.order).select("customer currency amountMinor walletMinor checkoutSuccessUrl products.title products.quantity").lean();
+      const customer = order && await Customer.findById(order.customer).select("email isGuest guestEmail").lean();
+      const to = customer?.isGuest ? customer.guestEmail : customer?.email;
+      if (!order || !to) throw Object.assign(new Error("Recipient unavailable"), { code: "RECIPIENT_UNAVAILABLE" });
       await transporter.sendMail({
-        from: process.env.SMTP_FROM || process.env.USER_EMAIL, to: customer.email, ...receiptContent(order, task),
+        from: process.env.SMTP_FROM || process.env.USER_EMAIL, to, ...receiptContent(order, task),
       });
       const result = await ReceiptOutbox.updateOne(owner, {
         $set: { status: "sent", leaseUntil: null, lastError: null }, $unset: { claimId: 1 },

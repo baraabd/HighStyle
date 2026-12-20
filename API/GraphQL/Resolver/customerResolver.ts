@@ -7,6 +7,7 @@ import bcrypt = require("bcryptjs");
 import crypto = require("node:crypto");
 import sendEmail = require("../../Utilities/sendEmail");
 import { checkoutUrls } from "../../Services/checkout";
+import { beginGuestCheckout, claimGuestOrder, requestGuestUpgrade } from "../../Services/guestCheckout";
 const resetMessage = { message: "If this account exists, password reset instructions will be sent." };
 
 function emailAddress(value: unknown) {
@@ -21,8 +22,12 @@ type Registration = { input: { firstname: string; lastname: string; email: strin
 const customerResolver = {
   Query: { currentCustomer: (_: unknown, _args: unknown, context: Identity) => { requireCustomer(context); return context.user; } },
   Mutation: {
+    beginGuestCheckout: (_: unknown, _args: unknown, context: Identity & SessionWriter) => beginGuestCheckout(context),
+    requestGuestUpgrade: (_: unknown, args: { orderId: string; locale: string }, context: Identity) =>
+      requestGuestUpgrade(context, args.orderId, args.locale),
+    claimGuestOrder: (_: unknown, { token }: { token: string }, context: Identity & SessionWriter) => claimGuestOrder(context, token),
     loginCustomer: async (_: unknown, { email, password }: { email: string; password: string }, context: SessionWriter) => {
-      const customer = await Customer.findOne({ email: emailAddress(email) });
+      const customer = await Customer.findOne({ email: emailAddress(email), isGuest: { $ne: true } });
       if (!customer || typeof password !== "string" || !(await bcrypt.compare(password, customer.password))) throw new CustomError("Invalid credentials", 401);
       const token = issueSession(context, "customer", customer, true);
       return { customer, token };
@@ -40,7 +45,7 @@ const customerResolver = {
       }
     },
     forgetPassword: async (_: unknown, { email }: { email: string }) => {
-      const customer = await Customer.findOne({ email: emailAddress(email) });
+      const customer = await Customer.findOne({ email: emailAddress(email), isGuest: { $ne: true } });
       if (!customer) return resetMessage;
       const token = crypto.randomBytes(32).toString("hex");
       const digest = crypto.createHash("sha256").update(token).digest("hex");
@@ -62,7 +67,7 @@ const customerResolver = {
       const digest = crypto.createHash("sha256").update(token).digest("hex");
       const password = await bcrypt.hash(newPassword, 10);
       // Consume exactly once and revoke existing tokens in the same atomic write.
-      const customer = await Customer.findOneAndUpdate({ resetPasswordToken: digest, resetPasswordExpire: { $gt: new Date() } }, {
+      const customer = await Customer.findOneAndUpdate({ isGuest: { $ne: true }, resetPasswordToken: digest, resetPasswordExpire: { $gt: new Date() } }, {
         $set: { password }, $unset: { resetPasswordToken: 1, resetPasswordExpire: 1 }, $inc: { authVersion: 1 },
       }, { returnDocument: "after", runValidators: true });
       if (!customer) throw new CustomError("Invalid or expired password reset token", 400);

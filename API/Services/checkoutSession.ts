@@ -3,9 +3,10 @@ import { z } from "zod";
 import Order = require("../Model/orderModel");
 import CustomError = require("../Utilities/CustomError");
 import { checkoutReady } from "../Gulf/pricing";
+import { cardAmountMinor, type PaymentAmounts } from "./wallet";
 
 type Purchase = InstanceType<typeof Order>;
-type Binding = { _id: unknown; customer?: unknown; currency: string; amountMinor?: number | null };
+type Binding = PaymentAmounts & { _id: unknown; customer?: unknown };
 
 const sessionSchema = z.object({
   id: z.string().regex(/^cs_[A-Za-z0-9_]+$/), mode: z.literal("payment"),
@@ -32,7 +33,9 @@ function sessionParameters(order: Purchase) {
   function line(name: string, unit_amount: number, quantity = 1) {
     return { price_data: { currency: order.currency, product_data: { name }, unit_amount }, quantity };
   }
-  const lines = order.products.map(item => {
+  const lines = order.walletMinor ? [
+    line(`HighStyle · Order ${order._id} · Card balance after wallet credit`, cardAmountMinor(order)),
+  ] : order.products.map(item => {
     if (item.unitAmountMinor == null) throw new CustomError("Missing product price", 409);
     const name = [item.title, item.color, item.size].filter(Boolean).join(" · ").slice(0, 500);
     return line(name, item.unitAmountMinor, item.quantity);
@@ -59,7 +62,7 @@ function assertCheckoutSession(order: Binding, value: unknown): CheckoutSnapshot
   if (!result.success) throw new CustomError("Payment provider returned an invalid session", 502);
   const checkout = result.data;
   if (checkout.livemode !== (process.env.STRIPE_MODE === "live")) throw new CustomError("Payment mode mismatch", 502);
-  if (checkout.amount_total !== order.amountMinor || checkout.currency !== order.currency ||
+  if (checkout.amount_total !== cardAmountMinor(order) || checkout.currency !== order.currency ||
       checkout.client_reference_id !== String(order._id) || checkout.metadata.orderId !== String(order._id) ||
       checkout.metadata.customerId !== String(order.customer)) throw new CustomError("Payment provider response does not match this order", 502);
   if (checkout.status === "open" && !checkout.url) throw new CustomError("Payment provider returned no checkout URL", 502);

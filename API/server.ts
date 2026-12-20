@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import DatabaseConnection = require("./Config/DataBase");
 import { createApp } from "./app";
 import { resolveListenHost } from "./Security/listenAddress";
+import { processGraceRefunds } from "./Services/graceRefunds";
 
 async function startServer() {
   if (!process.env.JWT_SECRET || (process.env.NODE_ENV === "production" && process.env.JWT_SECRET.length < 32)) throw new Error("A strong JWT_SECRET is required");
@@ -55,7 +56,12 @@ async function startServer() {
     const reconcile = async () => {
       if (reconciling) return;
       reconciling = true;
-      try { await require("./Services/reservationReconciliation").reconcileReservations({ limit: 20 }); }
+      try {
+        await Promise.all([
+          require("./Services/reservationReconciliation").reconcileReservations({ limit: 20 }),
+          processGraceRefunds(),
+        ]);
+      }
       catch (error) { console.error("Inventory reconciliation failed", error instanceof Error && "code" in error ? error.code : "UNAVAILABLE"); }
       finally { reconciling = false; }
     };

@@ -7,7 +7,7 @@ export const CART_CHANGED = "highstyle:cart-changed";
 type Session = { customer: Customer | null; ready: boolean };
 const initialSession: Session = { customer: null, ready: false };
 const CustomerSession = createContext<Session>(initialSession);
-const CURRENT_CUSTOMER: TypedDocumentNode<{ currentCustomer: Customer }> = gql`query CurrentCustomer { currentCustomer { id email firstname lastname } }`;
+const CURRENT_CUSTOMER: TypedDocumentNode<{ currentCustomer: Customer }> = gql`query CurrentCustomer { currentCustomer { id isGuest email firstname lastname } }`;
 export function refreshCart() { if (typeof window !== "undefined") window.dispatchEvent(new Event(CART_CHANGED)); }
 
 // Local display storage is not authentication. Refresh from the verified server session.

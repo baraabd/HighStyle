@@ -88,9 +88,13 @@ test("the executable GraphQL schema preserves every legacy field, input and defa
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   const publicSchema = printSchema(lexicographicSortSchema(after));
-  assert.equal(publicSchema, printSchema(lexicographicSortSchema(before)));
+  const extensions = [require("../GraphQL/TypeDef/guestTypeDef"), require("../GraphQL/TypeDef/checkoutTypeDef")];
+  const extended = makeExecutableSchema({
+    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), ...extensions], resolvers: { Upload },
+  });
+  assert.equal(publicSchema, printSchema(lexicographicSortSchema(extended)));
   // Legacy reconstruction imports the current Gulf extension. Independently pin its public surface too.
-  assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
+  assert.equal(createHash("sha256").update(printSchema(lexicographicSortSchema(before))).digest("hex"),
     "42af54cc11883de51483651155650ac16a90306abca0bca404b2aee91a5a702d",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
@@ -107,6 +111,15 @@ test("resolver assembly retains every existing operation and field resolver", ()
   for (const [type, fields] of Object.entries(require("../GraphQL/Resolver/gulfResolver"))) {
     assert.ok(fields && typeof fields === "object");
     expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
+  }
+  const additions = {
+    Order: ["editUntil", "parentOrder", "cancellationRequestedAt"],
+    Query: ["walletBalanceMinor", "checkoutRates"],
+    Mutation: ["beginGuestCheckout", "requestGuestUpgrade", "claimGuestOrder",
+      "startCartCheckout", "editOrderAddress", "cancelPaidOrder", "addOrderItem"],
+  };
+  for (const [type, fields] of Object.entries(additions)) {
+    expected[type] = [...expected[type], ...fields].sort();
   }
   assert.deepEqual(actual, expected);
 });

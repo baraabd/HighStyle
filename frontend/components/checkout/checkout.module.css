@@ -1,0 +1,103 @@
+.page {
+  --ink: #1c322d;
+  --forest: #163831;
+  --rule: #dedbd1;
+  --paper: #fffefa;
+  --muted: #59645f;
+  --brass: #865926;
+  color: var(--ink);
+  max-width: 1180px;
+}
+.heading, .back, .panel h2, .actions, .quantity, .remove, .member, .wallet > div,
+.summaryTitle, .summary dl > div, .method, .pay {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.heading, .wallet > div, .summaryTitle, .summary dl > div { justify-content: space-between; }
+.heading { margin: 0 0 2rem; flex-wrap: wrap; }
+.heading span, .summaryTitle span, .tag {
+  font-size: .73rem;
+  font-weight: 650;
+  letter-spacing: .15em;
+  color: var(--brass);
+}
+.heading h1 { font-size: clamp(2.35rem, 5vw, 4.1rem); line-height: 1.15; margin: .4rem 0 0; }
+.back, .remove { min-height: 44px; font-size: .85rem; text-decoration: underline; text-underline-offset: .26em; }
+.back:dir(rtl) svg { transform: rotate(180deg); }
+.layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(322px, 1fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }
+.sections { display: grid; gap: 1rem; min-width: 0; }
+.panel, .summary { border-radius: 20px; padding: clamp(1.1rem, 3vw, 2rem); min-width: 0; }
+.panel { background: var(--paper); border: 1px solid var(--rule); }
+.panel h2, .summary h2 { font-size: clamp(1.35rem, 2.6vw, 1.85rem); line-height: 1.35; margin: 0 0 1.3rem; }
+.panel h2 > span { font: 600 .8rem/1.1 system-ui, sans-serif; color: var(--brass); border: 1px solid #d6c6ac; padding: .6rem; border-radius: 50%; }
+.panel h2 small { margin-inline-start: auto; font: 500 .83rem/1.4 system-ui, sans-serif; color: var(--muted); }
+.panel p, .summary p, .amount small { font-size: .86rem; line-height: 1.65; color: var(--muted); margin: .5rem 0; }
+.line { display: grid; grid-template-columns: clamp(5rem, 10vw, 7rem) minmax(0,1fr) auto; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--rule); }
+.line:last-of-type { border-bottom: 1px solid var(--rule); margin-bottom: 1rem; }
+.image img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; background: #efede7; }
+.item { display: flex; flex-direction: column; align-items: start; min-width: 0; }
+.item h3 { margin: 0; font-size: 1.08rem; line-height: 1.35; overflow-wrap: anywhere; }
+.actions { margin-top: auto; flex-wrap: wrap; gap: .25rem 1rem; }
+.quantity { border: 1px solid #c6cbc4; border-radius: 24px; gap: .15rem; }
+.quantity button, .remove, .wallet button { background: transparent; color: inherit; border: 0; cursor: pointer; }
+.quantity button { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; }
+.quantity output { order: 1; text-align: center; min-width: 1.5rem; }
+.quantity button:last-of-type { order: 2; }
+.remove { padding: .25rem 0; color: var(--muted); gap: .4rem; }
+.page button:disabled { opacity: .58; cursor: not-allowed; }
+.panel button:hover:enabled { color: #854820; }
+.panel :is(button,input,a):focus-visible, .back:focus-visible { outline: 3px solid #926529; outline-offset: 3px; }
+.member, .contact { padding: 1rem; background: #f3f2ea; border-radius: 12px; margin-bottom: 1.2rem; overflow-wrap: anywhere; }
+.panel .member { margin-bottom: 1.25rem; }
+.contact label, .wallet label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
+.contact input, .wallet input {
+  background: white; color: var(--ink); width: 100%; min-width: 0; padding: .65rem .8rem; min-height: 48px;
+  border-radius: 9px; border: 1px solid #aeb8b3; font: inherit; font-size: 1rem;
+}
+.method { padding: 1.15rem; background: #eff4ef; border-radius: 12px; }
+.method p { margin: .25rem 0 0; }
+.method > svg { flex: none; }
+.method > bdi { margin-inline-start: auto; font-weight: 600; }
+.wallet { margin-top: 1rem; padding: .35rem; }
+.wallet label { margin: 1rem 0 .4rem; }
+.wallet > div { flex-wrap: wrap; }
+.wallet input { width: 8rem; flex: 1 1 6rem; }
+.wallet button { padding: .65rem; min-height: 44px; text-decoration: underline; text-underline-offset: .25em; }
+.wallet [role=alert] { color: #9e3325; }
+.summary { color: #fffdf6; background: var(--forest); position: sticky; top: 5.75rem; box-shadow: 0 18px 34px #233c2f14; }
+.summaryTitle { margin-bottom: .85rem; }
+.summaryTitle span { color: #e4c49b; }
+.summary h2 { color: inherit; }
+.summary dl { margin: 0; }
+.summary dl > div { padding: .45rem 0; font-variant-numeric: tabular-nums; font-size: .91rem; }
+.summary dt { color: #d7e2db; font-weight: 400; }
+.summary dd { margin: 0; }
+.summary dl .total { border-top: 1px solid #ffffff45; margin-top: .75rem; padding-top: 1rem; font-weight: 650; font-size: 1.12rem; }
+.summary .total dt { color: inherit; font-weight: inherit; }
+.amount { margin: 1rem 0; display: grid; gap: .35rem; background: #ffffff10; border-radius: 12px; padding: 1rem; }
+.amount span { font-size: .9rem; }
+.amount strong { font-size: clamp(1.5rem, 2.8vw, 2rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.amount > bdi { color: #f5d6ad; }
+.summary p, .amount small { color: #d7e2db; font-size: .82rem; }
+.summary .notice { padding: .7rem .9rem; border-inline-start: 2px solid #f1cf9f; color: #ffe8c8; background: #ffffff0b; }
+.pay { width: 100%; min-height: 54px; margin-top: 1rem; padding: .8rem 1rem; border-radius: 12px; border: 0; background: #f0d7b6; color: #16312b; font-size: 1rem; font-weight: 650; justify-content: center; cursor: pointer; }
+.pay:hover:enabled { background: #fff0d9; }
+.pay:focus-visible { outline: 3px solid #ffdda9; outline-offset: 4px; }
+.secure { text-align: center; }
+@media (max-width: 890px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .summary { position: static; }
+  .page { max-width: 720px; }
+}
+@media (max-height: 830px) { .summary { position: static; } }
+@media (max-width: 540px) {
+  .heading { margin-bottom: 1rem; }
+  .line { grid-template-columns: 4.5rem minmax(0, 1fr); gap: .35rem .85rem; }
+  .line > strong { grid-column: 2; font-size: .9rem; }
+  .actions { gap: .2rem .7rem; }
+  .method { flex-wrap: wrap; }
+  .method div { flex: 1 1 7rem; }
+  .method > bdi { margin-inline-start: 0; }
+  .panel, .summary { border-radius: 15px; padding: 1rem; }
+}

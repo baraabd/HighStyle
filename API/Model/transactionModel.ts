@@ -12,6 +12,7 @@ const transactionSchema = new Schema({
   user: { type: Schema.Types.ObjectId, ref: "Customer", required: true },
   currency: String,
   amountMinor: Number,
+  walletMinor: { type: Number, min: 0, default: 0, validate: Number.isSafeInteger },
   disputedAt: Date,
   transactionAmount: { type: Number, required: true },
   transactionStatus: {

@@ -6,11 +6,11 @@ import { canTransitionOrder, type OrderStatus, type PaymentStatus } from "../../
 import { readPage, type ById, type PageArgs } from "../support/collection";
 
 type ChangeOrder = { orderId: string; orderStatus: OrderStatus; paymentStatus: PaymentStatus };
-type CustomerFields = { _id: unknown; email: string; firstname: string; lastname: string };
+type CustomerFields = { _id: unknown; email: string; firstname: string; lastname: string; guestEmail?: string | null };
 type CustomerJoin = { customer?: CustomerFields | null };
 type OrderRow = { _id: unknown } & CustomerJoin;
 type OrderJoin = { order?: OrderRow | null };
-const customerFields = "firstname lastname email";
+const customerFields = "firstname lastname email guestEmail";
 const orderFields = { path: "order", populate: { path: "customer", select: customerFields } };
 const disabled = async () => { throw new CustomError("Financial state changes require the payment workflow", 403); };
 
@@ -18,7 +18,7 @@ function orderView(row: OrderRow | null) {
   if (!row) return null;
   const customer = row.customer;
   if (!customer?._id || !customer.email) throw new CustomError("Legacy order requires customer-data reconciliation", 409);
-  return { ...row, id: String(row._id), user: { id: String(customer._id), email: customer.email, firstname: customer.firstname, lastname: customer.lastname } };
+  return { ...row, id: String(row._id), user: { id: String(customer._id), email: customer.guestEmail ?? customer.email, firstname: customer.firstname, lastname: customer.lastname } };
 }
 function transactionView(row: OrderJoin & { _id: unknown }) {
   return { ...row, id: String(row._id), order: orderView(row.order ?? null) };
@@ -50,12 +50,20 @@ export = {
       const order = await Order.findById(objectId(orderId));
       if (!order) throw new CustomError("Order not found", 404);
       if (order.bgOrderId) throw new CustomError("Supplier orders use verified tracking", 409);
+      if (order.cancellationRequestedAt || (order.orderStatus === "PENDING" && order.editUntil && order.editUntil > new Date())) {
+        throw new CustomError("Customer edits or cancellation are still pending", 409);
+      }
       if (paymentStatus !== order.paymentStatus) throw new CustomError("Payment status cannot be changed manually", 403);
       if (!canTransitionOrder(order.orderStatus, orderStatus)) throw new CustomError("Invalid fulfillment transition", 409);
       if (orderStatus === "SHIPPED" && !["PAID", "CASH_ON_DELIVERY"].includes(order.paymentStatus)) throw new CustomError("Payment is required before shipment", 409);
       if (orderStatus === "CANCELED" && ["PAID", "PARTIALLY_REFUNDED"].includes(order.paymentStatus)) throw new CustomError("Reconcile/refund the payment before cancellation", 409);
       if (orderStatus === "CANCELED" && order.inventoryStatus === "RESERVED") throw new CustomError("Cancel the Stripe checkout through the reservation workflow before changing fulfillment", 409);
-      const updated = await Order.findOneAndUpdate({ _id: order._id, orderStatus: order.orderStatus, paymentStatus: order.paymentStatus }, { $set: { orderStatus } }, { returnDocument: "after", runValidators: true }).populate<CustomerJoin>("customer", customerFields);
+      const current = {
+        _id: order._id, orderStatus: order.orderStatus, paymentStatus: order.paymentStatus,
+        ...(order.editUntil && { editUntil: order.editUntil, cancellationRequestedAt: { $exists: false } }),
+      };
+      const updated = await Order.findOneAndUpdate(current, { $set: { orderStatus } },
+        { returnDocument: "after", runValidators: true }).populate<CustomerJoin>("customer", customerFields);
       if (!updated) throw new CustomError("Order changed; refresh and retry", 409);
       return orderView(updated.toObject ? updated.toObject() : updated);
     },

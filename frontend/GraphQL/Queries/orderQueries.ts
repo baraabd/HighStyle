@@ -1,7 +1,8 @@
 import type { ProductType, OrderStatus, PaymentStatus, InventoryStatus } from "../../../API/Domain/commerceContracts";
 import { gql, type TypedDocumentNode } from "@apollo/client";
 
-export type Address = { street: string; city: string; state: string; postalCode: string; country: string };
+export type { DeliveryAddress as Address } from "../../../API/shared/checkoutAddress.ts";
+import type { DeliveryAddress as Address } from "../../../API/shared/checkoutAddress.ts";
 export type OrderItem = {
   productId: string;
   productType: ProductType;
@@ -23,6 +24,10 @@ export type Order = {
   orderStatus: OrderStatus;
   shippingAddress?: Address | null;
   createdAt: string;
+  editUntil?: string | null;
+  cancellationRequestedAt?: string | null;
+  parentOrder?: string | null;
+  walletMinor?: number | null;
 };
 
 // Only the order detail view needs line items and a delivery address.
@@ -41,6 +46,10 @@ export const GET_MY_ORDERS: TypedDocumentNode<{ GetMyOrder: Order[] | null }, Or
         color
         size
       }
+      editUntil
+      parentOrder
+      cancellationRequestedAt
+      walletMinor
       finalTotal
       currency
       isGulf
@@ -48,6 +57,7 @@ export const GET_MY_ORDERS: TypedDocumentNode<{ GetMyOrder: Order[] | null }, Or
       paymentStatus
       orderStatus
       shippingAddress @include(if: $details) {
+        unit
         street
         city
         state

@@ -5,6 +5,7 @@ import { requireCustomer, requireOwnership, objectId, type Identity } from "../S
 import { resolveCheckoutSession, assertCheckoutSession, type CheckoutClient, type CheckoutSnapshot } from "./checkoutSession";
 import { releaseInventory } from "./inventory";
 import { applyPaymentEvent } from "./paymentSettlement";
+import { settleWallet } from "./wallet";
 
 import { getStripe } from "./stripeClient";
 
@@ -18,6 +19,7 @@ async function releaseUncreatedCheckout(orderId: mongoose.Types.ObjectId, now: D
     // session after this time, even if an earlier network request was delayed.
     if (!order.checkoutExpiresAt || order.checkoutExpiresAt.getTime() + 120000 > now.getTime()) return;
     await releaseInventory(order, session, "provider_confirmed_no_session_after_expiry");
+    await settleWallet(order, session, "RELEASED");
     order.paymentStatus = "FAILED";
     order.orderStatus = "CANCELED";
     await order.save({ session });

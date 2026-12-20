@@ -138,6 +138,8 @@ test("HTTP lifecycle: merchant publication, simultaneous sessions, customer cart
     assert.equal((await Receipt.findById(String(order._id)).orFail()).status, "sent");
     const fulfillment = 'mutation($id:ID!,$status:OrderStatus!){updateOrderStatus(orderId:$id,orderStatus:$status,paymentStatus:PAID){id orderStatus}}';
     await request(fulfillment, { id: String(order._id), status: "COMPLETED" }, "admin", { expectedError: "CONFLICT" });
+    await request(fulfillment, { id: String(order._id), status: "SHIPPED" }, "admin", { expectedError: "CONFLICT" });
+    await Order.updateOne({ _id: order._id }, { $set: { editUntil: new Date(0) } });
     for (const status of ["SHIPPED", "DELIVERED", "COMPLETED"]) await request(fulfillment, { id: String(order._id), status }, "admin");
     const history = orderResult.array().parse((await request('query($customer:ID!){GetMyOrder(customerId:$customer){id paymentStatus orderStatus}}', { customer: customer.id })).GetMyOrder);
     assert.equal(history[0].paymentStatus, "PAID"); assert.equal(history[0].orderStatus, "COMPLETED");

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import CommonLayout from "../../../../components/shop/common-layout";
 import { GET_MY_ORDERS } from "../../../../GraphQL/Queries/orderQueries";
@@ -5,11 +6,14 @@ import LocalLink from "../../../../components/LocalLink";
 import Icon from "../../../../components/storefront/Icon";
 import { orderDate, statusText } from "../../../../components/storefront/OrderSummary";
 import { formatMoney } from "../../../../components/storefront/commerce";
+import { remainingSeconds } from "../../../../components/checkout/orderWindow";
+import { postPurchaseText } from "../../../../components/checkout/postPurchaseText";
 import useCustomer from "../../../../components/storefront/useCustomer";
 import useStoreText from "../../../../components/storefront/useStoreText";
 
 export default function OrdersPage() {
   const { text, locale } = useStoreText();
+  const copy = postPurchaseText(locale);
   const { customer, ready } = useCustomer();
   const { data, loading, error, refetch } = useQuery(GET_MY_ORDERS, {
     variables: { customerId: customer?.id ?? "" },
@@ -18,6 +22,13 @@ export default function OrdersPage() {
     notifyOnNetworkStatusChange: true,
   });
   const orders = data?.GetMyOrder ?? [];
+  const [now, setNow] = useState(Date.now);
+  const nextChange = Math.min(...orders.map(order => remainingSeconds(order, now)).filter(seconds => seconds > 0));
+  useEffect(() => {
+    if (!Number.isFinite(nextChange)) return;
+    const timeout = setTimeout(() => setNow(Date.now()), Math.max(0, now + nextChange * 1000 - Date.now()));
+    return () => clearTimeout(timeout);
+  }, [now, nextChange]);
   const retry = () => void refetch().catch(() => undefined);
 
   return <CommonLayout title={text("orders")}>
@@ -48,11 +59,13 @@ export default function OrdersPage() {
           <div>
             <span className="hs-small">{orderDate(order.createdAt, locale)}</span>
             <h2>{text("orderReference")} <bdi>{order.id}</bdi></h2>
-            <p>{statusText(order.paymentStatus, text)} · {statusText(order.orderStatus, text)}</p>
+            <p>{order.cancellationRequestedAt && order.paymentStatus === "PAID" ? copy.refundPending :
+              <>{statusText(order.paymentStatus, text)} · {statusText(order.orderStatus, text)}</>}</p>
+            {order.parentOrder && <span className="hs-small">{copy.extra}</span>}
           </div>
           <strong className="hs-order-amount"><bdi>{formatMoney(order.finalTotal, locale, order.currency?.toUpperCase() || "USD")}</bdi></strong>
           <LocalLink href={`/page/order-success?order_id=${order.id}`} className="hs-button hs-button-outline">
-            {text("viewOrder")}<Icon name="arrow" size={18} />
+            {remainingSeconds(order, now) > 0 ? copy.viewEdit : text("viewOrder")}<Icon name="arrow" size={18} />
           </LocalLink>
         </article>)}
       </div>}

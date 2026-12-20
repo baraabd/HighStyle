@@ -80,13 +80,13 @@ export default function StoreHeader() {
           <select id="store-language" className="hs-language" value={locale} onChange={event => changeLanguage(event.target.value)}>
             {supportedLocales.map(key => <option key={key} value={key}>{key === "ar" ? "عربي" : key.toUpperCase()}</option>)}
           </select>
-          <LocalLink className="hs-icon-button hs-account-link" href={customer ? "/page/account/profile" : "/page/account/login"} aria-label={customer ? text("account") : text("signIn")}><Icon name="user" /></LocalLink>
+          <LocalLink className="hs-icon-button hs-account-link" href={customer && !customer.isGuest ? "/page/account/profile" : "/page/account/login"} aria-label={customer && !customer.isGuest ? text("account") : text("signIn")}><Icon name="user" /></LocalLink>
           <LocalLink className="hs-icon-button hs-bag-link" href="/page/account/cart" aria-label={`${text("bag")}${count ? ` (${count})` : ""}`}><Icon name="bag" />{count > 0 && <span className="hs-count">{count > 99 ? "99+" : count}</span>}</LocalLink>
         </div>
       </div>
       {(merchantHref || gulfLink) && <div className="hs-container hs-merchant-mobile">{gulfLink}{merchantHref && <a href={merchantHref}>{merchantLabel}</a>}</div>}
       {(!ready || customer) && <div className="hs-container hs-account-row">
-        {customer && <><bdi>{customer.firstname}</bdi><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></>}
+        {customer && <><bdi>{customer.isGuest ? (locale === "ar" ? "ضيف" : locale === "sv" ? "Gäst" : "Guest") : customer.firstname}</bdi><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></>}
       </div>}
     </header>
   </>;

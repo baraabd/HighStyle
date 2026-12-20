@@ -71,6 +71,13 @@ const orderSchema = new Schema(
     finalTotal: { type: Number, required: false },
     amountMinor: { type: Number, min: 0 },
     currency: { type: String, default: "usd" },
+    walletMinor: { type: Number, min: 0, default: 0 },
+    walletStatus: { type: String, enum: ["HELD", "CAPTURED", "RELEASED", "REFUNDED"] },
+    editUntil: Date,
+    parentOrder: { type: Schema.Types.ObjectId, ref: "Order" },
+    cancellationRequestedAt: Date,
+    cancellationRefundId: String,
+    cancellationRetryAt: Date,
     cartVersion: { type: Number },
     checkoutKey: { type: String, unique: true, sparse: true },
     checkoutRequestKey: { type: String },
@@ -104,6 +111,7 @@ const orderSchema = new Schema(
       default: "PENDING",
     },
     shippingAddress: {
+      unit: String,
       street: { type: String, required: false },
       city: { type: String, required: false },
       state: { type: String, required: false },
@@ -118,6 +126,7 @@ const orderSchema = new Schema(
   { timestamps: true }
 );
 
+orderSchema.index({ cancellationRetryAt: 1 }, { sparse: true });
 orderSchema.index({ inventoryStatus: 1, reservationCheckAfter: 1 });
 
 orderSchema.index({ dispatchStatus: 1, dispatchAfter: 1 });

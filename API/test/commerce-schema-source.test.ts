@@ -110,5 +110,5 @@ test("legacy fixtures retain their verified Git blobs and original composition o
   const imports = Object.fromEntries([...index.matchAll(/import (\w+) = require\("\.\/([^\"]+)"\);/g)]
     .map(match => [match[1], `${match[2]}.js`]));
   const currentOrder = [...index.matchAll(/\$\{(\w+)\}/g)].map(match => imports[match[1]]);
-  assert.deepEqual(currentOrder, ["commerceTypeDef.js", ...baseline.compositionOrder, "gulfTypeDef.js"]);
+  assert.deepEqual(currentOrder, ["commerceTypeDef.js", ...baseline.compositionOrder, "gulfTypeDef.js", "guestTypeDef.js", "checkoutTypeDef.js"]);
 });

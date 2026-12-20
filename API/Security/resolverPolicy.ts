@@ -30,18 +30,26 @@ type PolicyArgs = {
 };
 
 const limitAuth = createAttemptLimiter();
-const AUTH_OPERATIONS = new Set(["login", "loginCustomer", "createCustomer", "forgetPassword", "resetPassword", "notifyMe"]);
+const AUTH_OPERATIONS = new Set(["login", "loginCustomer", "createCustomer", "forgetPassword", "resetPassword", "notifyMe",
+  "beginGuestCheckout", "requestGuestUpgrade", "claimGuestOrder"]);
 
 const PUBLIC = new Set([
+  "Mutation.beginGuestCheckout", "Mutation.claimGuestOrder",
   "Query.gulfCatalog", "Query.gulfQuotes",
   "Query.categories", "Query.category", "Query.subcategories", "Query.subcategory",
   "Query.physicalProducts", "Query.physicalProduct", "Query.digitalProducts", "Query.digitalProduct", "Query.getReviews",
   "Mutation.login", "Mutation.loginCustomer", "Mutation.createCustomer", "Mutation.forgetPassword", "Mutation.resetPassword", "Mutation.notifyMe", "Mutation.logout",
 ]);
-const CUSTOMER = new Set([
-  "Query.gulfJourney", "Mutation.startGulfCheckout", "Mutation.requestGulfReturn", "Mutation.shipGulfReturn",
-  "Query.currentCustomer", "Query.getCart", "Query.GetMyOrder", "Query.getFavourites",
+const GUEST = new Set([
+  "Mutation.startCartCheckout",
+  "Query.currentCustomer", "Query.getCart", "Query.GetMyOrder", "Query.checkoutRates",
   "Mutation.createCart", "Mutation.updateCart", "Mutation.deleteCart", "Mutation.AddOrder", "Mutation.cancelCheckout",
+  "Mutation.requestGuestUpgrade", "Mutation.editOrderAddress", "Mutation.cancelPaidOrder", "Mutation.addOrderItem",
+]);
+const CUSTOMER = new Set([
+  ...GUEST, "Query.walletBalanceMinor",
+  "Query.gulfJourney", "Mutation.startGulfCheckout", "Mutation.requestGulfReturn", "Mutation.shipGulfReturn",
+  "Query.getFavourites",
   "Mutation.addToFavourite", "Mutation.removeFromFavourite", "Mutation.writeReview", "Mutation.updateReview",
 ]);
 const STAFF = new Set([
@@ -86,6 +94,7 @@ async function authorize(key: string, args: PolicyArgs = {}, context: Identity) 
   if (PUBLIC.has(key)) return;
   if (CUSTOMER.has(key)) {
     requireCustomer(context, args.customerId || args.userId || args.input?.userId || context?.userId);
+    if (context.user?.isGuest && !GUEST.has(key)) throw new CustomError("Registered customer required", 403);
     return;
   }
   if (PLATFORM.has(key)) requirePlatformAdmin(context);
