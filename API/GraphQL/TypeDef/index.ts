@@ -21,6 +21,8 @@ import comingsoonTypeDef = require("./comingsoonTypeDef");
 import emailTypeDef = require("./emailTypeDef");
 import dashboardTypeDef = require("./dashboardTypeDef");
 
+import operationsTypeDef = require("./operationsTypeDef");
+
 const typeDefs = gql`
   ${commerceTypeDef}
   ${userTypeDefs}
@@ -43,6 +45,7 @@ const typeDefs = gql`
   ${emailTypeDef}
   ${dashboardTypeDef}
   ${gulfTypeDef}
+  ${operationsTypeDef}
 `;
 
 export = typeDefs;

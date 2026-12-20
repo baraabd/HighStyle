@@ -5,6 +5,9 @@ import { z } from "zod";
 import { countries } from "../../shared/catalogMoney.js";
 import { positiveId, product, productRows, vendorIds, type CatalogRow } from "./products";
 
+// Distinguish confirmed shortages from transport failures or invalid identities.
+export class SupplierShortage extends Error {}
+
 const required = z.string().trim().min(1).max(300);
 const optional = z.string().trim().max(300).nullish().transform(value => value ?? "");
 const shipping = z.object({
@@ -187,7 +190,7 @@ export class BrandsGatewayClient {
     checkedInput(positiveId, quantity);
     const item = await decode(product, await this.request("products/" + id));
     const selected = [...productRows(item, vendorIds())].find(row => row.bgVariationId === bgVariationId);
-    if (item.id !== id || !selected || selected.stockQuantity < quantity) throw new Error("BG_OUT_OF_STOCK");
+    if (item.id !== id || !selected) throw new Error("BG_PRODUCT_CHANGED");
     if (selected.bgCostCents !== expectedCostCents) throw new Error("BG_PRICE_CHANGED");
     if (expected) {
       if (selected.bgVendorId !== expected.bgVendorId || selected.bgHsCode !== expected.bgHsCode) {
@@ -199,6 +202,7 @@ export class BrandsGatewayClient {
         }
       }
     }
+    if (selected.stockQuantity < quantity) throw new SupplierShortage("BG_OUT_OF_STOCK");
     return selected.stockQuantity;
   }
 

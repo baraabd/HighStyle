@@ -1,0 +1,18 @@
+.panel { color: #242722; overflow-wrap: anywhere; display: grid; gap: 1rem; text-align: start; }
+.panel h2, .panel h3 { margin: 0; color: inherit; letter-spacing: normal; }
+.panel h2 { font-size: 1.32rem; }
+.panel h3 { margin-block: .35rem; font-size: 1rem; line-height: 1.5; }
+.panel p, .panel small { margin: .25rem 0; color: #535b53; line-height: 1.6; }
+.panel header, .panel article, .panel form { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.panel header, .panel article { justify-content: space-between; }
+.panel article { border-block-start: 1px solid #deded5; padding-block-start: 1rem; }
+.panel ul { padding-inline-start: 1.3rem; margin-block: .5rem; }
+.panel button, .panel input { min-height: 44px; padding: .6rem .9rem; border: 1px solid #c8c8bc; border-radius: .75rem; background: #fff; color: #21372f; font: inherit; }
+.panel button, .flag { display: inline-flex; gap: .5rem; align-items: center; justify-content: center; }
+.panel input { min-width: 0; flex: 1 1 17rem; }
+.panel button:hover, .panel button[type=submit], .confirm button:first-of-type { background: #21372f; color: #fff; }
+.panel :focus-visible { outline: 3px solid #846430; outline-offset: 3px; }
+.panel button:disabled { opacity: .6; }
+.flag { padding: .3rem .6rem; color: #8a350d; background: #fff1de; border-radius: .5rem; }
+.confirm { max-width: 26rem; }
+.confirm button + button { margin-inline-start: .5rem; }

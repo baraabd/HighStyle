@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   // The checked-out HighStyle repository contains multiple independently locked apps.
   outputFileTracingRoot: path.resolve(import.meta.dirname, ".."),
   poweredByHeader: false,
+  experimental: { externalDir: true },
   sassOptions: { implementation: "sass-embedded" },
   rewrites: async () => {
     const value = process.env.API_ORIGIN || process.env.NEXT_PUBLIC_API_URL;

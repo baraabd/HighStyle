@@ -87,8 +87,12 @@ test("the executable GraphQL schema preserves every legacy field, input and defa
   });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
-  const publicSchema = printSchema(lexicographicSortSchema(after));
-  assert.equal(publicSchema, printSchema(lexicographicSortSchema(before)));
+  const publicSchema = printSchema(lexicographicSortSchema(before));
+  const additions = fs.readFileSync(path.join(__dirname, "../../test/fixtures/operations-v1.graphql"), "utf8");
+  const reviewed = makeExecutableSchema({
+    typeDefs: [...original, require("../GraphQL/TypeDef/gulfTypeDef"), additions], resolvers: { Upload },
+  });
+  assert.equal(printSchema(lexicographicSortSchema(after)), printSchema(lexicographicSortSchema(reviewed)));
   // Legacy reconstruction imports the current Gulf extension. Independently pin its public surface too.
   assert.equal(createHash("sha256").update(publicSchema).digest("hex"),
     "42af54cc11883de51483651155650ac16a90306abca0bca404b2aee91a5a702d",
@@ -108,5 +112,9 @@ test("resolver assembly retains every existing operation and field resolver", ()
     assert.ok(fields && typeof fields === "object");
     expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
   }
+  expected.Query.push("checkoutBottlenecks", "merchantStockLines", "myStockExceptions");
+  expected.Mutation.push("markStockException", "publishProductPage", "requestAlternative");
+  expected.PhysicalProduct.push("pageRevision");
+  for (const fields of Object.values(expected)) fields.sort();
   assert.deepEqual(actual, expected);
 });

@@ -66,6 +66,11 @@ const orderSchema = new Schema(
         totalAmountMinor: { type: Number },
         color: { type: String },
         size: { type: String },
+        // A shortage and the customer's preference are separate from the paid SKU.
+        shortageAt: Date,
+        requestedProductId: { type: Schema.Types.ObjectId, ref: "PhysicalProduct" },
+        requestedTitle: String,
+        requestedAt: Date,
       },
     ],
     finalTotal: { type: Number, required: false },
@@ -118,6 +123,9 @@ const orderSchema = new Schema(
   { timestamps: true }
 );
 
+orderSchema.index({ inventoryReservedAt: -1 });
+orderSchema.index({ orderStatus: 1, paymentStatus: 1, _id: -1 },
+  { partialFilterExpression: { "products.shortageAt": { $exists: true } } });
 orderSchema.index({ inventoryStatus: 1, reservationCheckAfter: 1 });
 
 orderSchema.index({ dispatchStatus: 1, dispatchAfter: 1 });

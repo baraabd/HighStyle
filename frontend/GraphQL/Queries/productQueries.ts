@@ -1,3 +1,4 @@
+import type { PageCopy } from "../../../API/shared/productPage";
 import type { ProductStatus } from "../../../API/Domain/commerceContracts";
 import { gql, type TypedDocumentNode } from "@apollo/client";
 
@@ -18,6 +19,7 @@ export type Product = {
   sizes?: string[] | null;
   availableQuantity?: number;
   SKU?: string;
+  pageCopy?: PageCopy | null;
   metaDescription?: string | null;
   fileFormat?: string;
   fileSize?: string;
@@ -67,6 +69,7 @@ export const PRODUCT_BY_ID: TypedDocumentNode<
   query StoreProduct($id: ID!) {
     physicalProduct(id: $id) {
       id title description SKU price discount availableQuantity status colors sizes images metaDescription
+      pageCopy { titleAr titleEn storyAr storyEn }
       category { id name }
     }
     digitalProduct(id: $id) {

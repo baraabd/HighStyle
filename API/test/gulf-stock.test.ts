@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { connection, Types } from "mongoose";
-import { BrandsGatewayClient } from "../Gulf/catalog/supplier";
+import { BrandsGatewayClient, SupplierShortage } from "../Gulf/catalog/supplier";
 import { reserveInventory } from "../Services/inventory";
 import Product = require("../Model/physicalProductModel");
 import CustomError = require("../Utilities/CustomError");
@@ -27,8 +27,10 @@ test("Supplier confirmation binds the exact size, colour, barcode and live count
   for (const change of [{ sizes: ["S"] }, { colors: ["Red"] }, { bgEan: "1123" }]) {
     await assert.rejects(confirm({ ...sku, ...change }), /BG_PRODUCT_CHANGED/);
   }
+  response = { ...parent, id: 33 };
+  await assert.rejects(confirm(), /BG_PRODUCT_CHANGED/);
   response = { ...parent, stock_status: "outofstock" };
-  await assert.rejects(confirm(), /BG_OUT_OF_STOCK/);
+  await assert.rejects(confirm(), SupplierShortage);
   response = { ...parent, variations: [{ ...variant, stock_status: "onbackorder" }] };
   await assert.rejects(confirm(), /BG_OUT_OF_STOCK/);
   response = { ...parent, variations: [variant, { ...variant, sku: "other" }] };

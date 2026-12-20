@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { BrandsGatewayClient, SupplierRejected, type SupplierOrder } from '../catalog/supplier';
+import { BrandsGatewayClient, SupplierRejected, SupplierShortage, type SupplierOrder } from '../catalog/supplier';
 import {
   checkRemote, methodId, localId, labelBody, orderBody, orders, parsePurchase, requireCondition,
   selectVendor, type Purchase,
@@ -11,7 +11,7 @@ const payable = {
   orderStatus: 'PENDING', disputedAt: null, refundedAmountMinor: 0,
 };
 const queued = {
-  ...payable, dispatchStatus: { $in: ['PENDING', 'RETRY'] }, externalOrderId: null,
+  ...payable, 'products.shortageAt': null, dispatchStatus: { $in: ['PENDING', 'RETRY'] }, externalOrderId: null,
 };
 const leaseMs = 5 * 60_000;
 const due = () => ({
@@ -77,9 +77,13 @@ export class OrderDispatchService {
       return await this.attach(order, remote, owner);
     } catch (error) {
       const unsafe = posted && !(error instanceof SupplierRejected);
-      const failure = unsafe ? 'UNCONFIRMED_POST' : posted ? 'SUPPLIER_REJECTED' : 'PREFLIGHT_FAILED';
+      // Gulf purchases have exactly one line. Hold automatic retries until the
+      // operator confirms that the originally purchased SKU can ship again.
+      const shortage = !posted && error instanceof SupplierShortage;
+      const failure = shortage ? 'OUT_OF_STOCK' : unsafe ? 'UNCONFIRMED_POST' : posted ? 'SUPPLIER_REJECTED' : 'PREFLIGHT_FAILED';
       await orders.updateOne(owner, {
         $set: {
+          ...(shortage ? { 'products.0.shortageAt': new Date() } : {}),
           dispatchStatus: unsafe ? 'REVIEW' : 'RETRY',
           dispatchError: failure,
           dispatchAfter: new Date(Date.now() + 60_000 * 2 ** Math.min(row.dispatchAttempts, 6)),
