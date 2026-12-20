@@ -1,3 +1,4 @@
+import { accountJourney } from "./acceptance/account-journey.ts";
 import { assertTestServer, demoCiTarget } from "../API/shared/demo-ci-target.ts";
 import { waitForLoginHydration } from "./browser-login.ts";
 import { assertArabicViewport, checkCartAndSave, editConnectedProduct, restoreInMobileCart } from "./acceptance/cart-browser.ts";
@@ -196,6 +197,39 @@ try {
   const repricedCart = { totalAmount: 16, products: [{ ...variant, price: 16 }], savedProducts: [] };
   assert.deepEqual(await readCart(), repricedCart);
   mark("Arabic mobile mini-cart reports the drop, returns focus on Escape and restores the same variant at its live price");
+  const Order: typeof import("../API/Model/orderModel.js") = require("./dist/Model/orderModel");
+  await Product.updateOne({ _id: product._id }, { $addToSet: { sizes: "L" } });
+  const consumable = await Product.create({
+    ...catalogFields, title: "Refill", SKU: "BROWSER-003", price: 10, stockQuantity: 8, tags: ["consumable"],
+  });
+  // This historical order retains the purchase price before the merchant's price cut.
+  const delivered = await Order.create({
+    customer: customer.id, orderStatus: "DELIVERED", paymentStatus: "PAID", deliveredAt: new Date(),
+    inventoryStatus: "COMMITTED", inventoryCommittedAt: new Date(), paymentIntentId: "pi_test_" + owner,
+    amountMinor: 3300, finalTotal: 33, taxMinor: 300, currency: "usd",
+    invoiceIssuer: { name: "Test supplier", address: "Test address", taxId: "TEST-001" },
+    shippingAddress: { street: "Test road", city: "City", postalCode: "12345", state: "State", country: "US" },
+    products: [
+      { productType: "PHYSICAL", productId: product._id, title, size: "M", color: "Navy", quantity: 1,
+        unitAmountMinor: 2000, totalAmountMinor: 2000, warrantyMonths: 12, hasManual: true, manualText: "Care instructions" },
+      { productType: "PHYSICAL", productId: consumable._id, title: consumable.title, quantity: 1,
+        unitAmountMinor: 1000, totalAmountMinor: 1000 },
+    ],
+  });
+  const replacementId = await accountJourney(store, String(delivered._id), evidence);
+  assert.deepEqual(await readCart(), {
+    totalAmount: 26, savedProducts: [],
+    products: [
+      { ...variant, price: 16 },
+      { ProductID: String(consumable._id), quantity: 1, title: consumable.title, size: "", color: "", price: 10 },
+    ],
+  }, "Reordering must keep the restored variant and use current catalog prices");
+  const replacement = await Order.findById(replacementId).orFail();
+  assert.equal(String(replacement.exchange?.originalOrder), String(delivered._id));
+  assert.equal(replacement.products[0].size, "L");
+  assert.equal(replacement.exchange?.status, "REQUESTED");
+  mark("Arabic mobile wallet and manual, reorder, subscribe, skip, defer, instant replacement and rescheduling");
+  await store.setViewportSize({ width: 390, height: 844 });
   await Product.insertMany(discoveryFixtures.map(item => ({
     ...item, category: category._id, subcategory: sub._id, company: company._id, images: ["/uploads/" + filename],
   })));

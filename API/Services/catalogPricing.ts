@@ -1,3 +1,4 @@
+import type { PurchaseFields } from "../Utilities/purchaseFields";
 import type { ClientSession } from "mongoose";
 import type { ProductType } from "../Domain/commerceContracts";
 import { discountedMinor } from "../shared/catalogMoney.js";
@@ -6,7 +7,7 @@ import { objectId } from "../Security/access";
 import { availableQuantity } from "../Domain/inventory";
 
 export type CartLine = { ProductID?: unknown; _id?: unknown; quantity: unknown; color?: string | null; size?: string | null };
-type CatalogItem = {
+type CatalogItem = PurchaseFields & {
   _id: unknown; category?: unknown; title: string; price: unknown; discount?: unknown; status: string;
   bgProductId?: number | null; colors?: readonly string[]; sizes?: readonly string[]; images?: readonly string[] | null;
   stockQuantity?: unknown; reservedQuantity?: unknown;
@@ -73,6 +74,7 @@ function calculateCart(lines: CartLine[], physical: CatalogItem[], digital: Cata
     return {
       ...(line._id ? { _id: objectId(line._id, "Cart line") } : {}),
       ProductID: id, productType: type, title: product.title,
+      warrantyMonths: product.warrantyMonths, manualText: product.manualText,
       categoryId: product.category ? objectId(product.category, "Category") : null,
       price: unitAmountMinor / 100, quantity: count,
       color: line.color || "", size: line.size || "", image: product.images?.[0] || "",
@@ -103,14 +105,16 @@ export function quoteSavedLines<T extends CartLine>(saved: T[], active: CartLine
   });
 }
 
-async function loadCatalog(lines: CartLine[], session?: ClientSession): Promise<[CatalogItem[], CatalogItem[]]> {
+type PricingOptions = { session?: ClientSession; includePurchaseFields?: boolean };
+async function loadCatalog(lines: CartLine[], { session, includePurchaseFields }: PricingOptions = {}): Promise<[CatalogItem[], CatalogItem[]]> {
   validateLines(lines);
   const ids = [...new Set(lines.map(line => objectId(line.ProductID, "Product")))];
   if (!ids.length) return [[], []];
   const Physical: typeof import("../Model/physicalProductModel") = require("../Model/physicalProductModel");
   const Digital: typeof import("../Model/digitalProductModel") = require("../Model/digitalProductModel");
   const filter = { _id: { $in: ids } };
-  const fields = { title: 1, category: 1, price: 1, discount: 1, status: 1, images: { $slice: 1 } };
+  const fields = { title: 1, category: 1, price: 1, discount: 1, status: 1, images: { $slice: 1 },
+    ...(includePurchaseFields ? { warrantyMonths: 1, manualText: 1 } : {}) };
   const physicalQuery = Physical.find(filter, {
     ...fields, bgProductId: 1, colors: 1, sizes: 1, stockQuantity: 1, reservedQuantity: 1,
   }).session(session ?? null).lean();
@@ -119,8 +123,8 @@ async function loadCatalog(lines: CartLine[], session?: ClientSession): Promise<
   return session ? [await physicalQuery, await digitalQuery] : Promise.all([physicalQuery, digitalQuery]);
 }
 
-async function priceCart(lines: CartLine[], { session }: { session?: ClientSession } = {}) {
-  return calculateCart(lines, ...await loadCatalog(lines, session));
+async function priceCart(lines: CartLine[], options?: PricingOptions) {
+  return calculateCart(lines, ...await loadCatalog(lines, options));
 }
 
 export async function watchSavedLines<T extends CartLine>(saved: T[], active: CartLine[]) {

@@ -1,3 +1,7 @@
+import trackingResolver = require("./trackingResolver");
+import exchangeResolver = require("./exchangeResolver");
+import walletResolver = require("./walletResolver");
+import replenishmentResolver = require("./replenishmentResolver");
 import categorySubcategoryResolver = require("./categorySubcategoryResolver");
 import couponResolver = require("./couponResolver");
 import fieldResolver = require("./fieldResolver");
@@ -26,6 +30,10 @@ import gulfResolver = require("./gulfResolver");
 
 const resolver = mergeResolvers([
   { name: "gulf", resolvers: gulfResolver },
+  { name: "tracking", resolvers: trackingResolver },
+  { name: "exchange", resolvers: exchangeResolver },
+  { name: "wallet", resolvers: walletResolver },
+  { name: "replenishment", resolvers: replenishmentResolver },
   { name: "users", resolvers: userResolver },
   { name: "customers", resolvers: customerResolver },
   { name: "categories", resolvers: categorySubcategoryResolver },

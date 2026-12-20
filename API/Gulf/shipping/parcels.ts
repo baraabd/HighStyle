@@ -2,13 +2,9 @@ import { trackingUrl } from './link';
 import type { SupplierOrder } from '../catalog/supplier';
 import { matchesLine, requireCondition, tracking, type Purchase } from './contracts';
 
-const stamps = {
-  LABEL_CREATED: 'labelCreatedAt', PICKED_UP: 'pickedUpAt', IN_TRANSIT: 'inTransitAt',
-  CUSTOMS_CLEARANCE: 'customsClearanceAt', OUT_FOR_DELIVERY: 'outForDeliveryAt',
-  DELIVERED: 'deliveredAt', EXCEPTION: 'exceptionAt',
-} as const;
-type Status = keyof typeof stamps;
-const sequence = Object.keys(stamps).filter(item => item !== 'EXCEPTION') as Status[];
+import { type Status, type Parcel } from '../../Domain/shipment';
+export { advanceShipment, type Shipment } from '../../Domain/shipment';
+
 const stage: ReadonlyMap<string, Status> = new Map([
   ['not_processed', 'LABEL_CREATED'], ['pending', 'LABEL_CREATED'], ['info_received', 'LABEL_CREATED'],
   ['picked_up', 'PICKED_UP'], ['in_transit', 'IN_TRANSIT'], ['customs_clearance', 'CUSTOMS_CLEARANCE'],
@@ -24,13 +20,6 @@ function toCarrier(name: string): Carrier {
   if (clean === 'UPS') return 'UPS';
   throw new Error('Unsupported carrier');
 }
-
-type Parcel = {
-  trackingNumber: string; trackingUrl: string; carrier: Carrier;
-  quantity: number; status: Status;
-};
-export type Shipment = Parcel & { observation: number } &
-  Partial<Record<(typeof stamps)[Status], Date>>;
 
 export function parcelKey(carrier: Carrier, trackingNumber: string) {
   return carrier + ':' + trackingNumber;
@@ -58,16 +47,4 @@ export function parcels(order: Purchase, remote: SupplierOrder): Parcel[] {
     });
   }
   return parcels;
-}
-
-export function advanceShipment(previous: Shipment | null, parcel: Parcel, now: Date): Shipment | null {
-  const { status } = parcel;
-  if (previous) {
-    requireCondition(previous.quantity === parcel.quantity, 'Supplier changed parcel quantity');
-    if (previous.status === 'DELIVERED' || previous.status === status) return null;
-    // Keep the high-water mark through exceptions. Never invent skipped milestones.
-    if (status !== 'EXCEPTION' && sequence.slice(sequence.indexOf(status) + 1)
-      .some(step => previous[stamps[step]])) return null;
-  }
-  return { ...parcel, observation: (previous?.observation ?? 0) + 1, [stamps[status]]: now };
 }

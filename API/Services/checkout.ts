@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { invoiceIssuer, purchaseSnapshot } from "../Utilities/purchaseFields";
 import { digest } from "../Gulf/pricing";
 import { getStripe } from "./stripeClient";
 import mongoose = require("mongoose");
@@ -24,6 +25,15 @@ function checkoutUrls(locale: string, base = process.env.FRONTEND_URL) {
 }
 
 type Urls = ReturnType<typeof checkoutUrls>;
+type PricedItem = Awaited<ReturnType<typeof priceCart>>["products"][number];
+export function checkoutLine(item: PricedItem) {
+  return {
+    ...purchaseSnapshot(item), productType: item.productType, productId: item.ProductID,
+    quantity: item.quantity, title: item.title, color: item.color, size: item.size,
+    unitAmountMinor: item.unitAmountMinor, totalAmountMinor: item.totalAmountMinor,
+  };
+}
+
 export type CheckoutInput = {
   customerId?: unknown; cartId: unknown; shippingAddress: unknown; locale?: string | null;
   guestEmail?: string | null; walletMinor?: number | null; expectedTotalMinor?: number | null;
@@ -103,7 +113,7 @@ async function reserveCheckout({ customerId, cartId, email, recipient, address, 
             assertExpectedTotal(expectedTotalMinor, existing.amountMinor);
             return existing;
           }
-          const priced = await priceCart(cart.products.map(item => item.toObject()), { session });
+          const priced = await priceCart(cart.products.map(item => item.toObject()), { session, includePurchaseFields: true });
           assertExpectedTotal(expectedTotalMinor, priced.amountMinor);
           if (priced.amountMinor - walletMinor < MINIMUM_CARD_MINOR) throw new CustomError("Card balance must be at least USD 0.50", 400);
           const locked = await Cart.updateOne({ _id: cart._id, userId: customerId, __v: cart.__v }, { $inc: { checkoutRevision: 1 } }, { session });
@@ -114,7 +124,8 @@ async function reserveCheckout({ customerId, cartId, email, recipient, address, 
           const [order] = await Order.create([{
             _id: id, checkoutKey: `${checkoutRequestKey}:${id}`, checkoutRequestKey, activeCartKey: cartId,
             customer: customerId, cart: cart._id, cartVersion: cart.__v,
-            products: priced.products.map(item => ({ productType: item.productType, productId: item.ProductID, quantity: item.quantity, title: item.title, unitAmountMinor: item.unitAmountMinor, totalAmountMinor: item.totalAmountMinor, color: item.color, size: item.size })),
+            invoiceIssuer: invoiceIssuer(),
+            products: priced.products.map(checkoutLine),
             finalTotal: priced.totalAmount, amountMinor: priced.amountMinor, currency: "usd", shippingAddress: address,
             ...(walletMinor && { walletMinor, walletStatus: "HELD" as const }),
             checkoutEmail: email, ...recipient, ...reservationDetails(urls, id, new Date()),

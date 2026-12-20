@@ -3,6 +3,8 @@ require("dotenv").config();
 import mongoose = require("mongoose");
 import { createServer } from "node:http";
 import DatabaseConnection = require("./Config/DataBase");
+import { startReplenishments } from "./Services/replenishmentWorker";
+import Replenishment = require("./Model/replenishmentModel");
 import { createApp } from "./app";
 import { resolveListenHost } from "./Security/listenAddress";
 
@@ -26,7 +28,7 @@ async function startServer() {
       require("./Services/stripeClient").getStripe();
     }
   }
-  await Promise.all([require("./Model/cartModel").init(), require("./Model/orderModel").init(), require("./Model/transactionModel").init(), require("./Model/paymentEventModel").init(), require("./Model/receiptOutboxModel").init()]);
+  await Promise.all([Replenishment.init(), require("./Model/cartModel").init(), require("./Model/orderModel").init(), require("./Model/transactionModel").init(), require("./Model/paymentEventModel").init(), require("./Model/receiptOutboxModel").init()]);
   let stopGulf: (() => Promise<void>) | undefined;
   if (process.env.GULF_ENABLED === "true") {
     if (!hello.setName && hello.msg !== "isdbgrid") throw new Error("Gulf commerce requires MongoDB transactions");
@@ -36,6 +38,7 @@ async function startServer() {
   const { app, server } = await createApp();
   const http = createServer(app);
   await new Promise<void>((resolve, reject) => { http.once("error", reject); http.listen({ port, host }, resolve); });
+  const stopReplenishments = hello.setName || hello.msg === "isdbgrid" ? startReplenishments() : undefined;
   let receiptTimer: NodeJS.Timeout | undefined;
   const transporter = require("./Services/mailTransport").createMailTransport();
   if (transporter) {
@@ -74,6 +77,7 @@ async function startServer() {
     clearInterval(reservationTimer);
     await new Promise<void>((resolve, reject) => http.close(error => error ? reject(error) : resolve()));
     await server.stop();
+    await stopReplenishments?.();
     await stopGulf?.();
     await mongoose.disconnect();
   }

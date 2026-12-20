@@ -4,8 +4,9 @@ import CustomError = require("../Utilities/CustomError");
 import { digest } from "../Gulf/pricing";
 import { objectId, requireCustomer, type Identity } from "../Security/access";
 import { paymentPolicy } from "../Security/paymentPolicy";
+import { invoiceIssuer } from "../Utilities/purchaseFields";
 import { priceCart } from "./catalogPricing";
-import { checkoutUrls, reservationDetails, shippingAddress } from "./checkout";
+import { checkoutLine, checkoutUrls, reservationDetails, shippingAddress } from "./checkout";
 import { ensureCheckoutSession, type CheckoutClient } from "./checkoutSession";
 import { eligibleForGrace } from "./gracePolicy";
 import { reserveInventory } from "./inventory";
@@ -40,9 +41,17 @@ async function lockEditable(owner: Target, session: ClientSession) {
     ...owner, editUntil: { $gt: new Date() }, orderStatus: "PENDING", paymentStatus: "PAID",
     inventoryStatus: "COMMITTED", cancellationRequestedAt: { $exists: false }, disputedAt: { $exists: false },
     trackingNumber: { $exists: false }, dispatchStatus: { $exists: false },
+    shippedAt: { $exists: false }, deliveredAt: { $exists: false }, canceledAt: { $exists: false },
   }, { $inc: { __v: 1 } }, { session, returnDocument: "after" });
   if (!order || !eligibleForGrace(order)) throw unavailable();
   return order;
+}
+
+function resetDelivery(order: Purchase) {
+  // Previously offered slots belong to the old destination. Invalidate any
+  // open scheduling form in the same transaction as the customer change.
+  order.set("deliveryWindows", undefined);
+  order.deliveryRevision = (order.deliveryRevision ?? 0) + 1;
 }
 
 export async function editOrderAddress(orderId: unknown, address: unknown, context: Identity) {
@@ -51,6 +60,7 @@ export async function editOrderAddress(orderId: unknown, address: unknown, conte
   return connection.transaction(async session => {
     const order = await lockEditable(owner, session);
     order.set("shippingAddress", validated);
+    resetDelivery(order);
     return order.save({ session });
   });
 }
@@ -67,6 +77,7 @@ export async function cancelPaidOrder(orderId: unknown, context: Identity) {
     // Persist the cancellation and block shipment before any external call.
     // The local reconciliation worker sends the refund after commit.
     order.cancellationRequestedAt = order.cancellationRetryAt = new Date();
+    resetDelivery(order);
     return order.save({ session });
   }, { writeConcern: { w: "majority" } });
 }
@@ -88,7 +99,7 @@ async function reserveAddition(owner: Target, input: AddOrderItem, live: boolean
       }
       const parent = await lockEditable(owner, session);
       if (parent.parentOrder || parent.paymentLive !== live || !parent.checkoutEmail) throw unavailable();
-      const priced = await priceCart([line], { session });
+      const priced = await priceCart([line], { session, includePurchaseFields: true });
       const [item] = priced.products;
       if (item.productType !== "PHYSICAL" || item.unitAmountMinor !== expectedUnitMinor || priced.amountMinor < MINIMUM_CARD_MINOR) {
         throw new CustomError("Item or price changed. Refresh your selection.", 409);
@@ -100,8 +111,7 @@ async function reserveAddition(owner: Target, input: AddOrderItem, live: boolean
         recipientFirst: parent.recipientFirst, recipientLast: parent.recipientLast,
         shippingAddress: parent.shippingAddress, currency: parent.currency, checkoutLive: live,
         amountMinor: priced.amountMinor, finalTotal: priced.totalAmount,
-        products: [{ productId: item.ProductID, productType: item.productType, title: item.title,
-          quantity, color: item.color, size: item.size, unitAmountMinor: item.unitAmountMinor, totalAmountMinor: item.totalAmountMinor }],
+        invoiceIssuer: invoiceIssuer(), products: [checkoutLine(item)],
         ...reservationDetails(urls, id, new Date()),
       }], { session });
       await reserveInventory(addition, session);

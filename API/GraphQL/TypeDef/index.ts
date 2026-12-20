@@ -1,3 +1,7 @@
+import trackingTypeDef = require("./trackingTypeDef");
+import exchangeTypeDef = require("./exchangeTypeDef");
+import walletTypeDef = require("./walletTypeDef");
+import replenishmentTypeDef = require("./replenishmentTypeDef");
 import savedCartTypeDef = require("./savedCartTypeDef");
 import discoveryTypeDef = require("./discoveryTypeDef");
 import checkoutTypeDef = require("./checkoutTypeDef");
@@ -47,6 +51,10 @@ const typeDefs = gql`
   ${emailTypeDef}
   ${dashboardTypeDef}
   ${gulfTypeDef}
+  ${trackingTypeDef}
+  ${exchangeTypeDef}
+  ${walletTypeDef}
+  ${replenishmentTypeDef}
   ${savedCartTypeDef}
   ${discoveryTypeDef}
   ${guestTypeDef}

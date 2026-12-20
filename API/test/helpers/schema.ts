@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 
+// Keep the original fixtures immutable. These are the reviewed additions, in SDL order.
+export const resolverExtensions = ["gulf", "tracking", "exchange", "wallet", "replenishment"] as const;
+export const schemaExtensions = [...resolverExtensions, "savedCart", "discovery"] as const;
+
 export const ownership: {
   activeModels: { model: string; path: string }[];
   domainOwners: Record<string, string[]>;

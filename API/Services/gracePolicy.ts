@@ -11,9 +11,16 @@ export function graceDeadline(now = Date.now()) {
   return new Date(now + 20 * 60_000);
 }
 
+type Fulfillment = Pick<Purchase, "orderStatus"> & Partial<Pick<Purchase, "editUntil" | "cancellationRequestedAt">>;
+
+export function fulfillmentOnHold(order: Fulfillment, now: Date) {
+  return order.orderStatus === "PENDING" &&
+    (Boolean(order.cancellationRequestedAt) || (order.editUntil != null && order.editUntil > now));
+}
+
 // Supplier dispatch and digital fulfillment have independent, potentially immediate lifecycles.
 export function eligibleForGrace(order: Purchase) {
-  return !order.bgOrderId && order.paymentProvider !== "TAP" && order.currency === "usd" &&
+  return !order.exchange && !order.bgOrderId && order.paymentProvider !== "TAP" && order.currency === "usd" &&
     order.products.length > 0 && order.products.every(item => item.productType === "PHYSICAL");
 }
 
@@ -42,5 +49,6 @@ export async function finalizeCancellation(order: Purchase, session: ClientSessi
   order.inventoryReleaseReason = "grace_period_refund";
   order.inventoryReleasedAt = new Date();
   order.orderStatus = "CANCELED";
+  order.canceledAt = order.inventoryReleasedAt;
   order.cancellationRetryAt = undefined;
 }

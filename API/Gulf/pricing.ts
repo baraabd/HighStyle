@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
+import { carrier } from "../Domain/shipment";
 import { supplierCredentials, supplierWritesApproved } from "./catalog/supplier";
 import { configuration as tapConfiguration } from "./tap/config";
 import { stripeCheckoutReady } from "../Services/stripeClient";
@@ -10,7 +11,7 @@ import { countries, currencies, scaleFor, type Country } from "../shared/catalog
 export { scaleFor };
 
 export const country = z.enum(countries);
-export const carrier = z.enum(["DHL", "FEDEX", "UPS"]);
+export { carrier };
 const rates = z.int().min(0).max(10_000);
 const positive = z.int().positive();
 export const methodIdTemplate = z.string().trim().min(1).max(150).regex(/^(?:[a-zA-Z0-9_:.-]|\{order_id\}|\{vendor_id\})+$/);

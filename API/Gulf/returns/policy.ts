@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { returnDeadline } from "../../Domain/exchange";
 import { productId as identifier } from "../address";
 import { carrier, scaleFor } from "../pricing";
 
@@ -64,9 +65,7 @@ export type Purchase = {
   products: { quantity: number }[];
 };
 
-export function returnDeadline(deliveredAt: Date) {
-  return new Date(deliveredAt.getTime() + 14 * 86_400_000);
-}
+export { returnDeadline };
 
 export function eligibility(order: Purchase, quantity: number, now: Date, expectedDeadline?: Date): Date {
   if (!order.bgOrderId || !order.externalOrderId || !order.deliveredAt ||

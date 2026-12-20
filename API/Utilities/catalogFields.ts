@@ -1,3 +1,4 @@
+import { purchaseFields } from "./purchaseFields";
 import { Schema } from "mongoose";
 import { PRODUCT_STATUSES } from "../Domain/commerceContracts";
 
@@ -14,6 +15,7 @@ export const categoryFields = {
 // Reuse only the field declarations. Each catalog retains its own model and publication default.
 export function productFields(status: typeof PRODUCT_STATUSES[number]) {
   return {
+    ...purchaseFields,
     title: { type: String, required: true },
     description: { type: String },
     category: { type: Schema.Types.ObjectId, ref: "Category" },

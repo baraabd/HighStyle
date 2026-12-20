@@ -1,9 +1,25 @@
 import mongoose = require("mongoose");
+import { purchaseFields } from "../Utilities/purchaseFields";
 const { Schema } = mongoose;
 import { PRODUCT_TYPES, INVENTORY_STATUSES, PAYMENT_STATUSES, ORDER_STATUSES } from "../Domain/commerceContracts";
 
+// The return and its replacement share one identity. Supplier RMAs keep their
+// separate authorization and refund workflow in ReturnRequest.
+const exchangeReturn = new Schema({
+  originalOrder: { type: Schema.Types.ObjectId, ref: "Order", immutable: true, required: true },
+  lineIndex: { type: Number, min: 0, validate: Number.isSafeInteger, immutable: true, required: true },
+  deadline: { type: Date, immutable: true, required: true },
+  unused: { type: Boolean, immutable: true, required: true },
+  tags: { type: Boolean, immutable: true, required: true },
+  packaging: { type: Boolean, immutable: true, required: true },
+  status: { type: String, enum: ["REQUESTED", "RECEIVED"], required: true, default: "REQUESTED" },
+  receivedAt: Date,
+  receivedBy: { type: Schema.Types.ObjectId, ref: "User" },
+}, { _id: false, strict: "throw" });
+
 const orderSchema = new Schema(
   {
+    exchange: { type: exchangeReturn, default: undefined },
     bgOrderId: { type: Number, unique: true, sparse: true },
     externalOrderId: { type: Number, unique: true, sparse: true },
     bgProductId: Number,
@@ -23,6 +39,7 @@ const orderSchema = new Schema(
     shippingMinor: Number,
     dutyMinor: Number,
     taxMinor: Number,
+    invoiceIssuer: { name: String, address: String, taxId: String },
     deliveryTerms: String,
     ownLabel: Boolean,
     labelStatus: String,
@@ -36,7 +53,18 @@ const orderSchema = new Schema(
     dispatchClaim: String,
     dispatchError: String,
     dispatchLog: { type: [String], default: undefined },
+    shippedAt: Date,
     deliveredAt: Date,
+    canceledAt: Date,
+    deliveryRevision: { type: Number, min: 0, default: 0, validate: Number.isSafeInteger },
+    deliveryWindows: {
+      type: [new Schema({
+        key: { type: String, required: true },
+        start: { type: Date, required: true },
+        end: { type: Date, required: true },
+      }, { _id: false })],
+      default: undefined,
+    },
     supplierStatus: String,
     disputedAt: Date,
     authorizedAt: Date,
@@ -51,6 +79,8 @@ const orderSchema = new Schema(
     customer: { type: Schema.Types.ObjectId, ref: "Customer", required: false },
     products: [
       {
+        ...purchaseFields,
+        hasManual: Boolean,
         productType: {
           type: String,
           enum: [...PRODUCT_TYPES],
@@ -128,6 +158,9 @@ const orderSchema = new Schema(
 
 orderSchema.index({ cancellationRetryAt: 1 }, { sparse: true });
 orderSchema.index({ inventoryStatus: 1, reservationCheckAfter: 1 });
+orderSchema.index({ "exchange.originalOrder": 1, "exchange.lineIndex": 1 }, {
+  unique: true, partialFilterExpression: { "exchange.originalOrder": { $exists: true } },
+});
 
 orderSchema.index({ dispatchStatus: 1, dispatchAfter: 1 });
 orderSchema.index({ dispatchStatus: 1, trackingAfter: 1 });

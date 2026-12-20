@@ -4,6 +4,8 @@ import type { Journey } from "./operations";
 export type Translate = (ar: string, en: string) => string;
 
 const labels: Record<string, [string, string]> = {
+  PAYMENT_PENDING: ["بانتظار الدفع", "Payment pending"],
+  PREPARING: ["قيد التجهيز", "Preparing"],
   PENDING: ["قيد الانتظار", "Pending"],
   AUTHORIZED: ["مفوّض", "Authorized"],
   PAID: ["مدفوع", "Paid"],

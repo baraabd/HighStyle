@@ -1,26 +1,12 @@
 import Cart = require("../../Model/cartModel");
 import CustomError = require("../../Utilities/CustomError");
 import { type Identity, requireCustomer, requireOwnership, objectId } from "../../Security/access";
-import { MAX_CART_LINES, priceCart, quantity, watchSavedLines } from "../../Services/catalogPricing";
+import { persist, savePriced } from "../../Services/cart";
+import { MAX_CART_LINES, type priceCart, quantity, watchSavedLines } from "../../Services/catalogPricing";
 
 type CartDocument = InstanceType<typeof Cart>;
 type CartLine = { cartId: string; productId: string };
 type NewCart = { input: { userId: string; products: Parameters<typeof priceCart>[0] } };
-
-async function persist(cart: CartDocument) {
-  try { await cart.save(); } catch (error) {
-    if (error instanceof Error && error.name === "VersionError") throw new CustomError("Cart changed; refresh and retry", 409);
-    throw error;
-  }
-  return cart;
-}
-
-async function savePriced(cart: CartDocument, lines: Parameters<typeof priceCart>[0]) {
-  const priced = await priceCart(lines);
-  cart.set("products", priced.products);
-  cart.totalAmount = priced.totalAmount;
-  return persist(cart);
-}
 
 type Edit = number | "save" | "restore" | "dismiss";
 

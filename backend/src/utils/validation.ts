@@ -49,7 +49,32 @@ export function splitValues(text: string) {
   return text.split(",").map(value => value.trim()).filter(Boolean);
 }
 
+type ProductCare = { warrantyMonths: number | null; manualText: string | null };
+export type CareDraft = { warrantyMonths: string; manualText: string };
+
+export function careDraft(product?: ProductCare): CareDraft {
+  return { warrantyMonths: product?.warrantyMonths?.toString() ?? "", manualText: product?.manualText ?? "" };
+}
+
+export function careInput({ warrantyMonths, manualText }: CareDraft): ProductCare {
+  return { warrantyMonths: warrantyMonths.trim() ? Number(warrantyMonths) : null, manualText: manualText.trim() || null };
+}
+
+export function toggleConsumable(tags: string, enabled: boolean) {
+  const values = splitValues(tags).filter(value => value !== "consumable");
+  if (enabled) values.push("consumable");
+  return values.join(", ");
+}
+
+const purchaseCareFields = {
+  warrantyMonths: Yup.number().transform((value, raw) => raw === "" ? undefined : value)
+    .typeError("Enter warranty months as a number").integer("Use whole months")
+    .min(1, "Enter at least one month").max(600, "Warranty cannot exceed 600 months"),
+  manualText: Yup.string().max(20000, "Limit the manual to 20,000 characters"),
+};
+
 export const physicalproductSchema = Yup.object().shape({
+  ...purchaseCareFields,
   product_name: Yup.string().required("Product name is required").min(3, "Product name must be at least 3 characters"),
   product_price: Yup.number().typeError("Price must be a number").positive("Price must be greater than zero").required("Price is required"),
   product_sku: Yup.string().matches(/^[A-Za-z0-9_-]+$/, "Invalid SKU format").required("SKU is required"),
@@ -81,6 +106,7 @@ export const physicalproductSchema = Yup.object().shape({
 });
 export const licenseTypes = ["single_use", "multi_use", "lifetime"] as const;
 export const digitalproductSchema = Yup.object().shape({
+  ...purchaseCareFields,
   title: Yup.string().required("Title is required").min(3, "Title must be at least 3 characters").max(100, "Title cannot exceed 100 characters"),
   SKU: Yup.string().required("SKU is required").matches(/^[A-Za-z0-9_-]+$/, "SKU must be alphanumeric"),
   category: Yup.string().required("Category is required"), subcategory: Yup.string().required("Subcategory is required"),

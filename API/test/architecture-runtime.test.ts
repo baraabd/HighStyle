@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import fs from "node:fs";
 import mongoose from "mongoose";
-import { assertEnumType, assertObjectType, validateSchema, printSchema, lexicographicSortSchema } from "graphql";
+import { assertEnumType, assertObjectType, validateSchema, printSchema, lexicographicSortSchema, type DocumentNode } from "graphql";
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import { buildSchema } from "../app";
 import contract = require("../Domain/commerceContracts");
 import { PUBLIC_COMMERCE_ENUMS } from "../GraphQL/support/commerceEnums";
-import { ownership, baseline as legacy, legacySources } from "./helpers/schema";
+import { ownership, baseline as legacy, legacySources, schemaExtensions, resolverExtensions } from "./helpers/schema";
 import { disposableDatabase } from "./helpers/database";
 
 // Missing dependencies must fail this suite. Never substitute stubs for these checks.
@@ -28,7 +28,7 @@ test("all current Mongoose registrations retain unique owners, collections and i
     collections.add(model.collection.name);
   }
   assert.deepEqual([...names].sort(), mongoose.modelNames().sort());
-  assert.equal(names.size, 25);
+  assert.equal(names.size, 26);
   for (const [domain, owners] of Object.entries(ownership.domainOwners)) {
     assert.ok(owners.length && owners.length === new Set(owners).size, domain);
     for (const owner of owners) assert.ok(names.has(owner), domain + " has an unregistered owner " + owner);
@@ -82,20 +82,20 @@ test("Mongoose validators consume the canonical tuples without changing their va
 test("the executable GraphQL schema preserves every legacy field, input and default", async () => {
   const { default: Upload } = await import("graphql-upload/GraphQLUpload.mjs");
   const original = legacy.compositionOrder.map(file => legacySources[file]);
-  const previous = [...original, require("../GraphQL/TypeDef/gulfTypeDef"),
-    require("../GraphQL/TypeDef/savedCartTypeDef"), require("../GraphQL/TypeDef/discoveryTypeDef")];
+  const priorExtensions = schemaExtensions.map((name): DocumentNode => require(`../GraphQL/TypeDef/${name}TypeDef`));
+  const previous = [...original, ...priorExtensions];
   const before = makeExecutableSchema({ typeDefs: previous, resolvers: { Upload } });
+  const expected = makeExecutableSchema({
+    typeDefs: [...previous, require("../GraphQL/TypeDef/guestTypeDef"), require("../GraphQL/TypeDef/checkoutTypeDef")],
+    resolvers: { Upload },
+  });
   const after = await buildSchema();
   assert.deepEqual(validateSchema(after), []);
   const publicSchema = printSchema(lexicographicSortSchema(after));
-  const extensions = [require("../GraphQL/TypeDef/guestTypeDef"), require("../GraphQL/TypeDef/checkoutTypeDef")];
-  const extended = makeExecutableSchema({
-    typeDefs: [...previous, ...extensions], resolvers: { Upload },
-  });
-  assert.equal(publicSchema, printSchema(lexicographicSortSchema(extended)));
-  // Legacy reconstruction imports the Gulf, saved-cart and discovery extensions. Independently pin their public surface too.
+  assert.equal(publicSchema, printSchema(lexicographicSortSchema(expected)));
+  // Independently pin the entire pre-checkout schema, including the account extensions.
   assert.equal(createHash("sha256").update(printSchema(lexicographicSortSchema(before))).digest("hex"),
-    "049c21523f16fdfd12167ea9ed2f5aff733fbc4c2e340220362a6a5fc19e6a09",
+    "3b3c87eba1c0e6019511c2c3fb1e9867b115165ce0047ebca4f0477168995f45",
     "Review public schema changes against the deployed client contract before updating this fingerprint");
   for (const [name, values] of Object.entries(PUBLIC_COMMERCE_ENUMS)) {
     assert.deepEqual(assertEnumType(after.getType(name)).getValues().map(value => value.name), [...values]);
@@ -110,9 +110,12 @@ test("resolver assembly retains every existing operation and field resolver", ()
   const expected = structuredClone(baseline);
   expected.Query.push("discoverCatalog");
   expected.Query.sort();
-  for (const [type, fields] of Object.entries(require("../GraphQL/Resolver/gulfResolver"))) {
-    assert.ok(fields && typeof fields === "object");
-    expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
+  for (const name of resolverExtensions) {
+    const extension: Record<string, unknown> = require(`../GraphQL/Resolver/${name}Resolver`);
+    for (const [type, fields] of Object.entries(extension)) {
+      assert.ok(fields && typeof fields === "object");
+      expected[type] = [...(expected[type] || []), ...Object.keys(fields)].sort();
+    }
   }
   const additions = {
     Cart: ["savedProducts"],
