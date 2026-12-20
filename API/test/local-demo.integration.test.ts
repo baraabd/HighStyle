@@ -6,7 +6,7 @@ import os from "node:os";
 import { execFile } from "node:child_process";
 import { promisify, parseEnv } from "node:util";
 import { randomBytes, randomUUID } from "node:crypto";
-import { assertTestServer, demoCiTarget } from "./helpers/demo-ci-target";
+import { assertTestServer, demoCiTarget } from "../shared/demo-ci-target.js";
 const target = demoCiTarget(process.env);
 const exec = promisify(execFile);
 
@@ -45,7 +45,7 @@ test("real local-demo CLI: seed, login, scoped catalog, replay, rotation and rol
     await db.collection<{ _id: string; owner: string }>("highstyle_ci_lease").insertOne({ _id: "demo-readiness", owner: leaseId });
     owned = true;
     fs.mkdirSync(sandboxApi, { recursive: true });
-    for (const directory of ["scripts", "Domain", "Model", "Utilities", "Security", "Services", "GraphQL", "Gulf"]) {
+    for (const directory of ["scripts", "shared", "Domain", "Model", "Utilities", "Security", "Services", "GraphQL", "Gulf"]) {
       fs.cpSync(path.join(apiRoot, "dist", directory), path.join(sandboxApi, "dist", directory), { recursive: true });
     }
     fs.symlinkSync(path.join(apiRoot, "node_modules"), path.join(sandboxApi, "node_modules"), process.platform === "win32" ? "junction" : "dir");

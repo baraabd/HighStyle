@@ -1,6 +1,6 @@
 import type { ClientSession } from "mongoose";
 import type { ProductType } from "../Domain/commerceContracts";
-import { discountedMinor } from "../Domain/catalogMoney";
+import { discountedMinor } from "../shared/catalogMoney.js";
 import CustomError = require("../Utilities/CustomError");
 import { objectId } from "../Security/access";
 import { availableQuantity } from "../Domain/inventory";

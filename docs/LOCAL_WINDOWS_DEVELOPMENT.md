@@ -85,10 +85,15 @@ docker ps --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"
 Get-NetTCPConnection -LocalPort 27017,27018 -State Listen -ErrorAction SilentlyContinue
 ```
 
+Use the pinned MongoDB 8 image below for a **new** instance only.
+For an existing development container, keep its data and current MongoDB version.
+Do not attach an older data directory to a new container.
+
 If port `27017` is free, start an isolated HighStyle container:
 
 ```powershell
-docker run -d --name highstyle-dev-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+$mongoImage = (Get-Content -Raw .mongo-image).Trim()
+docker run -d --name highstyle-dev-mongo -p 127.0.0.1:27017:27017 $mongoImage --replSet rs0 --bind_ip_all
 docker exec highstyle-dev-mongo mongosh --port 27017 --quiet --eval 'db.adminCommand({ping:1})'
 # Run exactly once, only on the fresh instance:
 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})' | docker exec -i highstyle-dev-mongo mongosh --port 27017 --quiet
@@ -105,7 +110,8 @@ If `27017` is occupied (for example by `hsm-mongo`), use **27018 on both host
 and container**, provided `27018` is free:
 
 ```powershell
-docker run -d --name highstyle-dev-mongo -p 127.0.0.1:27018:27018 mongo:7 --replSet rs0 --bind_ip_all --port 27018
+$mongoImage = (Get-Content -Raw .mongo-image).Trim()
+docker run -d --name highstyle-dev-mongo -p 127.0.0.1:27018:27018 $mongoImage --replSet rs0 --bind_ip_all --port 27018
 docker exec highstyle-dev-mongo mongosh --port 27018 --quiet --eval 'db.adminCommand({ping:1})'
 # Run exactly once on this fresh, uninitiated instance:
 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27018"}]})' | docker exec -i highstyle-dev-mongo mongosh --port 27018 --quiet

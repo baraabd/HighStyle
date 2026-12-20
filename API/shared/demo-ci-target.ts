@@ -85,10 +85,11 @@ export async function assertTestServer(admin: Database, env: NodeJS.ProcessEnv, 
   if (!selected) throw new Error("A disposable test profile is required");
   const proof = selected.local;
   if (!proof) return; // GitHub provisions its own isolated replica set.
-  const status = z.object({ pid: z.number().int() }).safeParse(await admin.command({ serverStatus: 1 }));
+  const status = z.object({ pid: z.number().int(), version: z.string().min(1) }).safeParse(await admin.command({ serverStatus: 1 }));
   const args = options.safeParse(await admin.command({ getCmdLineOpts: 1 }));
   if (!status.success || !args.success || status.data.pid !== proof.pid ||
       args.data.parsed.storage.dbPath !== proof.path) {
     throw new Error("Refusing a foreign MongoDB process or data directory");
   }
+  return status.data.version;
 }

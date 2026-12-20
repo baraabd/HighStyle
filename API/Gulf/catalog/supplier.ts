@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
-import { countries } from "../../Domain/catalogMoney";
+import { countries } from "../../shared/catalogMoney.js";
 import { positiveId, product, productRows, vendorIds, type CatalogRow } from "./products";
 
 const required = z.string().trim().min(1).max(300);

@@ -3,7 +3,7 @@ import { useMutation } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import { toast } from "react-toastify/unstyled";
 import { CREATE_ADD_TO_CART } from "../../GraphQL/Mutations/cartMutations";
-import { discountedMinor } from "../../../API/Domain/catalogMoney";
+import { discountedMinor } from "../../../API/shared/catalogMoney.ts";
 import { availableUnits, type Product, type ProductKind } from "./commerce";
 import useCustomer, { refreshCart } from "./useCustomer";
 import useStoreText from "./useStoreText";

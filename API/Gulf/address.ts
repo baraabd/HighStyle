@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { check, country } from "./pricing";
 
-import { prefixes } from "../Domain/catalogMoney";
+import { prefixes } from "../shared/catalogMoney.js";
 const text = (length: number) => z.string().trim().min(1).max(length).regex(/^[^\p{Cc}<>]+$/u);
 export const productId = z.string().regex(/^[a-f\d]{24}$/i).toLowerCase();
 export const purchase = z.strictObject({

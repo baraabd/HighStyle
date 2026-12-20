@@ -1,4 +1,4 @@
-import { CI_URI } from "./helpers/demo-ci-target";
+import { CI_URI } from "../shared/demo-ci-target.js";
 import { z } from "zod";
 import stripeClient = require("../Services/stripeClient");
 import { disposableDatabase } from "./helpers/database";

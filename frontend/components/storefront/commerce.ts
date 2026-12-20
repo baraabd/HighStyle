@@ -1,4 +1,4 @@
-import { discountedMinor, scaleFor, currencies as gulfCurrencies } from "../../../API/Domain/catalogMoney.ts";
+import { discountedMinor, scaleFor, currencies as gulfCurrencies } from "../../../API/shared/catalogMoney.ts";
 import type { ProductKind } from "../../GraphQL/Queries/productQueries";
 export type { Product, ProductKind } from "../../GraphQL/Queries/productQueries";
 
