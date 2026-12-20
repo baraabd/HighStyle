@@ -1,61 +1,41 @@
-# S01 — canonical commerce ownership and contracts
+# S01 — Commerce contracts and ownership
 
-## Scope and compatibility
+The API exposes one Apollo schema through Express at `/graphql`. The two Next.js
+clients use `/api/graphql`. The opt-in Gulf services use the existing Nest
+application context inside that API. Both clients import the public journey
+shape from `shared/gulf.ts`. Customer queries never need staff evidence, supplier
+references, reconciliation history or internal refund identifiers.
 
-The active system remains Express/Apollo/Mongoose in `API/`, the Next.js storefront
-in `frontend/`, and the Next.js administration app in `backend/`. This change does
-not introduce NestJS, a second API, a new product collection, or a parallel payment
-ledger. A future framework migration requires its own parity tests and cutover.
+## Stable ownership
 
-`API/Domain/commerceContracts.js` is the canonical, immutable vocabulary consumed
-by the existing Order and Transaction schemas and the fulfillment resolver. It is
-strictly checked JavaScript with JSDoc type aliases (`API/tsconfig.domain.json`),
-not a claim that the legacy API has been converted to strict TypeScript. Persisted
-values and the public GraphQL argument types are preserved. Unknown and prototype
-property names fail closed in the fulfillment transition check. That function is
-not authorization: existing payment, inventory and schema-boundary permissions
-remain mandatory.
+The 25 model registrations and their domain owners are listed in
+[entity-ownership.json](entity-ownership.json). A sellable supplier variant is
+one PhysicalProduct SKU with its own reservation counters. Transaction is the
+financial ledger and PaymentEvent records webhook replay state. Shipment,
+ReturnRequest and SyncRun store independent lifecycles. An order snapshot
+records what was purchased and does not become a second catalog.
 
-## Zero-duplication decision
+Persisted vocabulary comes from `API/Domain/commerceContracts.ts`. The executable
+GraphQL schema is checked against the legacy fixtures and an independent hash of
+the sorted public schema, including the Gulf extension. A deliberate contract
+change needs a compatibility review and a new fingerprint. Tenant permissions
+remain at the schema boundary. External effects must not run inside retryable
+MongoDB transaction callbacks. Reconcile uncertain external outcomes before
+retrying them.
 
-See `entity-ownership.json` for the reviewed active model inventory. Product is
-owned by PhysicalProduct/DigitalProduct; payment accounting is owned by
-Transaction; PaymentEvent records processing/replay, not a second payment ledger.
-Order owns its historical purchase snapshot. Embedded historical line/address
-values are not live duplicate Product or Customer models and are not flattened
-in this change. A migration must never remove historical evidence just to make a
-schema appear flat.
+## Acceptance and recovery
 
-Variant, Shipment, ReturnRequest and SyncRun are separate prospective identities;
-none is introduced until the owning sprint implements its invariants and tests.
-Pricing is a pure calculation over versioned configuration, not a shadow catalog.
-The inventory test detects literal Mongoose model registrations in `API/Model`;
-it is a change-review guard, not a proof against every dynamic registration.
+Use `npm run lint` for the repository's TypeScript AST and project coverage
+checks. Use `npm run typecheck`, `npm run test:graphql --prefix API` and
+`npm run verify:local` for compiler, schema, client, test and build evidence.
+An isolated MongoDB replica set is required for index and transaction acceptance.
+A normal test run with skipped database cases cannot certify those paths.
 
-## Dependency and mutation boundaries
+S02 covers variant reservations. S03 covers supplier sync. S04 covers quotes
+and addresses. S05 covers settlement and refunds. S06 covers supplier dispatch.
+S07 covers parcel tracking. S08 covers returns. S09 covers accessible customer,
+merchant and admin journeys. S10 integrates the local checks. The notes in
+[S01-2026-12-17.md](S01-2026-12-17.md) describe the earlier draft only.
 
-GraphQL authenticates/authorizes and validates inputs. Services orchestrate one
-local database transaction for related durable changes. Domain functions are
-side-effect-free. Provider adapters validate external responses. No HTTP, SMTP
-or provider payment call may be placed inside a retryable database callback.
-External results with an unknown outcome require reconciliation before a retry.
-Tenant identity comes from the authenticated record, never a request company ID.
-Supplier inventory snapshots do not prove an external reservation.
-
-## Sprint gates
-
-S02 owns variants and atomic stock; S03 supplier contracts and sync; S04 currency,
-shipping/tax policy and quote snapshots; S05 provider payment/refund operations;
-S06 durable supplier dispatch; S07 shipments/tracking; S08 returns/RMA; S09
-accessible RTL/LTR user journeys; S10 integrated local acceptance. A source change
-or a unit-test pass is not acceptance of these downstream sprints.
-
-## Verification
-
-Run `node --test API/test/commerce-contracts.test.js` and
-`node backend/node_modules/typescript/bin/tsc -p API/tsconfig.domain.json` from the
-root after installing locked dependencies. The regular API test glob includes
-these contract tests. Also run the complete local tests/builds and real disposable
-replica-set suite before merge. No cloud workflow, deployment, live-payment flag,
-secret, dependency lockfile or database has been changed. Roll back by reverting
-this source change; there is no data migration.
+Revert the contract change together with its client imports. No database or
+provider rollback is needed for this sprint.

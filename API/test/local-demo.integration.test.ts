@@ -6,13 +6,13 @@ import os from "node:os";
 import { execFile } from "node:child_process";
 import { promisify, parseEnv } from "node:util";
 import { randomBytes, randomUUID } from "node:crypto";
-import { demoCiTarget } from "./helpers/demo-ci-target";
+import { assertTestServer, demoCiTarget } from "./helpers/demo-ci-target";
 const target = demoCiTarget(process.env);
 const exec = promisify(execFile);
 
-// Runs on the disposable GitHub Actions replica set, never on a developer database.
+// Require either the GitHub runner or a verified, locally launched test process.
 test("real local-demo CLI: seed, login, scoped catalog, replay, rotation and rollback", {
-  skip: target ? false : "Requires the disposable GitHub Actions MongoDB integration profile",
+  skip: target ? false : "Requires the isolated test runner or the GitHub Actions replica set",
   timeout: 120000,
 }, async t => {
   const mongoose: typeof import("mongoose") = require("mongoose");
@@ -35,6 +35,7 @@ test("real local-demo CLI: seed, login, scoped catalog, replay, rotation and rol
     await mongoose.connect(target, { directConnection: true, serverSelectionTimeoutMS: 10000, autoIndex: false, autoCreate: false });
     db = mongoose.connection.db;
     assert.ok(db);
+    await assertTestServer(db.admin(), process.env);
     const hello = await db.admin().command({ hello: 1 });
     assert.equal(hello.setName, "rs0");
     assert.equal(hello.isWritablePrimary, true);
@@ -47,7 +48,7 @@ test("real local-demo CLI: seed, login, scoped catalog, replay, rotation and rol
     for (const directory of ["scripts", "Domain", "Model", "Utilities", "Security", "Services", "GraphQL", "Gulf"]) {
       fs.cpSync(path.join(apiRoot, "dist", directory), path.join(sandboxApi, "dist", directory), { recursive: true });
     }
-    fs.symlinkSync(path.join(apiRoot, "node_modules"), path.join(sandboxApi, "node_modules"), "dir");
+    fs.symlinkSync(path.join(apiRoot, "node_modules"), path.join(sandboxApi, "node_modules"), process.platform === "win32" ? "junction" : "dir");
     const photoRelative = "frontend/public/assets/images/pro3";
     fs.mkdirSync(path.join(temp, photoRelative), { recursive: true });
     for (const filename of new Set(makeFixtures().map(item => item.sourceFile))) {
@@ -152,6 +153,7 @@ test("real local-demo CLI: seed, login, scoped catalog, replay, rotation and rol
     t.diagnostic("Cross-company SKU collision aborted the transaction without changing credentials or foreign data");
   } finally {
     try {
+      if (owned && db) await assertTestServer(db.admin(), process.env);
       if (owned && db && (await db.collection<{ _id: string; owner: string }>("highstyle_ci_lease").findOne({ _id: "demo-readiness" }))?.owner === leaseId) await db.dropDatabase();
     } finally { await mongoose.disconnect(); fs.rmSync(temp, { recursive: true, force: true }); }
   }

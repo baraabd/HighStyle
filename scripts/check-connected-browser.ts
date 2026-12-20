@@ -1,3 +1,4 @@
+import { assertTestServer, demoCiTarget } from "../API/test/helpers/demo-ci-target.ts";
 import { waitForLoginHydration } from "./browser-login.ts";
 /** Real local Next.js + API + MongoDB acceptance. Never targets a hosted deployment. */
 import assert from "node:assert/strict";
@@ -21,8 +22,8 @@ const proxyResponse = z.object({
     quantity: z.number().int().positive(), title: z.string(),
   })).nonempty() }).optional(),
 });
-if (process.env.GITHUB_ACTIONS !== "true" || process.env.CI !== "true" || process.env.MONGODB_TEST_URI !== "mongodb://127.0.0.1:27017/highstyle_ci?replicaSet=rs0") throw Error("Connected browser acceptance requires the disposable GitHub CI profile");
-const uri = "mongodb://127.0.0.1:27017/highstyle_browser_ci?replicaSet=rs0";
+const uri = demoCiTarget(process.env, "browser");
+if (!uri) throw Error("Connected browser acceptance requires the isolated test runner or GitHub CI profile");
 const evidence = resolve(process.env.RUNNER_TEMP || "test-results", "highstyle-connected-browser");
 const children: import("node:child_process").ChildProcess[] = [], errors: string[] = [], logs: string[] = [], checks: string[] = [];
 const owner = randomUUID(), password = randomBytes(30).toString("base64url");
@@ -55,7 +56,8 @@ try {
   await mkdir(evidence, { recursive: true });
   await mongoose.connect(uri, { autoCreate: false, autoIndex: false, serverSelectionTimeoutMS: 10000 });
   db = mongoose.connection.db; assert.ok(db);
-  const hello = await db.admin().command({ hello: 1 }); assert.equal(hello.setName, "rs0"); assert.deepEqual(hello.hosts, ["127.0.0.1:27017"]);
+  await assertTestServer(db.admin(), process.env, "browser");
+  const hello = await db.admin().command({ hello: 1 }); assert.equal(hello.isWritablePrimary, true); assert.equal(hello.setName, "rs0"); assert.deepEqual(hello.hosts, ["127.0.0.1:27017"]);
   assert.equal((await db.listCollections({}, { nameOnly: true }).toArray()).length, 0, "Refusing an existing browser database");
   await db.collection<{_id:string}>("ci_lease").insertOne({ _id: owner }); owned = true;
   const Company: typeof import("../API/Model/companyModel.js") = require("./dist/Model/companyModel");
@@ -80,7 +82,12 @@ try {
   const back = start("backend", ["node_modules/next/dist/bin/next", "dev", "--webpack", "-H", "127.0.0.1", "-p", "3001"]);
   await Promise.all([ready("http://localhost:3000/en", front), ready("http://localhost:3001/auth/login", back)]);
   browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN, args: ["--disable-dev-shm-usage"] });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+  if (process.env.HIGHSTYLE_ISOLATED_PATH) {
+    const origins = new Set(["http://localhost:3000", "http://localhost:3001"]);
+    await context.route("**/*", route => origins.has(new URL(route.request().url()).origin)
+      ? route.continue() : route.abort("blockedbyclient"));
+  }
   const expectedPhoto = await readFile(imageFile);
   for (const origin of ["http://localhost:3000", "http://localhost:3001"]) {
     const response = await context.request.get(origin + "/uploads/" + filename, { maxRedirects: 0 });
@@ -146,7 +153,7 @@ try {
   await admin.getByRole("heading", { name: title, exact: true }).waitFor(); mark("Customer logout leaves the merchant portal authenticated");
   await admin.screenshot({ path: resolve(evidence, "merchant-authenticated.png"), fullPage: true });
   assert.deepEqual(errors, [], "Browser runtime exceptions occurred"); mark("No JavaScript page exceptions in connected journeys");
-  await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: true, checks, paymentAcceptance: false, environment: "isolated local CI, payments disabled" }, null, 2));
+  await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: true, checks, paymentAcceptance: false, environment: process.env.GITHUB_ACTIONS === "true" ? "GitHub CI, payments disabled" : "isolated local run, payments disabled" }, null, 2));
 } catch (cause) {
   const error = cause instanceof Error ? cause : new Error("Browser check failed");
   await writeFile(resolve(evidence, "result.json"), JSON.stringify({ passed: false, error: error.message, errors, checks, paymentAcceptance: false }, null, 2)).catch(() => {});
@@ -158,7 +165,13 @@ try {
   await browser?.close();
   for (const child of children) if (child.exitCode === null) child.kill("SIGTERM");
   for (const child of children) if (child.exitCode === null) await Promise.race([once(child, "exit"), sleep(5000).then(() => { if (child.exitCode === null) child.kill("SIGKILL"); })]);
-  if (db && owned && mongoose.connection.readyState === 1 && await db.collection<{_id:string}>("ci_lease").findOne({ _id: owner })) await db.dropDatabase();
-  await mongoose.disconnect();
-  if (imageFile) await unlink(imageFile).catch(() => {});
+  try {
+    if (db && owned && mongoose.connection.readyState === 1) {
+      await assertTestServer(db.admin(), process.env, "browser");
+      if (await db.collection<{ _id: string }>("ci_lease").findOne({ _id: owner })) await db.dropDatabase();
+    }
+  } finally {
+    await mongoose.disconnect();
+    if (imageFile) await unlink(imageFile).catch(() => {});
+  }
 }

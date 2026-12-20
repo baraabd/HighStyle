@@ -1,8 +1,9 @@
+import type { Currency, OrderJourney, Parcel, ReturnDetails } from "../../../shared/gulf";
 import { gql, type TypedDocumentNode } from "@apollo/client";
 import type { Confirmation } from "../../GraphQL/Mutations/orderMutations";
 import type { Country, Installment } from "./presentation";
 
-type Currency = { currency: string; scale: number };
+export type { ReturnDetails } from "../../../shared/gulf";
 export type Item = Currency & {
   id: string;
   title: string;
@@ -65,11 +66,7 @@ export const START: TypedDocumentNode<{ startGulfCheckout: Confirmation }, { inp
   }
 `;
 
-export type Shipment = {
-  carrier: string;
-  trackingNumber: string;
-  trackingUrl: string | null;
-  status: string;
+export type Shipment = Parcel & {
   labelCreatedAt: string | null;
   pickedUpAt: string | null;
   inTransitAt: string | null;
@@ -78,29 +75,7 @@ export type Shipment = {
   deliveredAt: string | null;
   exceptionAt: string | null;
 };
-export type ReturnDetails = {
-  status: string;
-  quantity: number;
-  rma: string | null;
-  address: string | null;
-  labelUrl: string | null;
-  deductionMinor: number | null;
-  refundMinor: number | null;
-  reviewNote: string | null;
-  carrier: string | null;
-  trackingNumber: string | null;
-  deadline: string;
-};
-export type Journey = Currency & {
-  orderId: string;
-  paymentStatus: string;
-  quantity: number;
-  deliveredAt: string | null;
-  returnDeadline: string | null;
-  returnable: boolean;
-  shipments: Shipment[];
-  returnRequest: ReturnDetails | null;
-};
+export type Journey = OrderJourney<Shipment, ReturnDetails> & { returnable: boolean };
 export const JOURNEY: TypedDocumentNode<{ gulfJourney: Journey | null }, { orderId: string }> = gql`
   query MyGulfJourney($orderId: ID!) {
     gulfJourney(orderId: $orderId) {
