@@ -20,13 +20,14 @@ type Purchase = InstanceType<typeof Order>;
 type Priced = Purchase & { amountMinor: number };
 type Settlement = { processed?: true; duplicate?: true; ignored?: true };
 
+const stripeIntent = z.string().regex(/^pi_[A-Za-z0-9_]+$/);
 const stripePayload = z.object({
   id: z.string().optional(), currency: z.string(),
   amount: z.int().nullish(), amount_total: z.int().nullish(),
   amount_capturable: z.int().nullish(), amount_refunded: z.int().nullish(),
   status: z.string().nullish(), payment_status: z.string().nullish(),
   metadata: z.object({ orderId: z.string().optional(), customerId: z.string().optional() }).nullish(),
-  payment_intent: z.union([z.string(), z.object({ id: z.string() })]).nullish()
+  payment_intent: z.union([stripeIntent, z.object({ id: stripeIntent })]).nullish()
     .transform(intent => typeof intent === "string" ? intent : intent?.id),
 });
 const stripeEvent = z.object({
@@ -115,7 +116,8 @@ async function applyTapEvent(input: unknown) {
   return once(id, "tap." + state, async session => {
     const order = await Order.findOne({ _id: objectId(orderId), paymentProvider: "TAP", bgOrderId: { $exists: true } }).session(session);
     match(order, amountMinor, currency);
-    if (!order.checkoutCreateStartedAt || (order.checkoutSessionId && order.checkoutSessionId !== chargeId)) {
+    if (order.checkoutLive || order.paymentLive || !order.checkoutCreateStartedAt ||
+        (order.checkoutSessionId && order.checkoutSessionId !== chargeId)) {
       throw new CustomError("Tap checkout mismatch", 409);
     }
     // A verified, re-fetched Tap callback can arrive before creation returns.
@@ -134,11 +136,15 @@ async function applyTapEvent(input: unknown) {
   });
 }
 
-async function stripeAdjustment(type: string, payload: z.infer<typeof stripePayload>, session: ClientSession) {
+async function stripeAdjustment(event: z.infer<typeof stripeEvent>, session: ClientSession) {
+  const payload = event.data.object;
   const intent = payload.payment_intent;
   if (!intent) throw new CustomError("Missing payment reference", 400);
   const order = await Order.findOne({ paymentIntentId: intent, paymentProvider: { $ne: "TAP" } }).session(session);
-  if (type === "charge.dispute.created") {
+  if (order && (order.paymentLive !== event.livemode || (order.checkoutLive != null && order.checkoutLive !== event.livemode))) {
+    throw new CustomError("Original payment mode mismatch", 409);
+  }
+  if (event.type === "charge.dispute.created") {
     if (!order) throw new CustomError("Awaiting capture", 503);
     if (payload.amount == null || order.amountMinor == null || !Number.isSafeInteger(payload.amount) || payload.amount <= 0 || payload.amount > order.amountMinor ||
         order.currency !== payload.currency) throw new CustomError("Invalid dispute", 400);
@@ -161,7 +167,7 @@ async function applyPaymentEvent(input: unknown): Promise<Settlement> {
   if (event.livemode !== (process.env.STRIPE_MODE === "live")) throw new CustomError("Payment mode mismatch", 400);
   const payload = event.data.object;
   return once(event.id, event.type, async session => {
-    if (event.type.startsWith("charge.")) return stripeAdjustment(event.type, payload, session);
+    if (event.type.startsWith("charge.")) return stripeAdjustment(event, session);
     const order = await Order.findById(objectId(payload.metadata?.orderId, "Order")).session(session);
     const authorized = event.type === "payment_intent.amount_capturable_updated";
     match(order, authorized ? payload.amount : payload.amount_total, payload.currency);
@@ -170,12 +176,15 @@ async function applyPaymentEvent(input: unknown): Promise<Settlement> {
     if (order.paymentProvider === "TAP" || String(payload.metadata?.customerId) !== String(order.customer)) {
       throw new CustomError("Payment owner mismatch", 400);
     }
+    const intent = authorized ? payload.id : payload.payment_intent;
+    if (order.authorizedIntent && order.authorizedIntent !== intent) throw new CustomError("Authorization mismatch", 409);
     if (authorized) {
-      if (payload.amount_capturable !== order.amountMinor || payload.status !== "requires_capture" || !payload.id || !/^pi_[a-zA-Z0-9_]+$/.test(payload.id)) {
+      if (payload.amount_capturable !== order.amountMinor || payload.status !== "requires_capture" || !stripeIntent.safeParse(intent).success) {
         throw new CustomError("Invalid authorization", 400);
       }
+      if (order.paymentIntentId && order.paymentIntentId !== intent) throw new CustomError("Payment intent mismatch", 409);
       if (order.paymentStatus === "PENDING") {
-        order.authorizedAt = new Date();
+        order.authorizedAt ??= new Date();
         order.authorizedIntent = payload.id;
         await order.save({ session });
       }
@@ -184,8 +193,6 @@ async function applyPaymentEvent(input: unknown): Promise<Settlement> {
     if (payload.id !== order.checkoutSessionId) throw new CustomError("Payment does not match checkout", 400);
     const success = event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded";
     if (success && payload.payment_status === "paid") {
-      const intent = payload.payment_intent;
-      if (order.authorizedIntent && order.authorizedIntent !== intent) throw new CustomError("Authorization mismatch", 409);
       await capture(order, session, intent, "Stripe", event.livemode);
     } else if (!success && order.paymentStatus === "PENDING") {
       if (payload.payment_status === "paid") throw new CustomError("A paid checkout cannot release inventory", 409);
