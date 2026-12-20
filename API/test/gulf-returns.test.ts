@@ -9,7 +9,7 @@ import mongoose from "mongoose";
 import { TapProvider } from "../Gulf/tap";
 import type { Review } from "../Gulf/returns/policy";
 import { ReturnsService, PaymentService, type RefundCommand } from "../Gulf/returns";
-import { eligibility, refundAmount, requestInput, shipmentInput } from "../Gulf/returns/policy";
+import { eligibility, refundAmount, requestInput, returnDeadline, shipmentInput } from "../Gulf/returns/policy";
 import ReturnRequest = require("../Model/returnRequestModel");
 import Order = require("../Model/orderModel");
 import { applyPaymentEvent, applyTapEvent } from "../Services/paymentSettlement";
@@ -28,6 +28,7 @@ test("return deadline is exclusive, UTC and measured from delivery only", () => 
   const end = new Date("2026-03-29T12:00:00Z");
   const within = new Date(end.getTime() - 1);
   assert.deepEqual(eligibility(order, 2, within), end);
+  assert.throws(() => eligibility(order, 2, within, new Date(end.getTime() + 1)), /deadline/);
   for (const date of [end, new Date(end.getTime() + 1)]) {
     assert.throws(() => eligibility(order, 1, date), /14-day/);
   }
@@ -249,6 +250,18 @@ test("RMA, tracking verification, receipt, inspection and settlement share one r
     await assert.rejects(service.ship(input.orderId, shipment), /not found/);
     await service.ship(owner, shipment);
     await assert.rejects(review("RECEIVE"), /status/);
+    await Order.updateOne({ _id: orderId }, { $set: { refundedAmountMinor: 1 } });
+    await assert.rejects(review("VERIFY"), /payment/);
+    await Order.updateOne({ _id: orderId }, { $set: {
+      refundedAmountMinor: 0, deliveredAt: new Date(Date.now() - 15 * 86400000),
+    } });
+    await assert.rejects(review("VERIFY"), /14-day/);
+    await Order.updateOne({ _id: orderId }, { $set: { deliveredAt: purchase.deliveredAt } });
+    const recorded = await ReturnRequest.findOne({ order: orderId }).orFail();
+    assert.ok(recorded.shippedAt);
+    await ReturnRequest.updateOne({ order: orderId }, { $set: { shippedAt: new Date(Date.now() + 600000) } });
+    await assert.rejects(review("VERIFY"), /dispatch/);
+    await ReturnRequest.updateOne({ order: orderId }, { $set: { shippedAt: recorded.shippedAt } });
     await review("VERIFY");
     await review("RECEIVE");
     assert.equal(calls.length, 0);
@@ -268,6 +281,16 @@ test("RMA, tracking verification, receipt, inspection and settlement share one r
     assert.equal((await Transaction.findOne({ order: orderId }).orFail()).transactionStatus, "PARTIALLY_REFUNDED");
     await review("RETRY");
     assert.equal(calls.length, 1);
+    const deliveredAt = new Date(Date.now() - 15 * 86400000);
+    const earlier = await capturedOrder({ bgOrderId: 22, externalOrderId: 37, paymentIntentId: "pi_earlier", deliveredAt });
+    const deadline = returnDeadline(deliveredAt);
+    await ReturnRequest.create({
+      rma: "RMA-EARLIER", address: approval.address, order: earlier._id, reason: "SIZE", quantity: 1, unused: true, tags: true, packaging: true,
+      carrier: "DHL", trackingNumber: "0123456788", status: "SHIPPED", approvedAt: deliveredAt, deadline,
+      shippedAt: new Date(deadline.getTime() - 1),
+    });
+    const verified = await service.review({ orderId: String(earlier._id), action: "VERIFY" });
+    assert.equal(verified.status, "VERIFIED", "A timely dispatch can be verified after the deadline");
     await verifyTapSettlement();
   } finally {
     await dispose();

@@ -101,7 +101,7 @@ export async function settleReturn(order: Settlement, session?: ClientSession, c
 }
 
 function approve(input: Review, item: ReturnRecord, order: Purchase) {
-  eligibility(order, item.quantity, new Date());
+  eligibility(order, item.quantity, new Date(), item.deadline);
   if (!input.rma || !input.address) fail("Supplier authorization and warehouse address are required", 400);
   if (input.deductionMinor && (!input.labelUrl || !input.note)) {
     fail("A return label and the agreed deduction details are required", 400);
@@ -111,6 +111,19 @@ function approve(input: Review, item: ReturnRecord, order: Purchase) {
     reviewNote: input.note, approvedAt: new Date(), deductionMinor: input.deductionMinor,
     refundMinor: refundAmount(order, item, input.deductionMinor),
   });
+}
+
+// Staff may verify or receive a parcel after the deadline. The customer's
+// recorded dispatch must still fall within the original delivery window.
+function verifyDispatch(order: Purchase, item: ReturnRecord, at: Date) {
+  const { carrier, trackingNumber, approvedAt, shippedAt, deadline } = item;
+  if (!item.rma || !item.address || !approvedAt || !shippedAt || !deadline ||
+      !order.deliveredAt || !(order.deliveredAt <= approvedAt && approvedAt <= shippedAt && shippedAt <= at) ||
+      (item.verifiedAt && !(shippedAt <= item.verifiedAt && item.verifiedAt <= at)) ||
+      !shipmentInput.safeParse({ orderId: String(item.order), carrier, trackingNumber }).success) {
+    fail("Confirm active express tracking and dispatch before the deadline");
+  }
+  eligibility(order, item.quantity, shippedAt, deadline);
 }
 
 @Injectable()
@@ -137,7 +150,7 @@ export class ReturnsService {
     const order = await getOrder(orderId, checked(identifier, customerId));
     const item = await current(orderId);
     if (item.carrier === carrier && item.trackingNumber === trackingNumber) return item;
-    eligibility(order, item.quantity, new Date());
+    eligibility(order, item.quantity, new Date(), item.deadline);
     if (!item.rma || !item.address) fail("Supplier approval is required before shipping");
     try {
       return await move(orderId, ["APPROVED"], "SHIPPED", { carrier, trackingNumber, shippedAt: new Date() });
@@ -157,21 +170,23 @@ export class ReturnsService {
     }
     const order = await getOrder(orderId);
     if (order.disputedAt) fail("Resolve the dispute before continuing");
+    const at = new Date();
     switch (action) {
       case "APPROVE":
         return approve(input, item, order);
       case "VERIFY":
-        if (!item.trackingNumber || !item.carrier || !item.shippedAt || item.shippedAt >= item.deadline) {
-          fail("Confirm active express tracking and dispatch before the deadline");
-        }
-        return move(orderId, ["SHIPPED"], "VERIFIED", { verifiedAt: new Date() });
+        verifyDispatch(order, item, at);
+        return move(orderId, ["SHIPPED"], "VERIFIED", { verifiedAt: at });
       case "RECEIVE":
-        return move(orderId, ["VERIFIED"], "RECEIVED", { receivedAt: new Date() });
+        verifyDispatch(order, item, at);
+        if (!item.verifiedAt) fail("Confirm the verification status before receipt");
+        return move(orderId, ["VERIFIED"], "RECEIVED", { receivedAt: at });
       case "INSPECT":
         if (item.status === "REFUNDED" || item.status === "REFUND_PENDING") return item;
-        if (!item.verifiedAt || !item.receivedAt || order.paymentStatus !== "PAID" || order.refundedAmountMinor !== 0) {
-          fail("Confirm receipt and reconcile the payment before inspection");
+        if (!item.verifiedAt || !item.receivedAt || !(item.verifiedAt <= item.receivedAt && item.receivedAt <= at)) {
+          fail("Confirm receipt before inspection");
         }
+        verifyDispatch(order, item, at);
         return this.inspect(orderId);
       case "RETRY":
       case "CONFIRM":
