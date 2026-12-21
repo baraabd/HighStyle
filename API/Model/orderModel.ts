@@ -17,9 +17,30 @@ const exchangeReturn = new Schema({
   receivedBy: { type: Schema.Types.ObjectId, ref: "User" },
 }, { _id: false, strict: "throw" });
 
+// One bounded return per purchased line. Embedding the approval on the order
+// serializes it with disputes and the cumulative Stripe payment ledger.
+const cjReturnSchema = new Schema({
+  lineIndex: { type: Number, min: 0, max: 99, required: true, immutable: true, validate: Number.isSafeInteger },
+  quantity: { type: Number, min: 1, required: true, immutable: true, validate: Number.isSafeInteger },
+  reason: { type: String, enum: ["SIZE", "CHANGE", "DEFECT", "WRONG"], required: true, immutable: true },
+  note: { type: String, maxlength: 1000, immutable: true },
+  evidence: { type: [String], validate: (links: string[]) => links.length <= 3, immutable: true },
+  refundMinor: { type: Number, min: 1, required: true, immutable: true, validate: Number.isSafeInteger },
+  status: { type: String, enum: ["REQUESTED", "REJECTED", "REFUND_PENDING", "REFUNDED"], required: true },
+  reviewNote: { type: String, maxlength: 1000 },
+  reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
+  reviewedAt: Date,
+  refundId: String,
+  refundedAt: Date,
+  createdAt: { type: Date, default: Date.now, immutable: true, required: true },
+}, { strict: "throw" });
+
+const cjCompany = { type: Schema.Types.ObjectId, ref: "Company", immutable: true } as const;
 const orderSchema = new Schema(
   {
     exchange: { type: exchangeReturn, default: undefined },
+    cjCompanyId: cjCompany,
+    cjReturns: { type: [cjReturnSchema], select: false, default: undefined },
     bgOrderId: { type: Number, unique: true, sparse: true },
     externalOrderId: { type: Number, unique: true, sparse: true },
     bgProductId: Number,
@@ -80,6 +101,9 @@ const orderSchema = new Schema(
     products: [
       {
         ...purchaseFields,
+        cjCompanyId: cjCompany,
+        cjVid: { type: String, immutable: true },
+        cjCountryCode: { type: String, immutable: true },
         hasManual: Boolean,
         productType: {
           type: String,
@@ -156,6 +180,10 @@ const orderSchema = new Schema(
   { timestamps: true }
 );
 
+orderSchema.index({ "cjReturns._id": 1 }, { sparse: true, unique: true });
+orderSchema.index({ cjCompanyId: 1, "cjReturns.createdAt": -1 }, {
+  partialFilterExpression: { "cjReturns._id": { $exists: true } },
+});
 orderSchema.index({ cancellationRetryAt: 1 }, { sparse: true });
 orderSchema.index({ inventoryStatus: 1, reservationCheckAfter: 1 });
 orderSchema.index({ "exchange.originalOrder": 1, "exchange.lineIndex": 1 }, {

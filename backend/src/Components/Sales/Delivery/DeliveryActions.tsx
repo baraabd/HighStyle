@@ -121,7 +121,7 @@ export default function DeliveryActions(props: ActionProps) {
   const { order, delivery, t, submit } = props;
   const [update] = useMutation(TRANSITION);
   const next = order.orderStatus === "PENDING" ? "SHIPPED" : order.orderStatus === "SHIPPED" ? "DELIVERED" : null;
-  const local = !order.isGulf && ["PAID", "CASH_ON_DELIVERY"].includes(order.paymentStatus);
+  const local = !order.isGulf && !order.isCjSandbox && ["PAID", "CASH_ON_DELIVERY"].includes(order.paymentStatus);
   return <>
     <p>{t("حالة الشحنة", "Shipment status")} · <strong>{label(delivery.stage, t)}</strong></p>
     {delivery.shipments.map(shipment => <p key={shipment.carrier + shipment.trackingNumber}>
@@ -133,8 +133,10 @@ export default function DeliveryActions(props: ActionProps) {
         : t("هل تأكدت من تسليم هذا الطلب للعميل؟", "Has delivery to the customer been verified?");
       if (window.confirm(confirmed)) submit(() => update({ variables: { orderId: order.id, paymentStatus: order.paymentStatus, orderStatus: next } }));
     }}>{next === "SHIPPED" ? t("تأكيد الشحن", "Mark shipped") : t("تأكيد التسليم", "Mark delivered")}</button>}
-    <ExchangeReceipt {...props} />
-    <Parcel {...props} />
-    <Windows {...props} />
+    {order.isCjSandbox ? <p>{t("يتولّى CJ تحديث مراحل الشحن التجريبية.", "CJ manages these sandbox shipment stages.")}</p> : <>
+      <ExchangeReceipt {...props} />
+      <Parcel {...props} />
+      <Windows {...props} />
+    </>}
   </>;
 }

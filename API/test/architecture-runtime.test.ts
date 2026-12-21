@@ -86,7 +86,7 @@ test("the executable GraphQL schema preserves every legacy field, input and defa
   const previous = [...original, ...priorExtensions];
   const before = makeExecutableSchema({ typeDefs: previous, resolvers: { Upload } });
   const expected = makeExecutableSchema({
-    typeDefs: [...previous, require("../GraphQL/TypeDef/guestTypeDef"), require("../GraphQL/TypeDef/checkoutTypeDef")],
+    typeDefs: [...previous, require("../GraphQL/TypeDef/guestTypeDef"), require("../GraphQL/TypeDef/checkoutTypeDef"), require("../GraphQL/TypeDef/cjTypeDef")],
     resolvers: { Upload },
   });
   const after = await buildSchema();
@@ -110,7 +110,7 @@ test("resolver assembly retains every existing operation and field resolver", ()
   const expected = structuredClone(baseline);
   expected.Query.push("discoverCatalog");
   expected.Query.sort();
-  for (const name of resolverExtensions) {
+  for (const name of [...resolverExtensions, "cj"]) {
     const extension: Record<string, unknown> = require(`../GraphQL/Resolver/${name}Resolver`);
     for (const [type, fields] of Object.entries(extension)) {
       assert.ok(fields && typeof fields === "object");
@@ -119,7 +119,7 @@ test("resolver assembly retains every existing operation and field resolver", ()
   }
   const additions = {
     Cart: ["savedProducts"],
-    Order: ["editUntil", "parentOrder", "cancellationRequestedAt"],
+    Order: ["isCjSandbox", "cjReturnUntil", "editUntil", "parentOrder", "cancellationRequestedAt"],
     Query: ["walletBalanceMinor", "checkoutRates"],
     Mutation: ["saveCartItem", "restoreCartItem", "deleteSavedItem",
       "beginGuestCheckout", "requestGuestUpgrade", "claimGuestOrder",

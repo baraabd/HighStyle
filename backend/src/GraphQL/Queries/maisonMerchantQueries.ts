@@ -1,7 +1,7 @@
 import { gql, type TypedDocumentNode } from "@apollo/client";
 import type { Listing, PhysicalProduct } from "./productQueries";
 
-export type MerchantListing = Pick<Listing, "id" | "title" | "SKU" | "price" | "status" | "images" | "category">
+export type MerchantListing = Pick<Listing, "id" | "title" | "SKU" | "price" | "status" | "images" | "category" | "cjCountryCode" | "cjSyncedAt">
   & Pick<PhysicalProduct, "stockQuantity"> & { availableQuantity: number };
 type Catalog = {
   merchantPhysicalProducts: {
@@ -16,7 +16,7 @@ type Filters = { pagination: { page: number; limit: number }; search: string | n
 export const GET_MERCHANT_PHYSICAL_PRODUCTS: TypedDocumentNode<Catalog, Filters> = gql`
   query MaisonMerchantProducts($pagination: PaginationInput, $search: String, $inStock: Boolean) {
     merchantPhysicalProducts(pagination: $pagination, search: $search, inStock: $inStock) {
-      products { id title SKU price stockQuantity availableQuantity status images category { name } }
+      products { id title SKU price stockQuantity availableQuantity status images cjCountryCode cjSyncedAt category { name } }
       currentPage totalPages total
     }
   }

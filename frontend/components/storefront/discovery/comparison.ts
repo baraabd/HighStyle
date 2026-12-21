@@ -1,3 +1,4 @@
+import { region, warehouse } from "../../dispatch/policy.ts";
 import { availableUnits, discountedAmount, formatMoney, type Locale, type Product, type ProductKind } from "../commerce.ts";
 
 export const COMPARISON_LIMIT = 4;
@@ -27,6 +28,10 @@ export function differences(products: readonly Product[], kind: ProductKind, loc
   if (kind === "physical") {
     const days = new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" });
     add(ar ? "التوفر" : "Availability", p => availableUnits(p) ? (ar ? "متوفر" : "In stock") : (ar ? "نفد" : "Sold out"));
+    add(ar ? "بلد الشحن" : "Dispatch country", p => {
+      const country = warehouse(p.cjCountryCode);
+      return country ? region(country, locale) : null;
+    });
     add(ar ? "التوصيل المتوقع" : "Est. delivery", p => p.deliveryDays == null ? null :
       p.deliveryDays === 0 ? (ar ? "اليوم" : "Today") : days.format(p.deliveryDays));
     add(ar ? "مقاومة المطر" : "Rainproof", p => p.rainproof == null ? null :

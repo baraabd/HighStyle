@@ -5,6 +5,7 @@
   "main": "dist/server.js",
   "type": "commonjs",
   "scripts": {
+    "worker:cj": "node dist/Cj/worker.js",
     "start": "node dist/server.js",
     "test": "node --test dist/test/*.test.js",
     "test:unit": "node --test dist/test/access.test.js dist/test/pricing.test.js dist/test/http.test.js dist/test/policy.test.js dist/test/auth.test.js",
@@ -36,6 +37,7 @@
     "@nestjs/common": "12.7.3",
     "@nestjs/core": "12.7.3",
     "bcryptjs": "3.0.3",
+    "bullmq": "6.9.0",
     "cookie-parser": "1.4.7",
     "cors": "2.8.6",
     "csv-parse": "7.0.3",
@@ -44,6 +46,7 @@
     "graphql": "17.1.0",
     "graphql-tag": "2.13.0",
     "graphql-upload": "18.0.3",
+    "ioredis": "6.2.0",
     "jsonwebtoken": "9.0.3",
     "mongoose": "9.13.6",
     "nodemailer": "10.6.8",

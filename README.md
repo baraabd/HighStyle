@@ -5,6 +5,10 @@ HighStyle contains the storefront (`frontend`), Next.js administration app
 
 ## Current mode: local development and testing
 
+For the optional CJ European catalog, Stripe test checkout, fulfillment workers,
+and Slack confirmations, follow the [Arabic sandbox guide](docs/CJ_SANDBOX_AR.md).
+The regular local launcher keeps this integration disabled.
+
 Automatic CI/CD is paused. All six retained GitHub workflows require manual
 dispatch; none run on pushes or pull requests in this development source.
 Do not dispatch cloud workflows or publish to Vercel/Railway during this phase.

@@ -25,7 +25,7 @@ test("ineligible orders cannot reopen receipt controls with a future timestamp",
   const cases: Partial<Order>[] = [
     { editUntil: null }, { editUntil: "invalid" }, { paymentStatus: "PENDING" },
     { paymentStatus: "PARTIALLY_REFUNDED" }, { orderStatus: "CANCELED" }, { orderStatus: "SHIPPED" },
-    { inventoryStatus: "RESERVED" }, { currency: "EUR" }, { isGulf: true },
+    { inventoryStatus: "RESERVED" }, { currency: "EUR" }, { isGulf: true }, { isCjSandbox: true },
     { cancellationRequestedAt: new Date(captured).toISOString() },
   ];
   for (const fields of cases) assert.equal(remainingSeconds({ ...order, ...fields }, captured), 0);

@@ -1,0 +1,93 @@
+.origin, .dispatch {
+  display: flex;
+  align-items: flex-start;
+  color: #305644;
+  line-height: 1.55;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.origin svg, .dispatch svg { flex: none; margin-block-start: .13rem; }
+.origin {
+  flex-wrap: wrap;
+  gap: .25rem .4rem;
+  font-size: .83rem;
+  margin-block: .45rem;
+  font-weight: 600;
+}
+.origin small {
+  color: #526055;
+  font-size: .81rem;
+  font-weight: 400;
+  margin-inline-start: auto;
+}
+.dispatch {
+  margin-block-end: 1rem;
+  padding: clamp(.85rem, 3vw, 1.25rem);
+  gap: .875rem;
+  background: #eaf0e8;
+  border-radius: .7rem;
+}
+.dispatch strong, .dispatch span { display: block; }
+.dispatch strong { font-size: 1rem; }
+.dispatch span { font-size: .9rem; margin-block-start: .2rem; }
+.dispatch[data-blocked=true] { color: #7d380f; background: #fff1de; }
+.destination {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  color: #305644;
+}
+.destination label { display: grid; gap: .45rem; font-size: .9rem; font-weight: 600; }
+.destination select {
+  color: inherit;
+  background: white;
+  font: inherit;
+  font-size: 1rem;
+  border: 1px solid #aeb8b3;
+  border-radius: .55rem;
+  padding-inline: .75rem;
+  min-height: 48px;
+}
+.destination select:focus-visible { outline: 3px solid #926529; outline-offset: 3px; }
+.destination address { margin-block-start: .4rem; font-size: .9rem; font-style: normal; text-align: match-parent; }
+.request {
+  border-inline-start: 2px solid #b19360;
+  padding-inline-start: clamp(.85rem, 3vw, 1.25rem);
+  margin-block-start: .8rem;
+}
+.request summary { color: var(--ac-ink); font-weight: 600; padding-block: .8rem; cursor: pointer; }
+.request :is(input:not([type=checkbox]), select, textarea) {
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  width: 100%;
+  min-height: 46px;
+  padding: .6rem .75rem;
+  border: 1px solid #aeb8b3;
+  border-radius: .4rem;
+  resize: vertical;
+}
+.request :focus-visible { outline: 3px solid #926529; outline-offset: 3px; }
+.request .error { color: #8d2820; }
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.fields label { display: grid; align-content: start; gap: .4rem; }
+.fields .full label + label { margin-block-start: .2rem; }
+.full { grid-column: 1 / -1; }
+.record {
+  display: grid;
+  gap: .5rem;
+  background: var(--ac-faint);
+  color: var(--ac-ink);
+  padding: clamp(.8rem, 2vw, 1.1rem);
+  border-radius: .5rem;
+  margin-block: 1rem;
+}
+.deadline { display: inline-block; font-variant-numeric: tabular-nums; }
+@media (max-width: 550px) {
+  .fields { grid-template-columns: minmax(0, 1fr); }
+}

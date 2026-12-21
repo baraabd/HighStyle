@@ -1,4 +1,5 @@
 import { getDirectiveValues, GraphQLIncludeDirective, GraphQLSkipDirective, type GraphQLResolveInfo, Kind } from "graphql";
+import { returnDeadline } from "../../Domain/exchange";
 import Order = require("../../Model/orderModel");
 import CustomError = require("../../Utilities/CustomError");
 import { type Identity, requireCustomer, objectId } from "../../Security/access";
@@ -9,7 +10,7 @@ import { walletBalanceMinor } from "../../Services/wallet";
 import { checkoutRates } from "../../Services/checkoutRates";
 import { editOrderAddress, addOrderItem, cancelPaidOrder } from "../../Services/orderGrace";
 
-const summary = "_id editUntil parentOrder cancellationRequestedAt walletMinor bgOrderId finalTotal currency inventoryStatus reservationExpiresAt paymentStatus orderStatus createdAt updatedAt";
+const summary = "_id editUntil parentOrder cancellationRequestedAt walletMinor bgOrderId cjCompanyId deliveredAt finalTotal currency inventoryStatus reservationExpiresAt paymentStatus orderStatus createdAt updatedAt";
 
 // Keep fragments conservative. A detail field selected under an alias or by
 // another merged field must remain available regardless of the list defaults.
@@ -37,6 +38,9 @@ function orderResponse(order: OrderDocument, context: Identity) {
 
 export = {
   Order: {
+    isCjSandbox: (row: Pick<OrderDocument, "cjCompanyId">) => Boolean(row.cjCompanyId),
+    cjReturnUntil: (row: Pick<OrderDocument, "cjCompanyId" | "deliveredAt">) =>
+      row.cjCompanyId && row.deliveredAt ? returnDeadline(row.deliveredAt).toISOString() : null,
     editUntil: (row: Pick<OrderDocument, "editUntil">) => row.editUntil?.toISOString() ?? null,
     cancellationRequestedAt: (row: Pick<OrderDocument, "cancellationRequestedAt">) => row.cancellationRequestedAt?.toISOString() ?? null,
     parentOrder: (row: Pick<OrderDocument, "parentOrder">) => row.parentOrder?.toString() ?? null,

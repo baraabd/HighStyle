@@ -98,6 +98,9 @@ const AddProduct = () => {
   };
   if (!isHydrated || loading) return <div className="d-flex justify-content-center py-5"><Spinner style={{ color: "#ff8084" }} /></div>;
   if (error) return <div>Error: {error.message}</div>;
+  if (physicalProductByID?.physicalProduct?.cjCountryCode) return <p className="md-studio-warning" role="status">
+    {i18LangStatus === "ar" ? "هذا الصنف مرتبط بمستودع CJ. تُحدّث بياناته من خلال المزامنة." : "This listing is managed through CJ warehouse sync."}
+  </p>;
   return <Fragment>
     <CommonBreadcrumb title={id ? t("modalTitle.editProduct") : t("modalTitle.addProduct")} parent={t("type.physical")} />
     <section className="md-product-hero"><small>HIGHSTYLE / PRODUCT MERCHANDISING</small>

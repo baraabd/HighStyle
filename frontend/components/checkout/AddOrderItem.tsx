@@ -52,7 +52,7 @@ export default function AddOrderItem({ order, customerId, busy, setBusy }: Props
   }, [term, criteria.search]);
 
   const searching = loading || criteria.search !== term.trim();
-  const products = data?.physicalProducts?.products ?? [];
+  const products = data?.physicalProducts?.products?.filter(item => !item.cjCountryCode) ?? [];
   const pages = data?.physicalProducts?.totalPages ?? 0;
   const product = products.find(item => item.id === selection);
   const unit = product ? price(product) : null;

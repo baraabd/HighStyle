@@ -18,7 +18,7 @@ export default function Invoice() {
 
   const sendEmail = async (invoice: SalesOrder) => {
     const { user, shippingAddress: address, products, createdAt, finalTotal, id, orderStatus, paymentStatus, updatedAt } = invoice;
-    if (invoice.isGulf !== false || !address || loading) return;
+    if (invoice.isCjSandbox || invoice.isGulf !== false || !address || loading) return;
     const { city, country, postalCode, state, street } = address;
     try {
       const { invoiceDocument } = await import("./document");
@@ -42,7 +42,7 @@ export default function Invoice() {
     <button className="btn btn-primary btn-sm" type="button" onClick={() => download(item)} disabled={item.paymentStatus === "PENDING" || !item.user}>
       {arabic ? "تنزيل" : "Download"}
     </button>{" "}
-    {item.isGulf === false && <button
+    {!item.isCjSandbox && item.isGulf === false && <button
                                 className="btn btn-success btn-sm"
                                 type="button"
                                 onClick={() => sendEmail(item)}

@@ -4,7 +4,8 @@ const carrierLinks = {
   UPS: 'https://www.ups.com/track?tracknum=',
 };
 
-export function trackingUrl(carrier: keyof typeof carrierLinks, number: string) {
+export function trackingUrl(carrier: keyof typeof carrierLinks | "CJ", number: string) {
+  if (carrier === "CJ") return "#tracking";
   if (!Object.hasOwn(carrierLinks, carrier)) throw new Error('Unsupported carrier');
   return carrierLinks[carrier] + encodeURIComponent(number);
 }

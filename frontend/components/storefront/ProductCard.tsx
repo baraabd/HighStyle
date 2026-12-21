@@ -1,3 +1,4 @@
+import { DispatchOrigin } from "../dispatch/Dispatch";
 import LocalLink from "../LocalLink";
 import type useAddToCart from "./useAddToCart";
 import { type Product, type ProductKind, availableUnits, discountedAmount, imageSource } from "./commerce";
@@ -61,6 +62,7 @@ export default function ProductCard({ product, kind, add, busyId, compare, reaso
       <p className="hs-product-kind">{kind === "digital" ? text("digital") : product.category?.name || text("physical")}</p>
       <h3><LocalLink href={path}><bdi>{product.title}</bdi></LocalLink></h3>
       <ProductPrice product={product} amount={amount} />
+      {product.cjCountryCode && <DispatchOrigin code={product.cjCountryCode} />}
       <CatalogFacts product={product} reasons={reasons} />
       {options && <p className="hs-option-note"><bdi>{[product.colors?.join(" · "), product.sizes?.join(" · ")].filter(Boolean).join(" / ")}</bdi></p>}
       {options && available ? <LocalLink href={path} className="hs-button hs-button-outline hs-card-button">{text("choose")}<Icon name="arrow" size={18} /></LocalLink> :

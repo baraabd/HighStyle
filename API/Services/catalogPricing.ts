@@ -1,3 +1,4 @@
+import { cjId, publishedCjScope } from "../Cj/catalogPolicy";
 import type { PurchaseFields } from "../Utilities/purchaseFields";
 import type { ClientSession } from "mongoose";
 import type { ProductType } from "../Domain/commerceContracts";
@@ -9,6 +10,7 @@ import { availableQuantity } from "../Domain/inventory";
 export type CartLine = { ProductID?: unknown; _id?: unknown; quantity: unknown; color?: string | null; size?: string | null };
 type CatalogItem = PurchaseFields & {
   _id: unknown; category?: unknown; title: string; price: unknown; discount?: unknown; status: string;
+  cjVid?: string | null; cjCountryCode?: string | null; company?: unknown;
   bgProductId?: number | null; colors?: readonly string[]; sizes?: readonly string[]; images?: readonly string[] | null;
   stockQuantity?: unknown; reservedQuantity?: unknown;
 };
@@ -58,7 +60,7 @@ function resolveVariant(line: CartLine, catalog: ReturnType<typeof indexCatalog>
 }
 
 /** Client title, price, image and totals are never trusted. */
-function calculateCart(lines: CartLine[], physical: CatalogItem[], digital: CatalogItem[]) {
+function calculateCart(lines: CartLine[], physical: CatalogItem[], digital: CatalogItem[], includePurchaseFields = false) {
   validateLines(lines);
   const catalog = indexCatalog(physical, digital);
   const quantities = new Map<string, number>();
@@ -73,6 +75,10 @@ function calculateCart(lines: CartLine[], physical: CatalogItem[], digital: Cata
     if (!Number.isSafeInteger(amountMinor) || amountMinor > 99_999_999) throw new CustomError("Cart amount exceeds supported limit", 400);
     return {
       ...(line._id ? { _id: objectId(line._id, "Cart line") } : {}),
+      ...(product.cjVid && {
+        cjCountryCode: product.cjCountryCode,
+        ...(includePurchaseFields && { cjVid: cjId.parse(product.cjVid), cjCompanyId: objectId(product.company, "Company") }),
+      }),
       ProductID: id, productType: type, title: product.title,
       warrantyMonths: product.warrantyMonths, manualText: product.manualText,
       categoryId: product.category ? objectId(product.category, "Category") : null,
@@ -115,8 +121,8 @@ async function loadCatalog(lines: CartLine[], { session, includePurchaseFields }
   const filter = { _id: { $in: ids } };
   const fields = { title: 1, category: 1, price: 1, discount: 1, status: 1, images: { $slice: 1 },
     ...(includePurchaseFields ? { warrantyMonths: 1, manualText: 1 } : {}) };
-  const physicalQuery = Physical.find(filter, {
-    ...fields, bgProductId: 1, colors: 1, sizes: 1, stockQuantity: 1, reservedQuantity: 1,
+  const physicalQuery = Physical.find({ ...filter, ...publishedCjScope() }, {
+    ...fields, cjVid: 1, cjCountryCode: 1, company: 1, bgProductId: 1, colors: 1, sizes: 1, stockQuantity: 1, reservedQuantity: 1,
   }).session(session ?? null).lean();
   const digitalQuery = Digital.find(filter, fields).session(session ?? null).lean();
   // MongoDB transactions require sequential operations on their shared session.
@@ -124,7 +130,7 @@ async function loadCatalog(lines: CartLine[], { session, includePurchaseFields }
 }
 
 async function priceCart(lines: CartLine[], options?: PricingOptions) {
-  return calculateCart(lines, ...await loadCatalog(lines, options));
+  return calculateCart(lines, ...await loadCatalog(lines, options), options?.includePurchaseFields);
 }
 
 export async function watchSavedLines<T extends CartLine>(saved: T[], active: CartLine[]) {

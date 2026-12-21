@@ -63,6 +63,7 @@ test("only a different, available physical product that fills the gap after disc
   const invalid = [
     dress,
     { ...bag, price: 24.98 },
+    { ...bag, cjCountryCode: "DE" },
     { ...bag, price: Number.NaN },
     { ...bag, discount: 101 },
     { ...bag, availableQuantity: 0 },

@@ -8,6 +8,8 @@ import type { CheckoutDetails } from "../../GraphQL/Mutations/orderMutations";
 import useStoreText from "../storefront/useStoreText";
 import { formatMoney } from "../storefront/commerce";
 import Icon from "../storefront/Icon";
+import { destination, type Dispatch } from "../dispatch/policy";
+import TestDestination from "../dispatch/TestDestination";
 import AddressFields from "./AddressFields";
 import { creditInCents, destinationCurrency, maximumCredit, type Rate } from "./tender";
 import css from "./checkout.module.css";
@@ -35,6 +37,7 @@ function savedDelivery(customerId: string): DeliveryAddress {
 }
 
 type Props = {
+  dispatch: Dispatch;
   customer: Customer;
   total: number;
   count: number;
@@ -50,31 +53,35 @@ function checkoutCopy(locale: string) {
   return (en: string, ar: string, sv: string) => locale === "ar" ? ar : locale === "sv" ? sv : en;
 }
 
-export default function CheckoutForm({ customer, total, count, busy, disabled, enabled, onCheckout, children, error }: Props) {
+export default function CheckoutForm({ dispatch, customer, total, count, busy, disabled, enabled, onCheckout, children, error }: Props) {
   const { text, locale } = useStoreText();
   const t = checkoutCopy(locale);
   const guest = Boolean(customer.isGuest);
-  const options = useQuery(OPTIONS, { variables: { member: !guest }, fetchPolicy: "no-cache" });
-  const [address, setAddress] = useState(() => savedDelivery(customer.id));
+  const sandbox = dispatch.kind === "sandbox";
+  const allowWallet = !guest && dispatch.kind === "regular";
+  const options = useQuery(OPTIONS, { variables: { member: allowWallet }, fetchPolicy: "no-cache" });
+  const [address, setAddress] = useState(() => sandbox ? emptyAddress : savedDelivery(customer.id));
   const [email, setEmail] = useState(customer.email);
   const [recipientFirst, setFirst] = useState("");
   const [recipientLast, setLast] = useState("");
   const [credit, setCredit] = useState("");
   const totalMinor = Math.round(total * 100);
-  const balance = guest ? 0 : options.data?.walletBalanceMinor ?? 0;
+  const balance = allowWallet ? options.data?.walletBalanceMinor ?? 0 : 0;
   const limit = maximumCredit(totalMinor, balance);
-  const wallet = creditInCents(credit, limit);
+  const wallet = allowWallet ? creditInCents(credit, limit) : 0;
   const card = totalMinor - (wallet ?? 0);
   const currency = destinationCurrency(address.country, locale);
   const rate = options.data?.checkoutRates.find(row => row.currency === currency);
   const usd = (minor: number) => <bdi>{formatMoney(minor / 100, locale)}</bdi>;
   useEffect(() => {
+    if (dispatch.kind !== "regular") return;
     try { sessionStorage.setItem("highstyle:delivery", JSON.stringify({ customerId: customer.id, address })); }
     catch { /* The form works with storage disabled. */ }
-  }, [address, customer.id]);
+  }, [address, customer.id, dispatch.kind]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sandbox && !destination(address.country)) return;
     if (disabled || !enabled || !isValidAddress(address) || wallet === null || card < 50) return;
     void onCheckout({
       shippingAddress: normalizeAddress(address), walletMinor: wallet, expectedTotalMinor: totalMinor,
@@ -110,7 +117,8 @@ export default function CheckoutForm({ customer, total, count, busy, disabled, e
               onChange={event => setEmail(event.target.value)} />
           </label>
         </div> : <p className={css.member}><Icon name="user" size={18} /><bdi>{customer.email}</bdi></p>}
-        <AddressFields value={address} onChange={setAddress} locale={locale} disabled={busy} />
+        {sandbox ? <TestDestination address={address} change={setAddress} disabled={busy} /> :
+          <AddressFields value={address} onChange={setAddress} locale={locale} disabled={busy} />}
       </section>
       <section className={css.panel}>
         <h2><span>03</span>{text("payment")}</h2>
@@ -118,10 +126,10 @@ export default function CheckoutForm({ customer, total, count, busy, disabled, e
           <Icon name="lock" /><div><strong>{t("Payment card", "بطاقة مصرفية", "Betalkort")}</strong><p>{text("detailsSafe")}</p></div>
           {wallet !== null && usd(card)}
         </div>
-        {!guest && options.loading && <p role="status">{t("Checking credit…", "جارٍ التحقق من الرصيد…", "Hämtar saldo…")}</p>}
-        {!guest && options.error && <p role="alert">{t("Wallet unavailable.", "تعذّر تحميل المحفظة.", "Plånboken är inte tillgänglig.")}
+        {allowWallet && options.loading && <p role="status">{t("Checking credit…", "جارٍ التحقق من الرصيد…", "Hämtar saldo…")}</p>}
+        {allowWallet && options.error && <p role="alert">{t("Wallet unavailable.", "تعذّر تحميل المحفظة.", "Plånboken är inte tillgänglig.")}
           {" "}<button type="button" className="hs-text-button" onClick={() => void options.refetch().catch(() => undefined)}>{text("retry")}</button></p>}
-        {!guest && !options.error && !options.loading && <div className={css.wallet}>
+        {allowWallet && !options.error && !options.loading && <div className={css.wallet}>
           <div><strong>{t("Wallet balance", "رصيد المحفظة", "Plånbokssaldo")}</strong>{usd(balance)}</div>
           {(balance > 0 || credit) && <>
             <label htmlFor="credit">{t("Use from wallet (USD)", "المبلغ من المحفظة بالدولار", "Använd saldo (USD)")}</label>
@@ -152,19 +160,19 @@ export default function CheckoutForm({ customer, total, count, busy, disabled, e
         {!!wallet && <div><dt>{t("From wallet", "من المحفظة", "Från plånbok")}</dt><dd>−{usd(wallet)}</dd></div>}
       </dl>
       <div className={css.amount} aria-live="polite" aria-atomic="true">
-        <span>{t("Charged to card", "يُخصم من البطاقة", "Debiteras kortet")}</span>
+        <span>{sandbox ? t("Test card total", "المبلغ التجريبي", "Testbelopp") : t("Charged to card", "يُخصم من البطاقة", "Debiteras kortet")}</span>
         <strong>{wallet === null ? "—" : usd(card)}</strong>
         {rate && wallet !== null && <>
           <bdi>≈ {formatMoney(card / 100 * rate.perUsd, locale, currency)}</bdi>
           <small><bdi>1 USD = {rate.perUsd} {currency}</bdi> · {new Date(rate.asOf).toLocaleDateString(locale)}</small>
         </>}
       </div>
-      <p>{t("Charged in USD. Your bank may apply its own exchange rate and fees.",
-        "الخصم بالدولار الأمريكي. قد يطبّق مصرفك سعر صرف ورسومًا خاصة به.", "Debiteras i USD. Din bank kan använda egen växelkurs och ta ut avgifter.")}</p>
+      {!sandbox && <p>{t("Charged in USD. Your bank may apply its own exchange rate and fees.",
+        "الخصم بالدولار الأمريكي. قد يطبّق مصرفك سعر صرف ورسومًا خاصة به.", "Debiteras i USD. Din bank kan använda egen växelkurs och ta ut avgifter.")}</p>}
       {currency !== "USD" && !rate && !options.loading && <p>{t("Local estimate unavailable.", "التقدير بالعملة المحلية غير متاح.", "Lokal prisuppskattning saknas.")}</p>}
       <p>{text("latestPrice")}</p>
       {!enabled && <p className={css.notice} role="status">{text("checkoutUnavailable")}</p>}
-      {process.env.NEXT_PUBLIC_PAYMENT_MODE === "test" && enabled && <p>{text("testCheckout")}</p>}
+      {process.env.NEXT_PUBLIC_PAYMENT_MODE === "test" && enabled && <p className={sandbox ? css.notice : undefined}>{text("testCheckout")}</p>}
       {error && <p className={css.notice} role="alert">{error}</p>}
       <button data-testid="checkout-submit" type="submit" className={css.pay} disabled={!enabled || disabled || wallet === null || card < 50}>
         <Icon name="lock" size={19} />{text(busy ? "checkoutBusy" : "checkout")}

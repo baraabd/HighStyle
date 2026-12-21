@@ -41,3 +41,8 @@ test("digital products compare file characteristics independently of physical at
   const other = { ...file, id: "2", fileFormat: "EPUB", colors: null, compatibility: ["Windows", "macOS"] };
   assert.deepEqual(differences([file, other], "digital", "en"), [{ label: "Format", values: ["PDF", "EPUB"] }]);
 });
+
+test("comparison only shows known warehouse locations and never infers transit time", () => {
+  const products = [shoe, { ...shoe, id: "2", cjCountryCode: "ES" }, { ...shoe, id: "3", cjCountryCode: "PL" }];
+  assert.deepEqual(differences(products, "physical", "en"), [{ label: "Dispatch country", values: ["—", "Spain", "Poland"] }]);
+});

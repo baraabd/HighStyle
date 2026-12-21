@@ -38,14 +38,14 @@ export const ADD_ITEM: TypedDocumentNode<{ addOrderItem: Confirmation }, AddOn> 
 `;
 
 export type Option = Pick<Product, "id" | "title" | "status" | "availableQuantity" | "price" |
-  "discount" | "colors" | "sizes" | "images">;
+  "cjCountryCode" | "discount" | "colors" | "sizes" | "images">;
 
 export const ADD_ON_OPTIONS: TypedDocumentNode<{
   physicalProducts: { products: Option[] | null; totalPages: number } | null;
 }, { search: string; page: number }> = gql`
   query AddOnOptions($search: String!, $page: Int!) {
     physicalProducts(pagination: { page: $page, limit: 6 }, search: $search, sort: featured) {
-      products { id title status price discount availableQuantity sizes colors images }
+      products { id title status price discount availableQuantity sizes colors images cjCountryCode }
       totalPages
     }
   }

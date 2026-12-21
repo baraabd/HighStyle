@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import { useQuery } from "@apollo/client/react";
 import { GET_MY_ORDERS, type Order } from "../../GraphQL/Queries/orderQueries";
@@ -7,7 +8,7 @@ import { formatMoney } from "../storefront/commerce";
 import Icon from "../storefront/Icon";
 import { orderDate, statusText } from "../storefront/OrderSummary";
 import useCustomer from "../storefront/useCustomer";
-import { accountPath, orderOption, sectionOf, sections, type Section } from "./presentation";
+import { accountPath, orderOption, sectionOf, sectionsFor, type Section } from "./presentation";
 import { Loading, Retry, useAccountText } from "./shared";
 import TrackingPanel from "./TrackingPanel";
 import ExchangePanel from "./ExchangePanel";
@@ -17,30 +18,34 @@ import PurchaseActions from "./PurchaseActions";
 import { postPurchaseText } from "../checkout/postPurchaseText";
 import { remainingSeconds } from "../checkout/orderWindow";
 
+const ReturnPanel = dynamic(() => import("../dispatch/ReturnPanel"), { loading: Loading });
+
 function OrderPicker({ orders, active, section, refresh }: {
   orders: Order[]; active: Order; section: Section; refresh: () => Promise<unknown>;
 }) {
   const { text, locale, t } = useAccountText();
   const router = useRouter();
+  const route = (order: Order) => accountPath(sectionOf(section, order.isCjSandbox), order.id);
   return <aside className="ac-picker">
     <div className="ac-row">
       <h2>{text("orders")}</h2>
       <button className="ac-icon" aria-label={text("refresh")} onClick={() => void refresh().catch(() => undefined)}><Icon name="refresh" size={18} /></button>
     </div>
     <select aria-label={t("اختر طلبًا", "Choose order")} value={active.id} onChange={event => {
-      void router.push("/" + locale + accountPath(section, event.target.value), undefined, { shallow: true, scroll: false });
+      const next = orders.find(item => item.id === event.target.value);
+      if (next) void router.push("/" + locale + route(next), undefined, { shallow: true, scroll: false });
     }}>
       {orders.map(order => <option key={order.id} value={order.id}>
-        {orderOption(order.id, orderDate(order.createdAt, locale), statusText(order.orderStatus, text))}
+        {order.isCjSandbox && (t("تجريبي", "Test") + " · ")}{orderOption(order.id, orderDate(order.createdAt, locale), statusText(order.orderStatus, text))}
       </option>)}
     </select>
     <nav aria-label={text("orders")}>
-      {orders.map(order => <LocalLink key={order.id} href={accountPath(section, order.id)} shallow scroll={false}
+      {orders.map(order => <LocalLink key={order.id} href={route(order)} shallow scroll={false}
         aria-current={active.id === order.id ? "true" : undefined}>
         <span className="ac-row"><bdi>#{order.id.slice(-8)}</bdi><small>{orderDate(order.createdAt, locale)}</small></span>
         <span className="ac-row">
           <strong><bdi>{formatMoney(order.finalTotal, locale, order.currency?.toUpperCase() || "USD")}</bdi></strong>
-          <span>{statusText(order.orderStatus, text)}</span>
+          <span>{order.isCjSandbox && (t("تجريبي", "Test") + " · ")}{statusText(order.orderStatus, text)}</span>
         </span>
       </LocalLink>)}
     </nav>
@@ -51,13 +56,15 @@ function OrderCenter({ customerId, guest }: { customerId: string; guest: boolean
   const { t, text, locale } = useAccountText();
   const copy = postPurchaseText(locale);
   const { query } = useRouter();
-  const section = guest ? "tracking" : sectionOf(query.section);
   const { data, error, refetch } = useQuery(GET_MY_ORDERS, {
     variables: { customerId }, fetchPolicy: "no-cache", notifyOnNetworkStatusChange: false,
   });
   const orders = data?.GetMyOrder ?? [];
   const selected = orders.find(item => item.id === query.order) ?? orders[0];
+  const sandbox = Boolean(selected?.isCjSandbox);
+  const section = guest ? "tracking" : sectionOf(query.section, sandbox);
   const titles = {
+    returns: t("الإرجاع", "Returns"),
     tracking: t("تتبّع الشحنة", "Tracking"),
     exchange: t("الاستبدال", "Exchange"),
     subscriptions: t("الطلبات المتكرّرة", "Buy again"),
@@ -86,15 +93,16 @@ function OrderCenter({ customerId, guest }: { customerId: string; guest: boolean
           {text("viewOrder")}<Icon name="arrow" size={16} />
         </LocalLink>
       </header>
-      {!guest && <nav className="ac-sections" aria-label={t("خدمات الطلب", "Order services")}>
-        {sections.map(name => <LocalLink key={name} href={accountPath(name, orderId)} shallow scroll={false}
+      {!guest && <nav className="ac-sections" data-sandbox={sandbox} aria-label={t("خدمات الطلب", "Order services")}>
+        {sectionsFor(sandbox).map(name => <LocalLink key={name} href={accountPath(name, orderId)} shallow scroll={false}
           aria-current={name === section ? "page" : undefined}>{titles[name]}</LocalLink>)}
       </nav>}
       <div className="ac-panel" key={orderId}>
         {showActions && <PurchaseActions key={[selected.paymentStatus, selected.orderStatus, canceling].join("-")}
           customerId={customerId} orderId={orderId} guest={guest} refresh={refetch} />}
         {!guest && <>
-          {section === "tracking" && !canceling && <TrackingPanel orderId={orderId} />}
+          {section === "tracking" && !canceling && <TrackingPanel orderId={orderId} sandbox={sandbox} />}
+          {section === "returns" && <ReturnPanel orderId={orderId} customerId={customerId} refresh={refetch} />}
           {section === "exchange" && <ExchangePanel orderId={orderId} customerId={customerId} refresh={refetch} />}
           {section === "subscriptions" && <Subscriptions orderId={orderId} />}
           {section === "wallet" && <WalletPanel orderId={orderId} walletMinor={selected.walletMinor ?? 0} />}

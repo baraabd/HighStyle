@@ -1,5 +1,8 @@
+import { CountryOptions } from "../../dispatch/Dispatch";
 import { useRef, useState } from "react";
 import type { DiscoveryFilters } from "../../../../API/shared/discovery";
+import { CJ_COUNTRIES } from "../../../../API/shared/cjCatalog.ts";
+import { warehouse } from "../../dispatch/policy";
 import Icon from "../Icon";
 import useStoreText from "../useStoreText";
 import styles from "./discovery.module.css";
@@ -44,6 +47,8 @@ export default function FilterEditor({ filters, onApply, physical }: Props) {
         return;
       }
     }
+    const origin = warehouse(data.get("cjCountryCode"));
+    if (origin) next.cjCountryCode = origin;
     if (data.has("rainproof")) next.rainproof = true;
     dialog.current?.close();
     onApply(next);
@@ -75,6 +80,13 @@ export default function FilterEditor({ filters, onApply, physical }: Props) {
         <label className={styles.check}><input name="below" type="checkbox" defaultChecked={filters.below} />
           {ar ? "أقل من الحد الأعلى حصرًا" : "Exclude the upper price limit"}
         </label>
+        {physical && process.env.NEXT_PUBLIC_CJ_ENABLED === "true" && <label>
+          {ar ? "بلد الشحن" : "Dispatch country"}
+          <select name="cjCountryCode" defaultValue={filters.cjCountryCode ?? ""}>
+            <option value="">{ar ? "كل المستودعات" : "All warehouses"}</option>
+            <CountryOptions codes={CJ_COUNTRIES} />
+          </select>
+        </label>}
         {physical && <><label>{ar ? "أقصى مدة للتوصيل بالأيام (0 لليوم)" : "Deliver within days (0 for today)"}
           <input name="deliveryDays" type="number" min="0" max="365" inputMode="numeric" defaultValue={filters.deliveryDays} />
         </label>

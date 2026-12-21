@@ -71,7 +71,7 @@ export = {
     updateOrderStatus: async (_: unknown, { orderId, orderStatus, paymentStatus }: ChangeOrder) => {
       const order = await Order.findById(objectId(orderId));
       if (!order) throw new CustomError("Order not found", 404);
-      if (order.bgOrderId) throw new CustomError("Supplier orders use verified tracking", 409);
+      if (order.bgOrderId || order.cjCompanyId) throw new CustomError("Supplier orders use verified tracking", 409);
       if (fulfillmentOnHold(order, new Date())) {
         throw new CustomError("Customer edits or cancellation are still pending", 409);
       }

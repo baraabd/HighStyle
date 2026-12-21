@@ -17,6 +17,8 @@ export type Product = {
   colors?: string[] | null;
   sizes?: string[] | null;
   availableQuantity?: number;
+  cjCountryCode?: string | null;
+  cjSyncedAt?: string | null;
   deliveryDays?: number | null;
   rainproof?: boolean | null;
   repurchaseRate?: number | null;
@@ -36,7 +38,7 @@ export const PRODUCT_BY_ID: TypedDocumentNode<
 > = gql`
   query StoreProduct($id: ID!) {
     physicalProduct(id: $id) {
-      id title description SKU price discount availableQuantity status colors sizes images metaDescription
+      id title description SKU price discount availableQuantity status colors sizes images metaDescription cjCountryCode cjSyncedAt
       category { id name }
     }
     digitalProduct(id: $id) {

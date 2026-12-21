@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { requireCjPayment } from "../Cj/paymentPolicy";
 import { z } from "zod";
 import Order = require("../Model/orderModel");
 import CustomError = require("../Utilities/CustomError");
@@ -121,7 +122,7 @@ async function findUnlinkedSession(order: Purchase, stripe: CheckoutClient) {
 }
 
 export async function resolveCheckoutSession(order: Purchase, stripe: CheckoutClient, now: Date) {
-  if (order.bgOrderId && order.checkoutLive !== (process.env.STRIPE_MODE === "live")) {
+  if ((order.bgOrderId || order.cjCompanyId) && order.checkoutLive !== (process.env.STRIPE_MODE === "live")) {
     throw new CustomError("Checkout mode mismatch", 409);
   }
   if (order.checkoutSessionId) {
@@ -133,6 +134,7 @@ export async function resolveCheckoutSession(order: Purchase, stripe: CheckoutCl
   // Recover an uncertain response after the fixed creation window. Never extend expires_at on retry.
   if (!order.checkoutExpiresAt) throw new CustomError("Missing checkout expiry", 409);
   if (order.checkoutExpiresAt.getTime() - now.getTime() <= 31 * 60_000) return findUnlinkedSession(order, stripe);
+  if (order.cjCompanyId) requireCjPayment(order.cjCompanyId);
   if (order.bgOrderId && !checkoutReady()) throw new CustomError("Supplier fulfillment is unavailable", 503);
   const current = await Order.updateOne({ _id: order._id, inventoryStatus: "RESERVED", paymentStatus: "PENDING" },
     { $min: { checkoutCreateStartedAt: now } });

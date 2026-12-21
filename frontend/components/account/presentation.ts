@@ -1,8 +1,13 @@
 export const sections = ["tracking", "exchange", "subscriptions", "wallet"] as const;
-export type Section = typeof sections[number];
+const sandboxSections = ["tracking", "returns"] as const;
+export type Section = typeof sections[number] | typeof sandboxSections[number];
 
-export function sectionOf(value: unknown): Section {
-  return sections.find(section => section === value) ?? "tracking";
+export function sectionsFor(sandbox: boolean): readonly Section[] {
+  return sandbox ? sandboxSections : sections;
+}
+
+export function sectionOf(value: unknown, sandbox = false): Section {
+  return sectionsFor(sandbox).find(section => section === value) ?? "tracking";
 }
 
 export function accountPath(section: Section, orderId?: string) {

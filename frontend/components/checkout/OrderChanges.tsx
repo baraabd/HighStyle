@@ -50,7 +50,7 @@ export default function OrderChanges({ order, customerId, reload }: Props) {
   const [cancel] = useMutation(CANCEL_PAID);
   const panel = useRef<HTMLElement>(null);
 
-  if (!order.editUntil || order.isGulf || order.cancellationRequestedAt || order.orderStatus !== "PENDING") return null;
+  if (!order.editUntil || order.isGulf || order.isCjSandbox || order.cancellationRequestedAt || order.orderStatus !== "PENDING") return null;
   if (!seconds && !busy) return <p role="status" className={css.closed}>{copy.closed}</p>;
 
   function toggle(next: Action) {

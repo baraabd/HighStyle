@@ -6,6 +6,7 @@ export type CartItem = {
   _id: string;
   ProductID: string;
   productType: ProductType | null;
+  cjCountryCode?: string | null;
   categoryId: string | null;
   price: number;
   quantity: number;
@@ -46,10 +47,10 @@ export const GET_CART: TypedDocumentNode<{ getCart: Cart | null }, Owner> = gql`
     getCart(userId: $userId) {
       id userId totalAmount
       products {
-        _id ProductID productType categoryId title image price quantity size color totalAmount
+        _id ProductID productType categoryId cjCountryCode title image price quantity size color totalAmount
       }
       savedProducts {
-        _id ProductID productType categoryId title image price quantity size color totalAmount currentPrice available
+        _id ProductID productType categoryId cjCountryCode title image price quantity size color totalAmount currentPrice available
       }
     }
   }
@@ -61,7 +62,7 @@ export const CART_COMPLEMENTS: TypedDocumentNode<{
   query CartComplements {
     physicalProducts(pagination: { page: 1, limit: 24 }, inStock: true, sort: featured) {
       products {
-        id title description price discount availableQuantity status colors sizes images
+        id title description price discount availableQuantity status colors sizes images cjCountryCode
         category { id name }
         subcategory { id name }
       }

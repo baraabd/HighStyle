@@ -4,6 +4,7 @@ import { gql, type TypedDocumentNode } from "@apollo/client";
 export type { DeliveryAddress as Address } from "../../../API/shared/checkoutAddress.ts";
 import type { DeliveryAddress as Address } from "../../../API/shared/checkoutAddress.ts";
 export type OrderItem = {
+  cjCountryCode?: string | null;
   productId: string;
   productType: ProductType;
   quantity: number;
@@ -19,6 +20,7 @@ export type Order = {
   finalTotal: number;
   currency: string | null;
   isGulf: boolean;
+  isCjSandbox?: boolean;
   inventoryStatus: InventoryStatus | null;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
@@ -37,6 +39,7 @@ export const GET_MY_ORDERS: TypedDocumentNode<{ GetMyOrder: Order[] | null }, Or
     GetMyOrder(customerId: $customerId, orderId: $orderId) {
       id
       products @include(if: $details) {
+        cjCountryCode
         productType
         productId
         quantity
@@ -53,6 +56,7 @@ export const GET_MY_ORDERS: TypedDocumentNode<{ GetMyOrder: Order[] | null }, Or
       finalTotal
       currency
       isGulf
+      isCjSandbox
       inventoryStatus
       paymentStatus
       orderStatus

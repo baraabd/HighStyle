@@ -101,7 +101,7 @@ async function reserveAddition(owner: Target, input: AddOrderItem, live: boolean
       if (parent.parentOrder || parent.paymentLive !== live || !parent.checkoutEmail) throw unavailable();
       const priced = await priceCart([line], { session, includePurchaseFields: true });
       const [item] = priced.products;
-      if (item.productType !== "PHYSICAL" || item.unitAmountMinor !== expectedUnitMinor || priced.amountMinor < MINIMUM_CARD_MINOR) {
+      if (item.cjVid || item.productType !== "PHYSICAL" || item.unitAmountMinor !== expectedUnitMinor || priced.amountMinor < MINIMUM_CARD_MINOR) {
         throw new CustomError("Item or price changed. Refresh your selection.", 409);
       }
       const id = new Types.ObjectId();

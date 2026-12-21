@@ -1,7 +1,7 @@
 import { gql, type TypedDocumentNode } from "@apollo/client";
 import type { CartItem } from "../Queries/cartQueries";
 
-type ItemInput = Omit<CartItem, "_id" | "image" | "productType" | "categoryId">;
+type ItemInput = Omit<CartItem, "_id" | "image" | "productType" | "categoryId" | "cjCountryCode">;
 type CartInput = { userId: string; products: ItemInput[] };
 type CartSelection = { cartId: string; productId: string };
 type CartReference = { id: string } | null;

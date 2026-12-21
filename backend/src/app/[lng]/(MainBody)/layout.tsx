@@ -10,10 +10,10 @@ import { usePathname } from "next/navigation";
 const layout = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
   const isArabic = pathname?.startsWith("/ar");
-  const gulf = pathname?.endsWith("/sales/gulf");
+  const operations = /\/sales\/(?:gulf|cj)$/.test(pathname);
   const merchant = /\/merchant(?:-studio)?$/.test(pathname);
   return (
-    <StaffSessionBoundary><div className="md-admin-shell" data-gulf={gulf || undefined} data-merchant={merchant || undefined} dir={isArabic ? "rtl" : "ltr"}>
+    <StaffSessionBoundary><div className="md-admin-shell" data-operations={operations || undefined} data-merchant={merchant || undefined} dir={isArabic ? "rtl" : "ltr"}>
       <div className="page-wrapper">
         <a className="md-skip visually-hidden-focusable" href="#admin-content">
           {isArabic ? "انتقل إلى المحتوى" : "Skip to content"}
@@ -27,7 +27,7 @@ const layout = ({ children }: { children: ReactNode }) => {
           <Footer />
         </div>
       </div>
-      {!gulf && !merchant && <Customizer />}
+      {!operations && !merchant && <Customizer />}
     </div></StaffSessionBoundary>
   );
 };

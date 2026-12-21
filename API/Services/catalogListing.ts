@@ -1,3 +1,4 @@
+import { publishedCjScope } from "../Cj/catalogPolicy";
 import type { Model, PipelineStage, Types } from "mongoose";
 import { PRODUCT_STATUSES } from "../Domain/commerceContracts";
 import CustomError = require("../Utilities/CustomError");
@@ -54,6 +55,7 @@ async function listCatalog<T>(model: Model<T>, args: CatalogFilter, physical = f
   const { query, sort, page, limit, skip } = listingOptions(args, physical);
   if (physical) query.bgProductId = { $exists: false };
   if (publishedOnly) query.status = "Available";
+  if (physical && publishedOnly) Object.assign(query, publishedCjScope());
   if (verifiedCompany !== null) query.company = verifiedCompany; // server-owned only
   const products: PipelineStage.FacetPipelineStage[] = [{ $sort: sort }, { $skip: skip }, { $limit: limit }];
   if ("_catalogEffectivePrice" in sort) {

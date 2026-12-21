@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cjCheckout, requireCjPayment } from "../Cj/paymentPolicy";
 import { invoiceIssuer, purchaseSnapshot } from "../Utilities/purchaseFields";
 import { digest } from "../Gulf/pricing";
 import { getStripe } from "./stripeClient";
@@ -28,6 +29,7 @@ type Urls = ReturnType<typeof checkoutUrls>;
 type PricedItem = Awaited<ReturnType<typeof priceCart>>["products"][number];
 export function checkoutLine(item: PricedItem) {
   return {
+    ...(item.cjVid && { cjVid: item.cjVid, cjCountryCode: item.cjCountryCode, cjCompanyId: item.cjCompanyId }),
     ...purchaseSnapshot(item), productType: item.productType, productId: item.ProductID,
     quantity: item.quantity, title: item.title, color: item.color, size: item.size,
     unitAmountMinor: item.unitAmountMinor, totalAmountMinor: item.totalAmountMinor,
@@ -110,10 +112,12 @@ async function reserveCheckout({ customerId, cartId, email, recipient, address, 
           if (existing) {
             if (existing.inventoryStatus !== "RESERVED" || existing.paymentStatus !== "PENDING") throw new CustomError("Checkout is being reconciled. Please retry shortly.", 409);
             if (existing.checkoutRequestKey !== checkoutRequestKey) throw new CustomError("You have an unfinished checkout. Cancel it before changing the cart or delivery address.", 409);
+            if (existing.cjCompanyId) requireCjPayment(existing.cjCompanyId);
             assertExpectedTotal(expectedTotalMinor, existing.amountMinor);
             return existing;
           }
           const priced = await priceCart(cart.products.map(item => item.toObject()), { session, includePurchaseFields: true });
+          const supplier = cjCheckout(priced.products, address.country, walletMinor);
           assertExpectedTotal(expectedTotalMinor, priced.amountMinor);
           if (priced.amountMinor - walletMinor < MINIMUM_CARD_MINOR) throw new CustomError("Card balance must be at least USD 0.50", 400);
           const locked = await Cart.updateOne({ _id: cart._id, userId: customerId, __v: cart.__v }, { $inc: { checkoutRevision: 1 } }, { session });
@@ -124,7 +128,7 @@ async function reserveCheckout({ customerId, cartId, email, recipient, address, 
           const [order] = await Order.create([{
             _id: id, checkoutKey: `${checkoutRequestKey}:${id}`, checkoutRequestKey, activeCartKey: cartId,
             customer: customerId, cart: cart._id, cartVersion: cart.__v,
-            invoiceIssuer: invoiceIssuer(),
+            ...supplier, invoiceIssuer: invoiceIssuer(),
             products: priced.products.map(checkoutLine),
             finalTotal: priced.totalAmount, amountMinor: priced.amountMinor, currency: "usd", shippingAddress: address,
             ...(walletMinor && { walletMinor, walletStatus: "HELD" as const }),

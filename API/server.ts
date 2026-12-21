@@ -11,6 +11,7 @@ import { resolveListenHost } from "./Security/listenAddress";
 async function startServer() {
   if (!process.env.JWT_SECRET || (process.env.NODE_ENV === "production" && process.env.JWT_SECRET.length < 32)) throw new Error("A strong JWT_SECRET is required");
   require("./Security/paymentPolicy").paymentPolicy();
+  if (process.env.CJ_ENABLED === "true") (require("./Cj/access") as typeof import("./Cj/access")).sandboxSettings();
   const port = Number(process.env.PORT || 2024);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
   const host = resolveListenHost(process.env);
@@ -35,6 +36,7 @@ async function startServer() {
     await Promise.all(["physicalProduct", "shipment", "returnRequest", "syncRun"].map(name => require("./Model/" + name + "Model").init()));
     stopGulf = await require("./Gulf").startWorkers();
   }
+  if (process.env.CJ_ENABLED === "true") await (require("./Cj/initialize") as typeof import("./Cj/initialize")).prepareCj();
   const { app, server } = await createApp();
   const http = createServer(app);
   await new Promise<void>((resolve, reject) => { http.once("error", reject); http.listen({ port, host }, resolve); });

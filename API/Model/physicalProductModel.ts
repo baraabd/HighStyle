@@ -1,9 +1,19 @@
 import mongoose = require("mongoose");
 const { Schema } = mongoose;
+import { CJ_COUNTRIES, CJ_MARKUP_LIMIT } from "../shared/cjCatalog.js";
 import { productFields } from "../Utilities/catalogFields";
 
 const physicalProductSchema = new Schema(
   {
+    cjPid: String,
+    cjVid: String,
+    cjSku: String,
+    cjCountryCode: { type: String, enum: CJ_COUNTRIES },
+    cjCostCents: { type: Number, min: 1, validate: Number.isSafeInteger },
+    cjMarkupBps: { type: Number, min: 0, max: CJ_MARKUP_LIMIT, validate: Number.isSafeInteger },
+    cjVariantKey: String,
+    cjSyncedAt: Date,
+    cjRefreshRetryAt: Date,
     bgProductId: Number,
     bgVariationId: Number,
     bgVendorId: Number,
@@ -29,6 +39,10 @@ const physicalProductSchema = new Schema(
   { timestamps: true, optimisticConcurrency: true }
 );
 
+const cjIndex = { partialFilterExpression: { cjVid: { $exists: true } } };
+physicalProductSchema.index({ company: 1, cjVid: 1, cjCountryCode: 1 }, { ...cjIndex, unique: true });
+physicalProductSchema.index({ company: 1, cjPid: 1, cjCountryCode: 1 }, cjIndex);
+physicalProductSchema.index({ company: 1, cjSyncedAt: 1, cjPid: 1 }, cjIndex);
 physicalProductSchema.index({ company: 1, bgRunId: 1, status: 1, _id: 1 });
 physicalProductSchema.index({ bgProductId: 1, bgVariationId: 1 }, {
   unique: true, partialFilterExpression: { bgProductId: { $exists: true } },

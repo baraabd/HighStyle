@@ -8,15 +8,18 @@ import ProductPurchase from "./ProductPurchase";
 import useStoreText from "./useStoreText";
 import { validId } from "./checkoutRecovery";
 import ProductGallery from "./ProductGallery";
+import useVisibleRefresh from "./useVisibleRefresh";
 import Icon from "./Icon";
 
 export default function ProductPage({ children }: { children?: (product: Product) => React.ReactNode }) {
   const router = useRouter();
   const { text } = useStoreText();
   const id = validId(router.query.id) ? router.query.id : "";
-  const { data, loading: fetching, error, refetch } = useQuery(PRODUCT_BY_ID, {
+  const detail = useQuery(PRODUCT_BY_ID, {
     variables: { id }, skip: !id, fetchPolicy: "cache-and-network",
   });
+  const { data, loading: fetching, error, refetch } = detail;
+  useVisibleRefresh(detail, Boolean(data?.physicalProduct?.cjCountryCode), 60_000);
   const product = data?.physicalProduct ?? data?.digitalProduct;
   const loading = !router.isReady || fetching;
   return <section className="hs-container hs-page-space">

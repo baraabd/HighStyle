@@ -11,6 +11,8 @@ import { makeExecutableSchema } from "@graphql-tools/schema";
 import { GraphQLError, type GraphQLFormattedError, type ValidationContext, type OperationDefinitionNode, type SelectionSetNode } from "graphql";
 import typeDefs = require("./GraphQL/TypeDef");
 import resolvers = require("./GraphQL/Resolver");
+import { workersReady } from "./Cj/health";
+import { cjRoutes } from "./Cj/webhooks";
 import paymentRoute = require("./Routes/paymentRoute");
 import { authenticateUser } from "./Utilities/authUtils";
 import { sessionSelection, sessionMatches } from "./Security/session";
@@ -75,6 +77,12 @@ async function createApp() {
   app.use((_req, res, next) => { res.setHeader("X-Content-Type-Options", "nosniff"); res.setHeader("Referrer-Policy", "no-referrer"); next(); });
   app.get("/health/live", (_, res) => res.json({ status: "alive" }));
   app.get("/health/ready", (_, res) => res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({ status: mongoose.connection.readyState === 1 ? "ready" : "not-ready" }));
+  app.get("/health/cj", async (_, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (process.env.CJ_ENABLED !== "true") return res.sendStatus(404);
+    const ready = mongoose.connection.readyState === 1 && await workersReady().catch(() => false);
+    return res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "not-ready" });
+  });
   app.get("/health/release", (_, res) => {
     res.setHeader("Cache-Control", "no-store");
     const ready = mongoose.connection.readyState === 1;
@@ -82,6 +90,7 @@ async function createApp() {
   });
   // Stripe uses server-to-server requests and the original signed bytes.
   app.use(paymentRoute);
+  app.use("/api/webhooks", cjRoutes());
   app.post("/webhook/tap", express.json({ limit: "128kb" }), async (req, res) => {
     if (process.env.GULF_ENABLED !== "true" || process.env.GULF_TAP_ENABLED !== "true") return res.sendStatus(404);
     try {

@@ -1,5 +1,6 @@
 import type { DiscoveryFilters, Relaxation } from "../../../../API/shared/discovery";
 import type { CatalogHit } from "../../../GraphQL/Queries/discoveryQueries";
+import { dispatchLabel, warehouse } from "../../dispatch/policy.ts";
 import { formatMoney, type Locale } from "../commerce.ts";
 
 type Field = Exclude<keyof DiscoveryFilters, "below">;
@@ -21,6 +22,8 @@ export function filterChips(filters: DiscoveryFilters, locale: Locale) {
   list("sizes", ar ? "المقاس " : "Size ");
   list("excluded", ar ? "بدون " : "Without ");
   const { minPrice, maxPrice, below, rainproof, deliveryDays } = filters;
+  const origin = warehouse(filters.cjCountryCode);
+  if (origin) chips.push({ field: "cjCountryCode", label: dispatchLabel(origin, locale) });
   if (rainproof != null) chips.push({ field: "rainproof", label: rainproof ?
     (ar ? "مقاوم للمطر" : "Rainproof") : (ar ? "غير مقاوم للمطر" : "Not rainproof") });
   if (minPrice != null) chips.push({ field: "minPrice", label: (ar ? "من " : "From ") + formatMoney(minPrice, locale) });

@@ -82,6 +82,16 @@
 .edit:hover, .compare:hover { background: var(--tint); }
 .search form button:hover, .editor [type="submit"]:hover { background: #1c2a1c; }
 .catalog .examples, .catalog .chips { margin-top: 12px; flex-wrap: wrap; gap: 6px 12px; font-size: .86rem; }
+.origins, .origins span { display: flex; align-items: center; gap: .45rem; }
+.origins { margin-block-start: 12px; color: var(--olive-ink); font-size: .88rem; flex-wrap: wrap; }
+.origins span { font-weight: 600; margin-inline-end: .5rem; }
+.origins button { padding-inline: 1rem; min-height: 44px; border: 1px solid var(--rule); border-radius: 22px; }
+.origins button:is(:hover, :focus-visible) { background: var(--tint); border-color: var(--olive); }
+@media (max-width: 650px) {
+  .origins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+  .origins span { margin: 0; justify-content: center; }
+  .origins button { padding-inline: .35rem; overflow-wrap: anywhere; }
+}
 .examples { color: var(--quiet); }
 .examples button, .chips .reset { text-underline-offset: 4px; text-decoration: underline; text-decoration-color: #b4bbad; color: var(--olive-ink); min-height: 40px; }
 .examples button { text-align: start; }
@@ -179,7 +189,7 @@
 .editor .invalid { color: #9c2c19; }
 .editor label { display: block; min-width: 0; margin-top: 8px; font-size: .9rem; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 16px; }
-.editor input:not([type="checkbox"]) {
+.editor select, .editor input:not([type="checkbox"]) {
   display: block;
   width: 100%;
   min-height: 44px;

@@ -12,12 +12,12 @@ import { objectId } from "../Security/access";
 import CustomError = require("../Utilities/CustomError");
 import { fulfillmentOnHold } from "./gracePolicy";
 
-const projection = "orderStatus paymentStatus products.productType products.quantity bgOrderId disputedAt " +
+const projection = "orderStatus paymentStatus products.productType products.quantity cjCompanyId bgOrderId disputedAt " +
   "createdAt updatedAt inventoryCommittedAt editUntil cancellationRequestedAt shippedAt deliveredAt canceledAt deliveryRevision deliveryWindows";
 type OrderRow = {
   _id: unknown; orderStatus: OrderStatus; paymentStatus: PaymentStatus;
   products: { productType?: string; quantity: number }[];
-  bgOrderId?: number; disputedAt?: Date; createdAt: Date; updatedAt: Date;
+  cjCompanyId?: unknown; bgOrderId?: number; disputedAt?: Date; createdAt: Date; updatedAt: Date;
   inventoryCommittedAt?: Date; shippedAt?: Date; deliveredAt?: Date; canceledAt?: Date;
   editUntil?: Date; cancellationRequestedAt?: Date;
   deliveryRevision?: number; deliveryWindows?: DeliveryWindow[];
@@ -65,7 +65,8 @@ export function trackingView(order: OrderRow, shipments: Parcel[], now: Date) {
   const held = fulfillmentOnHold(order, now);
   const stage = held ? "PLACED" : currentStage(order, shipments);
   const isPhysical = order.products.some(line => line.productType === "PHYSICAL");
-  const open = isPhysical && !held && !order.disputedAt && ["PENDING", "SHIPPED"].includes(order.orderStatus)
+  // Only supplier observations may advance sandbox shipments or promise delivery.
+  const open = isPhysical && !order.cjCompanyId && !held && !order.disputedAt && ["PENDING", "SHIPPED"].includes(order.orderStatus)
     && ["PAID", "CASH_ON_DELIVERY"].includes(order.paymentStatus);
   const canSchedule = open && !shipments.some(row => ["OUT_FOR_DELIVERY", "DELIVERED"].includes(row.status));
   const canRecordStage = open && !order.bgOrderId && order.orderStatus === "SHIPPED" && shipments.length <= 1;
