@@ -6,6 +6,8 @@ import { useQuery } from "@apollo/client/react";
 import { Archive, Box, Edit3, Image, Plus, Search, ShoppingBag } from "react-feather";
 import { GET_USER, type Me } from "@/GraphQL/Queries/userQueries";
 import { availableUnits, merchantAccess } from "@/utils/merchantCatalog";
+import { safeCjPhoto } from "../../../../API/shared/cjCatalog";
+import { time } from "../Sales/Gulf/format";
 import { orderMoney } from "@/utils/orderMoney";
 import { GET_MERCHANT_PHYSICAL_PRODUCTS, MERCHANT_AI_STATUS } from "@/GraphQL/Queries/maisonMerchantQueries";
 
@@ -36,6 +38,8 @@ export default function CatalogStudio(){
   return <main className="md-studio md-merchant-shell" dir={ar?"rtl":"ltr"}>
     <nav className="md-merchant-nav" aria-label={tr("قائمة التاجر","Merchant navigation")}>
       <Link aria-current="page" href={root+"/merchant"}><ShoppingBag size={17}/>{tr("بوابة التاجر","Merchant")}</Link>
+      {account.data?.me?.role === "Admin" && process.env.NEXT_PUBLIC_CJ_ENABLED === "true" &&
+        <Link href={root+"/sales/cj"}>{tr("مستودعات CJ الأوروبية","CJ European warehouses")}</Link>}
       <Link href={root+"/dashboard"}>{tr("لوحة الإدارة","Administration")}</Link>
     </nav>
     <header className="md-merchant-hero">
@@ -64,10 +68,15 @@ export default function CatalogStudio(){
       <button type="button" className="md-studio-secondary" onClick={()=>{setSearch("");setSearchText("");setPage(1);setInStock(false);}}>{tr("مسح الفلاتر","Reset")}</button></div>
       {catalog.error?<div role="alert" className="md-studio-warning">{tr("تعذّر تحميل الكتالوج. تحقق من تشغيل API وصلاحيات الحساب.","Catalog unavailable. Check the API and your permissions.")}<button type="button" className="md-studio-secondary" onClick={()=>catalog.refetch().catch(()=>{})}>{tr("إعادة المحاولة","Retry")}</button></div>:catalog.loading?<p role="status" className="md-studio-empty">{tr("تحميل المنتجات…","Loading products…")}</p>:products.length===0?<p role="status" className="md-studio-empty">{tr("لا توجد منتجات مطابقة.","No matching products.")}</p>:
       <div className="md-merchant-products">{products.map(p=>{
-        const src=p.images?.find(v=>typeof v==="string"&&v.startsWith("/uploads/"));
-        return <article className="md-merchant-product" key={p.id}><div className="md-merchant-photo">{src?<img src={src} alt={p.title} loading="lazy"/>:<span aria-hidden="true">HS</span>}<span className={"md-studio-status "+(p.units>0?"is-available":"")}>{p.units>0?tr("متوفر","Available"):tr("غير متوفر","Unavailable")}</span></div>
+        const src=p.images?.find(v=>p.cjCountryCode ? safeCjPhoto(v) : typeof v==="string"&&v.startsWith("/uploads/"));
+        return <article className="md-merchant-product" key={p.id}><div className="md-merchant-photo">{src?<img referrerPolicy="no-referrer" src={src} alt={p.title} loading="lazy"/>:<span aria-hidden="true">HS</span>}<span className={"md-studio-status "+(p.units>0?"is-available":"")}>{p.units>0?tr("متوفر","Available"):tr("غير متوفر","Unavailable")}</span></div>
           <div className="md-merchant-product-body"><small dir="ltr">{p.SKU}</small><h3 dir="auto">{p.title}</h3><span>{p.category?.name||"—"}</span><div className="md-merchant-product-facts"><strong><bdi>{orderMoney({ finalTotal: p.price, currency: "USD" }, lang)}</bdi></strong><span>{tr("المتاح","Available")}: {p.units}</span></div>
-          {canEdit&&<Link className="md-studio-secondary" aria-label={tr("تعديل المنتج","Edit product")+" · "+p.title} href={add+"?id="+encodeURIComponent(p.id)}><Edit3 size={15}/>{tr("تعديل المنتج","Edit product")}</Link>}</div></article>;
+          {p.cjCountryCode && <div>
+            <strong><bdi>CJ · {p.cjCountryCode}</bdi></strong>
+            <p>{tr("آخر مزامنة","Last sync")} · {time(p.cjSyncedAt ?? null,lang)}</p>
+            <Link className="md-studio-secondary" href={root+"/products/physical/product-detail?id="+encodeURIComponent(p.id)}>{tr("تفاصيل الصنف","View variant")}</Link>
+          </div>}
+          {canEdit&&!p.cjCountryCode&&<Link className="md-studio-secondary" aria-label={tr("تعديل المنتج","Edit product")+" · "+p.title} href={add+"?id="+encodeURIComponent(p.id)}><Edit3 size={15}/>{tr("تعديل المنتج","Edit product")}</Link>}</div></article>;
       })}</div>}
       {!catalog.loading&&result&&result.totalPages>1&&<div className="md-merchant-pagination"><button type="button" className="md-studio-secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>{tr("السابق","Previous")}</button><span>{page} / {result.totalPages}</span><button type="button" className="md-studio-secondary" disabled={page>=result.totalPages} onClick={()=>setPage(p=>p+1)}>{tr("التالي","Next")}</button></div>}
     </section>

@@ -2,13 +2,28 @@ import Cart = require("../../Model/cartModel");
 import CustomError = require("../../Utilities/CustomError");
 import { type Identity, requireCustomer, requireOwnership, objectId } from "../../Security/access";
 import { persist, savePriced } from "../../Services/cart";
-import { MAX_CART_LINES, type priceCart, quantity, watchSavedLines } from "../../Services/catalogPricing";
+import { MAX_CART_LINES, moneyMinor, priceCart, quantity, watchSavedLines } from "../../Services/catalogPricing";
 
 type CartDocument = InstanceType<typeof Cart>;
 type CartLine = { cartId: string; productId: string };
 type NewCart = { input: { userId: string; products: Parameters<typeof priceCart>[0] } };
 
 type Edit = number | "save" | "restore" | "dismiss";
+
+// Supplier prices can change between edits. Reads never write a new cart
+// version. A stale or sold-out second line must not trap the first in the bag.
+async function quoteSupplierCart(cart: CartDocument) {
+  try {
+    const priced = await priceCart(cart.products);
+    cart.set("products", priced.products);
+    cart.totalAmount = priced.totalAmount;
+  } catch (error) {
+    if (!(error instanceof CustomError) || ![400, 409].includes(error.statusCode)) throw error;
+    // Display and removal only. Adds, restores, edits and checkout still
+    // require a complete, current catalog quote before they can succeed.
+    cart.totalAmount = cart.products.reduce((sum, line) => sum + moneyMinor(line.totalAmount), 0) / 100;
+  }
+}
 
 async function changeLine({ cartId, productId }: CartLine, edit: Edit, context: Identity) {
   if (typeof edit === "number") quantity(edit, true);
@@ -33,6 +48,11 @@ async function changeLine({ cartId, productId }: CartLine, edit: Edit, context: 
     cart.savedProducts.push(active.splice(index, 1)[0]);
   } else if (edit === 0) active.splice(index, 1);
   else active[index].quantity = edit;
+  if ((edit === 0 || edit === "save") && cart.products.some(line => line.cjCountryCode)) {
+    cart.set("products", active);
+    await quoteSupplierCart(cart);
+    return persist(cart);
+  }
   return savePriced(cart, active);
 }
 
@@ -46,7 +66,9 @@ export = {
   Query: {
     getCart: async (_: unknown, { userId }: { userId: string }, context: Identity) => {
       requireCustomer(context, userId);
-      return Cart.findOne({ userId });
+      const cart = await Cart.findOne({ userId });
+      if (cart?.products.some(line => line.cjCountryCode)) await quoteSupplierCart(cart);
+      return cart;
     },
     getCarts: async () => Cart.find().limit(100),
   },

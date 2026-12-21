@@ -20,15 +20,20 @@ const link = z.url({ protocol: /^https$/ }).max(2048).refine(raw => {
   const url = new URL(raw);
   return !url.username && !url.password;
 });
-const note = z.string().trim().max(1000).nullish().transform(value => value || "");
+export const note = z.string().trim().max(1000).nullish().transform(value => value || "");
 const minor = z.number().int().nonnegative();
-export const requestInput = z.strictObject({
+export const returnFields = {
   orderId: identifier,
   quantity: z.number().int().positive(),
   reason: z.enum(["DEFECT", "WRONG", "SIZE", "CHANGE"]),
-  unused: z.literal(true), tags: z.literal(true), packaging: z.literal(true),
   note, evidence: z.array(link).max(3).nullish().transform(value => value ?? []),
-}).refine(value => !supplierFault(value.reason) || (value.evidence.length > 0 && value.note.length > 0));
+};
+export function sufficientEvidence(value: { reason: string; evidence: string[]; note: string }) {
+  return !supplierFault(value.reason) || (value.evidence.length > 0 && value.note.length > 0);
+}
+export const requestInput = z.strictObject({
+  ...returnFields, unused: z.literal(true), tags: z.literal(true), packaging: z.literal(true),
+}).refine(sufficientEvidence);
 export const shipmentInput = z.strictObject({
   orderId: identifier,
   carrier,

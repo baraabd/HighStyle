@@ -5,4 +5,5 @@ const schema = new mongoose.Schema({
   order: { type: mongoose.Schema.Types.ObjectId, ref: "Order", required: true },
   processedAt: { type: Date, default: Date.now },
 });
+schema.index({ order: 1, type: 1 });
 export = mongoose.model("PaymentEvent", schema);

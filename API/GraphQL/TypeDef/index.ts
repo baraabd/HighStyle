@@ -1,3 +1,4 @@
+import cjTypeDef = require("./cjTypeDef");
 import trackingTypeDef = require("./trackingTypeDef");
 import exchangeTypeDef = require("./exchangeTypeDef");
 import walletTypeDef = require("./walletTypeDef");
@@ -59,6 +60,7 @@ const typeDefs = gql`
   ${discoveryTypeDef}
   ${guestTypeDef}
   ${checkoutTypeDef}
+  ${cjTypeDef}
 `;
 
 export = typeDefs;

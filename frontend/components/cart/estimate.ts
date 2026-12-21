@@ -69,7 +69,7 @@ export function suggestComplement(products: readonly Product[], items: readonly 
   let best: Suggestion | null = null;
   let bestRank = Infinity;
   for (const product of products) {
-    if (product.__typename !== "PhysicalProduct" || inCart.has(product.id) || !availableUnits(product)) continue;
+    if (product.__typename !== "PhysicalProduct" || product.cjCountryCode || inCart.has(product.id) || !availableUnits(product)) continue;
     const priceMinor = discountedMinor(product.price, product.discount ?? 0);
     if (priceMinor === null || priceMinor < remainingMinor) continue;
     const rank = relevance(product);

@@ -1,3 +1,4 @@
+import cjResolver = require("./cjResolver");
 import trackingResolver = require("./trackingResolver");
 import exchangeResolver = require("./exchangeResolver");
 import walletResolver = require("./walletResolver");
@@ -29,6 +30,7 @@ import { secureResolvers } from "../../Security/resolverPolicy";
 import gulfResolver = require("./gulfResolver");
 
 const resolver = mergeResolvers([
+  { name: "cj", resolvers: cjResolver },
   { name: "gulf", resolvers: gulfResolver },
   { name: "tracking", resolvers: trackingResolver },
   { name: "exchange", resolvers: exchangeResolver },

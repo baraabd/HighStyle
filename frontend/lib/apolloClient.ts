@@ -7,7 +7,7 @@ const endpoint = typeof window === "undefined"
 
 const client = new ApolloClient({
   link: new HttpLink({ uri: endpoint, credentials: "include", headers: { "X-HighStyle-Client": "storefront" } }),
-  cache: new InMemoryCache(),
+  cache: new InMemoryCache({ possibleTypes: { DiscoveryProduct: ["PhysicalProduct", "DigitalProduct"] } }),
 });
 
 export default client;

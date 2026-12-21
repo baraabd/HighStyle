@@ -5,6 +5,7 @@ const { Schema } = mongoose;
 const lineSchema = new Schema({
   ProductID: { type: Schema.Types.ObjectId },
   productType: { type: String, enum: PRODUCT_TYPES },
+  cjCountryCode: { type: String, match: /^[A-Z]{2}$/ },
   categoryId: { type: Schema.Types.ObjectId, ref: "Category" },
   title: { type: String, required: true },
   price: { type: Number, required: true },

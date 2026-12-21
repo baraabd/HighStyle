@@ -98,7 +98,7 @@ body{background:var(--md-ivory)}
 .md-merchant-photo>span:not(.md-studio-status){font:500 50px Georgia,serif;color:#A6823C}
 .md-merchant-photo .md-studio-status{position:absolute;inset-block-start:12px;inset-inline-start:12px}
 .md-merchant-product-body{display:grid;gap:10px;padding:16px;flex:1}.md-merchant-product-body h3{font-size:17px;margin:0;overflow-wrap:anywhere}
-.md-merchant-product-body small{font-size:11px;color:#57534E;text-align:start}
+.md-merchant-product-body small{overflow-wrap:anywhere;font-size:11px;color:#57534E;text-align:start}
 .md-merchant-product-facts{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #EFECE6;padding-top:12px}
 .md-merchant-product-body a,.md-merchant-search button{gap:7px}.md-merchant-pagination{justify-content:center;margin-top:22px}
 .md-merchant-footer{font-size:12px;color:#57534E;margin-top:22px;line-height:1.85}
@@ -186,7 +186,7 @@ body{background:var(--md-ivory)}
     }
   }
 }
-.md-admin-shell:is([data-gulf], [data-merchant]) .page-wrapper {
+.md-admin-shell:is([data-operations], [data-merchant]) .page-wrapper {
   display: flow-root;
   .page-sidebar {
     inset-inline-start: 0;

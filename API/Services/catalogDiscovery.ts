@@ -1,3 +1,4 @@
+import { publishedCjScope, CJ_COUNTRIES } from "../Cj/catalogPolicy";
 import { Types, type PipelineStage } from "mongoose";
 import { z } from "zod";
 import PhysicalProduct = require("../Model/physicalProductModel");
@@ -21,6 +22,7 @@ export type DiscoveryRequest = {
 const words = z.array(z.string().trim().min(1).max(120).regex(/^[^\0]+$/));
 const price = z.number().min(0).max(1_000_000).multipleOf(0.01);
 const schema = z.strictObject({
+  cjCountryCode: z.enum(CJ_COUNTRIES),
   terms: words.max(16), colors: words.max(8), sizes: words.max(8), excluded: words.max(8),
   minPrice: price, maxPrice: price, below: z.boolean(),
   deliveryDays: z.int().min(0).max(365), rainproof: z.boolean(),
@@ -49,7 +51,8 @@ export async function discoverCatalog(args: DiscoveryRequest) {
   }, physical);
   const scope = {
     ...query, status: "Available",
-    ...(physical && { bgProductId: { $exists: false } }),
+    ...(physical && { bgProductId: { $exists: false }, ...publishedCjScope() }),
+    ...(filters.cjCountryCode && { cjCountryCode: filters.cjCountryCode }),
     ...(args.subcategoryId != null && { subcategory: new Types.ObjectId(objectId(args.subcategoryId)) }),
   };
   const ranking = rankingStages(filters);

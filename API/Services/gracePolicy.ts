@@ -20,7 +20,7 @@ export function fulfillmentOnHold(order: Fulfillment, now: Date) {
 
 // Supplier dispatch and digital fulfillment have independent, potentially immediate lifecycles.
 export function eligibleForGrace(order: Purchase) {
-  return !order.exchange && !order.bgOrderId && order.paymentProvider !== "TAP" && order.currency === "usd" &&
+  return !order.exchange && !order.bgOrderId && !order.cjCompanyId && order.paymentProvider !== "TAP" && order.currency === "usd" &&
     order.products.length > 0 && order.products.every(item => item.productType === "PHYSICAL");
 }
 

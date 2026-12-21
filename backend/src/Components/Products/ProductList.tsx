@@ -65,7 +65,7 @@ export default function ProductList({ digital = false }: { digital?: boolean }) 
             .map(key => <th key={key}>{t(prefix + key)}</th>)}</tr></thead>
           <tbody>{list?.products.map(item => <tr key={item.id}>
             <td><Link className="d-flex gap-2" href={root + (digital ? "add-product" : "product-detail") + "?id=" + item.id}>
-              <img src={item.images?.[0] || "/assets/images/download.png"} width={50} height={50} alt="" loading="lazy" />
+              <img src={item.images?.[0] || "/assets/images/download.png"} width={50} height={50} alt="" loading="lazy" referrerPolicy="no-referrer" />
               <span>{item.title}<br/><bdi>{item.SKU}</bdi></span>
             </Link></td>
             <td><bdi>{orderMoney({ finalTotal: item.price }, language)}</bdi></td>
@@ -74,8 +74,10 @@ export default function ProductList({ digital = false }: { digital?: boolean }) 
               <><td>{item.colors?.join(", ")}</td><td>{item.sizes?.join(", ")}</td><td>{item.category?.name}</td></>}
             <td>{item.createdAt ? orderDate(item.createdAt) : "—"}</td>
             <td>
+              {item.cjCountryCode ? <span className="md-studio-status"><bdi>CJ · {item.cjCountryCode}</bdi></span> : <>
               <Link className="btn" aria-label={t("modalTitle.editProduct") + " " + item.title} href={root + "add-product?id=" + item.id}><Edit size={18}/></Link>
               <button type="button" className="btn" aria-label={(language === "ar" ? "حذف " : "Delete ") + item.title} onClick={() => setSelected(item.id)}><Trash2 size={18}/></button>
+              </>}
             </td>
           </tr>)}</tbody>
         </table>

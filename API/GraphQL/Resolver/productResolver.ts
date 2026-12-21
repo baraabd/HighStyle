@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import { publishedCjScope } from "../../Cj/catalogPolicy";
 import PhysicalProduct = require("../../Model/physicalProductModel");
 import DigitalProduct = require("../../Model/digitalProductModel");
 import CustomError = require("../../Utilities/CustomError");
@@ -55,6 +56,7 @@ async function findProduct(kind: Kind, id: string, company: Types.ObjectId) {
     ? PhysicalProduct.findOne({ ...filter, bgProductId: { $exists: false } })
     : DigitalProduct.findOne(filter));
   if (!product) throw new CustomError("Product not found", 404);
+  if ("cjVid" in product && product.cjVid) throw new CustomError("Use the supplier catalog to manage this product", 409);
   return product;
 }
 
@@ -66,6 +68,9 @@ async function saveProduct(kind: Kind, args: Write | (Write & ById), context: Id
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new CustomError("Product details are required", 400);
     for (const key of ["_id", "__v", "company", "reservedQuantity", "bgProductId"]) {
       if (Object.hasOwn(input, key)) throw new CustomError("Server-owned product fields cannot be changed", 400);
+    }
+    if (Object.keys(input).some(key => key.startsWith("cj")) || /^CJ:/i.test(input.SKU?.trim() ?? "")) {
+      throw new CustomError("Supplier product identities are reserved", 400);
     }
     const company = await companyFor(context);
     const product = "id" in args
@@ -94,7 +99,7 @@ async function deleteProduct(kind: Kind, { id }: ById, context: Identity) {
     const product = await findProduct(kind, id, company._id);
     const filter = { _id: product._id, company: company._id, __v: product.__v };
     const result = await (kind === "physical"
-      ? PhysicalProduct.findOneAndDelete({ ...filter, bgProductId: { $exists: false }, $or: [{ reservedQuantity: 0 }, { reservedQuantity: { $exists: false } }] })
+      ? PhysicalProduct.findOneAndDelete({ ...filter, cjVid: { $exists: false }, bgProductId: { $exists: false }, $or: [{ reservedQuantity: 0 }, { reservedQuantity: { $exists: false } }] })
       : DigitalProduct.findOneAndDelete(filter));
     if (!result) throw new CustomError("Product changed or has active reservations. Refresh and retry.", 409);
     const cleanup = await stageProductImages(product.images, [], product.images, "");
@@ -116,7 +121,7 @@ export = {
     merchantDigitalProduct: async (_: unknown, { id }: ById, ctx: Identity) => DigitalProduct.findOne({ _id: objectId(id), company: await merchantCompany(ctx) }).select("+manualText"),
     merchantProductAiEnabled: allowed("Add")((_: unknown, _args: unknown, ctx: Identity) => { requireStaff(ctx); return aiEnabled(); }),
     physicalProducts: (_: unknown, args: CatalogFilter) => listCatalog(PhysicalProduct, args, true, null, true),
-    physicalProduct: (_: unknown, { id }: ById) => PhysicalProduct.findOne({ bgProductId: { $exists: false }, _id: objectId(id), status: "Available" }),
+    physicalProduct: (_: unknown, { id }: ById) => PhysicalProduct.findOne({ ...publishedCjScope(), bgProductId: { $exists: false }, _id: objectId(id), status: "Available" }),
     digitalProducts: (_: unknown, args: CatalogFilter) => listCatalog(DigitalProduct, args, false, null, true),
     digitalProduct: (_: unknown, { id }: ById) => DigitalProduct.findOne({ _id: objectId(id), status: "Available" }),
   },

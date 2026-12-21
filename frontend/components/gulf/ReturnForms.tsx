@@ -3,11 +3,12 @@ import { useMutation } from "@apollo/client/react";
 import { REQUEST, SHIP, type Journey, type ReturnDetails } from "./operations";
 import { secureLink } from "../storefront/commerce";
 import { returnState, type Copy } from "./presentation";
+import ReturnFields from "../account/ReturnFields";
+import { needsEvidence, readReturnDetails, type Reason } from "../account/returnDetails";
 import css from "./gulf.module.css";
 
 type Props = { t: Copy; journey: Journey; refresh: () => Promise<unknown> };
 const express = ["DHL", "FEDEX", "UPS"] as const;
-const reasons = ["SIZE", "CHANGE", "DEFECT", "WRONG"] as const;
 
 function useSubmission(journey: Journey, refresh: Props["refresh"]) {
   const submitted = useRef(false);
@@ -46,21 +47,16 @@ export function RequestForm({ t, journey, refresh }: Props) {
       heading.current?.focus();
     } else if (opened.current) opener.current?.focus();
   }, [step]);
-  const [reason, setReason] = useState<typeof reasons[number]>("SIZE");
+  const [reason, setReason] = useState<Reason>("SIZE");
   const [invalid, setInvalid] = useState(false);
   const { send, pending, state } = useSubmission(journey, refresh);
-  const supplierFault = reason === "WRONG" || reason === "DEFECT";
-  const labels = {
-    SIZE: t("Size or fit", "المقاس"), CHANGE: t("Changed my mind", "غيّرت رأيي"),
-    DEFECT: t("Defective piece", "قطعة معيبة"), WRONG: t("Wrong piece received", "وصلت قطعة مختلفة"),
-  };
+  const supplierFault = needsEvidence(reason);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const note = String(data.get("note") || "").trim();
-    const evidence = data.getAll("photo").map(value => String(value).trim()).filter(Boolean);
-    if (supplierFault && (!note || !evidence.length || evidence.some(url => !secureLink(url)))) {
+    const details = readReturnDetails(data, reason, journey.quantity);
+    if (!details) {
       setInvalid(true);
       return;
     }
@@ -70,8 +66,8 @@ export function RequestForm({ t, journey, refresh }: Props) {
       return;
     }
     void send(() => request({ variables: { input: {
-      orderId: journey.orderId, reason, quantity: Number(data.get("quantity")),
-      unused: data.has("unused"), tags: data.has("tags"), packaging: data.has("packaging"), note, evidence,
+      orderId: journey.orderId, ...details,
+      unused: data.has("unused"), tags: data.has("tags"), packaging: data.has("packaging"),
     } } }));
   }
   const [request] = useMutation(REQUEST);
@@ -80,30 +76,8 @@ export function RequestForm({ t, journey, refresh }: Props) {
   return <form className={css.stack} onSubmit={submit} method="post">
     <strong ref={heading} tabIndex={-1}>{step === 1 ? t("1 / 2 · Item and reason", "١ / ٢ · القطعة والسبب") : t("2 / 2 · Condition and costs", "٢ / ٢ · الحالة والتكاليف")}</strong>
     <div hidden={step !== 1}>
-      <div className={css.fields}>
-        <label>{t("Reason", "السبب")}
-          <select value={reason} onChange={event => {
-            const value = event.currentTarget.value;
-            setReason(reasons.find(option => option === value) ?? "SIZE");
-            setInvalid(false);
-          }}>
-            {reasons.map(option => <option key={option} value={option}>{labels[option]}</option>)}
-          </select>
-        </label>
-        <label>{t("Quantity to return", "الكمية المراد إرجاعها")}
-          <input type="number" name="quantity" required min={1} max={journey.quantity} defaultValue={journey.quantity} />
-        </label>
-        <label className={css.full}>{supplierFault ? t("Describe the issue", "اشرح المشكلة") : t("Details (optional)", "تفاصيل إضافية (اختياري)")}
-          <textarea name="note" maxLength={1000} rows={3} required={supplierFault} />
-        </label>
-        {supplierFault && <div className={css.full}>
-          <p>{t("Add 1–3 secure photo links showing the issue. Exclude personal information.", "أضف رابطًا إلى ثلاثة روابط آمنة لصور توضّح المشكلة دون بيانات شخصية.")}</p>
-          {[1, 2, 3].map(index => <label key={index}>{t("Photo", "الصورة")} {index}
-            <input type="url" name="photo" maxLength={2048} placeholder="https://" dir="ltr" required={index === 1} />
-          </label>)}
-        </div>}
-      </div>
-      {invalid && <p className={css.error} role="alert">{t("Describe the issue and use HTTPS photo links.", "اشرح المشكلة واستخدم روابط صور HTTPS.")}</p>}
+      <ReturnFields css={css} t={t} reason={reason} quantity={journey.quantity} invalid={invalid}
+        setReason={value => { setReason(value); setInvalid(false); }} />
     </div>
     {step === 2 && <>
       <p>{supplierFault

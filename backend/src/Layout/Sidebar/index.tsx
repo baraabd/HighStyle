@@ -29,7 +29,7 @@ const Sidebar = () => {
     const copy = (item: MenuItem): MenuItem => {
       const children = item.children
         ?.filter(({ path }) => {
-          if (path === "/sales/gulf") return isAdmin;
+          if (path === "/sales/gulf" || path === "/sales/cj") return isAdmin;
           if (path === "/merchant") return canView;
           if (path === "/products/physical/add-product") return canAdd;
           return true;

@@ -1,3 +1,4 @@
+import { DispatchOrigin } from "../dispatch/Dispatch";
 import { useState } from "react";
 import { type Product, availableUnits, discountedAmount } from "./commerce";
 import useAddToCart from "./useAddToCart";
@@ -7,8 +8,8 @@ import ProductPrice from "./ProductPrice";
 
 export default function ProductPurchase({ item: product }: { item: Product }) {
   const { text } = useStoreText();
-  const [color, setColor] = useState("");
-  const [size, setSize] = useState("");
+  const [color, setColor] = useState(product.cjCountryCode && product.colors?.length === 1 ? product.colors[0] : "");
+  const [size, setSize] = useState(product.cjCountryCode && product.sizes?.length === 1 ? product.sizes[0] : "");
   const [quantity, setQuantity] = useState(1);
   const { add, busyId, error } = useAddToCart();
   const digital = product.__typename === "DigitalProduct";
@@ -22,6 +23,7 @@ export default function ProductPurchase({ item: product }: { item: Product }) {
     <h1>{product.title}</h1>
     <ProductPrice product={product} amount={price} />
     <p className={`hs-stock ${available ? "" : "hs-stock-unavailable"}`}><span />{text(available ? "inStock" : "soldOut")}</p>
+    {product.cjCountryCode && <DispatchOrigin code={product.cjCountryCode} syncedAt={product.cjSyncedAt} />}
     {!!product.colors?.length && <fieldset className="hs-options"><legend>{text("chooseColor")}{color ? `: ${color}` : ""}</legend><div>{product.colors.map(value => <button key={value} type="button" onClick={() => setColor(value)} aria-pressed={color === value} disabled={!!busyId}><span className="hs-color-dot" style={{ backgroundColor: value }} />{value}</button>)}</div></fieldset>}
     {!!product.sizes?.length && <fieldset className="hs-options"><legend>{text("chooseSize")}</legend><div>{product.sizes.map(value => <button key={value} type="button" onClick={() => setSize(value)} aria-pressed={size === value} disabled={!!busyId}>{value}</button>)}</div></fieldset>}
     <div className="hs-detail-quantity"><span>{text("quantity")}</span><div className="hs-quantity"><button type="button" onClick={() => setQuantity(previous => previous - 1)} disabled={quantity <= 1 || !!busyId || !available} aria-label={text("decrease")}><Icon name="minus" size={18} /></button><output aria-label={text("quantity")}>{quantity}</output><button type="button" onClick={() => setQuantity(previous => previous + 1)} disabled={quantity >= stock || !!busyId || !available} aria-label={text("increase")}><Icon name="plus" size={18} /></button></div></div>

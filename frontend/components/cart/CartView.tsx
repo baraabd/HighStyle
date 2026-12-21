@@ -1,4 +1,5 @@
 import { cartQuantity, type Cart } from "../../GraphQL/Queries/cartQueries";
+import { DispatchNotice } from "../dispatch/Dispatch";
 import LocalLink from "../LocalLink";
 import Icon from "../storefront/Icon";
 import useStoreText from "../storefront/useStoreText";
@@ -17,16 +18,18 @@ function ActiveCart({ cart, state, compact }: { cart: Cart; state: CartState; co
   const { customer } = useCustomer();
   const comparison = useEstimate(cart);
   const { estimate } = comparison;
+  const { dispatch } = state;
+  const regular = dispatch.kind === "regular";
   const contents = <div className={css.items}>
-    <Rewards estimate={estimate} />
+    {regular ? <Rewards estimate={estimate} /> : <DispatchNotice dispatch={dispatch} />}
     {cart.products.map(item => <CartLine key={item._id} item={item} change={state.change} disabled={state.disabled} />)}
-    {estimate.options.length > 0 && estimate.next && <Complement state={state} remainingMinor={estimate.remainingMinor} />}
+    {regular && estimate.options.length > 0 && estimate.next && <Complement state={state} remainingMinor={estimate.remainingMinor} />}
   </div>;
-  const delivery = <Delivery {...comparison} />;
-  if (compact) return <>{contents}{delivery}<SavedList state={state} /></>;
+  const delivery = regular && <Delivery {...comparison} />;
+  if (compact || dispatch.kind === "blocked") return <>{contents}{delivery}<SavedList state={state} /></>;
   if (!customer || customer.id !== state.customerId) return null;
   return <>
-    <CheckoutForm customer={customer} total={cart.totalAmount} count={cartQuantity(cart.products)}
+    <CheckoutForm key={dispatch.kind} dispatch={dispatch} customer={customer} total={cart.totalAmount} count={cartQuantity(cart.products)}
       busy={state.busy === "checkout"} enabled={state.checkoutEnabled} disabled={state.disabled}
       onCheckout={state.checkout} error={state.checkoutError}>
       {contents}

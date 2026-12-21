@@ -2,6 +2,7 @@ import { gql } from "@apollo/client";
 
 export type Listing = {
   id: string; title: string; SKU: string; price: number; status: string; images: string[] | null; createdAt: string | null;
+  cjCountryCode?: string | null; cjVariantKey?: string | null; cjSyncedAt?: string | null;
   colors?: string[] | null; sizes?: string[] | null; category?: { name: string } | null;
   compatibility?: string[] | null; fileFormat?: string;
 };
@@ -21,7 +22,7 @@ export type DigitalProduct = ProductFields & {
 export const GET_PHYSICAL_PRODUCT = gql`
   query PhysicalProducts($pagination: PaginationInput, $status: ProductStatus) {
     listing: merchantPhysicalProducts(pagination: $pagination, status: $status) {
-      products { id title SKU price colors sizes status images createdAt category { name } }
+      products { id title SKU price colors sizes status images createdAt cjCountryCode category { name } }
       total
     }
   }
@@ -55,6 +56,9 @@ export const PHYSICAL_PRODUCT_BY_ID = gql`
       price
       discount
       stockQuantity
+      cjCountryCode
+      cjSyncedAt
+      cjVariantKey
       deliveryDays
       rainproof
       metaTitle

@@ -48,7 +48,7 @@ export default function SalesOrders({ title, actions }: OrderTableProps) {
                     <td>{item.user?.firstname || "—"}</td>
                     <td><bdi>{orderMoney(item, i18LangStatus)}</bdi></td>
                     <td>{item.paymentStatus || "—"}</td>
-                    <td>{item.orderStatus || "—"}</td>
+                    <td>{item.orderStatus || "—"}{item.isCjSandbox && <div className="md-studio-status">{arabic ? "طلب CJ تجريبي" : "CJ sandbox"}</div>}</td>
                     <td>{item.shippingAddress?.city || "—"}</td>
                     <td>{item.products.reduce((sum, product) => sum + product.quantity, 0)}</td>
                     <td><bdi>{orderDate(item.createdAt)}</bdi></td>
@@ -57,6 +57,8 @@ export default function SalesOrders({ title, actions }: OrderTableProps) {
                         <button className="btn btn-outline-dark" type="button" aria-haspopup="dialog" onClick={() => setDeliveryId(item.id)}>
                           {item.exchange ? (arabic ? "استبدال" : "Exchange") : (arabic ? "التوصيل" : "Delivery")}
                         </button> : "—"}
+                      {item.isCjSandbox && process.env.NEXT_PUBLIC_CJ_ENABLED === "true" &&
+                        <a href={`/${i18LangStatus}/sales/cj?order=${encodeURIComponent(item.id)}`}>{t("CJ operations")}</a>}
                       {item.isGulf && process.env.NEXT_PUBLIC_GULF_ENABLED === "true" &&
                         <a href={`/${i18LangStatus}/sales/gulf`}>{t("Gulf operations")}</a>}
                     </div>}</td>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { enqueueCj } from "../Cj/tasks";
 import { scaleFor } from "../Gulf/pricing";
 import { tapEvent, type TapEvent } from "../Gulf/tap/contracts";
 import type { ClientSession } from "mongoose";
@@ -14,6 +15,7 @@ import Notification = require("../Model/notificationModel");
 import { commitInventory, releaseInventory } from "./inventory";
 import { cardAmountMinor, settleWallet } from "./wallet";
 import { eligibleForGrace, finalizeCancellation, graceDeadline } from "./gracePolicy";
+import type { RefundCommand } from "./stripeReturn";
 const SUPPORTED_EVENTS = new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded",
   "checkout.session.async_payment_failed", "checkout.session.expired", "charge.refunded",
   "charge.dispute.created", "payment_intent.amount_capturable_updated"]);
@@ -56,6 +58,15 @@ async function capture(order: Priced, session: ClientSession, intent: string | u
   if (eligibleForGrace(order)) order.editUntil = graceDeadline();
   // Payment completion never asserts physical shipment.
   await order.save({ session });
+  if (order.cjCompanyId) {
+    // Durable dispatch and the verified payment commit together, even if Redis
+    // or CJ is temporarily unavailable. Never call either inside the transaction.
+    if (live || order.checkoutLive !== false || gateway !== "Stripe" || order.paymentProvider !== "STRIPE") {
+      throw new CustomError("CJ requires a Stripe test payment", 409);
+    }
+    const orderId = String(order._id);
+    await enqueueCj({ kind: "fulfill", key: orderId, payload: { orderId } }, session, String(order.cjCompanyId));
+  }
   if (Number.isSafeInteger(order.cartVersion)) {
     const snapshot = { _id: order.cart, userId: order.customer, __v: order.cartVersion };
     const removed = await Cart.deleteOne({ ...snapshot, "savedProducts.0": { $exists: false } }, { session });
@@ -89,6 +100,29 @@ async function reverse(order: Priced, session: ClientSession, amount: number | n
       disputedAt: order.disputedAt ?? undefined, refundedAmountMinor: order.refundedAmountMinor,
     }, session, confirmation);
   }
+}
+
+// Only called with the authenticated, matched, successful Stripe receipt.
+// The cumulative charge webhook may arrive either before or after this write.
+export async function recordCjRefund(command: RefundCommand, refundId: string, total: number) {
+  return once("evt_cj_" + refundId, "cj.refund.succeeded", async session => {
+    const order = await Order.findOne({
+      _id: command.orderId, paymentLive: false, checkoutLive: false, paymentProvider: "STRIPE", cjCompanyId: { $exists: true },
+    }).select("+cjReturns").session(session);
+    match(order, command.paidMinor, command.currency);
+    const item = order.cjReturns?.find(row => String(row._id) === command.reference);
+    if (!item || item.status !== "REFUND_PENDING" || order.disputedAt || order.walletMinor ||
+        item.refundMinor !== command.amount || order.paymentIntentId !== command.intent ||
+        (item.refundId && item.refundId !== refundId) ||
+        ![total - item.refundMinor, total].includes(order.refundedAmountMinor)) {
+      throw new CustomError("CJ refund requires reconciliation", 409);
+    }
+    item.refundId = refundId;
+    item.status = "REFUNDED";
+    item.refundedAt = new Date();
+    await reverse(order, session, total);
+    return order;
+  });
 }
 
 async function failCheckout(order: Purchase, session: ClientSession, reason: string) {
@@ -188,7 +222,7 @@ async function applyPaymentEvent(input: unknown): Promise<Settlement> {
     const order = await Order.findById(objectId(payload.metadata?.orderId, "Order")).session(session);
     const authorized = event.type === "payment_intent.amount_capturable_updated";
     match(order, authorized ? payload.amount : payload.amount_total, payload.currency);
-    if (order.bgOrderId && order.checkoutLive !== event.livemode) throw new CustomError("Checkout mode mismatch", 409);
+    if ((order.bgOrderId || order.cjCompanyId) && order.checkoutLive !== event.livemode) throw new CustomError("Checkout mode mismatch", 409);
     if (!order.checkoutSessionId) throw new CustomError("Payment reconciliation pending", 503);
     if (order.paymentProvider === "TAP" || String(payload.metadata?.customerId) !== String(order.customer)) {
       throw new CustomError("Payment owner mismatch", 400);

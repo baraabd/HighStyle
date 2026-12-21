@@ -13,7 +13,10 @@ export const stamps = {
 export type Status = keyof typeof stamps;
 export const shipmentStages = Object.keys(stamps) as Status[];
 const sequence = shipmentStages.filter(item => item !== "EXCEPTION");
-type Carrier = z.infer<typeof carrier>;
+// Sandbox parcels have no public carrier link. Do not admit "CJ" into
+// the independent Gulf or staff-entered carrier allowlist above.
+export const storedCarriers = [...carrier.options, "CJ"] as const;
+type Carrier = typeof storedCarriers[number];
 export type Parcel = {
   trackingNumber: string; trackingUrl: string; carrier: Carrier;
   quantity: number; status: Status;

@@ -68,6 +68,7 @@
 .ac-summary .ac-link { color:white }
 .ac-summary bdi { font:500 clamp(14px,1.4vw,18px) ui-monospace,monospace }
 .ac-sections { display:grid; grid-template-columns:repeat(4,1fr); border-block-end:1px solid var(--ac-border) }
+.ac-sections[data-sandbox=true] { grid-template-columns:1fr 1fr }
 .ac-sections a { display:grid; place-items:center; padding:14px 6px; min-height:54px; text-align:center; font-size:14px; color:var(--ac-text); font-weight:600 }
 .ac-sections a:is(:hover,[aria-current]) { background:#f6f7f3; color:var(--ac-ink) }
 .ac-sections a[aria-current] { box-shadow:inset 0 -3px var(--ac-ink) }

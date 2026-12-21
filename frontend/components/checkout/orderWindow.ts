@@ -3,7 +3,7 @@ import type { Address, Order } from "../../GraphQL/Queries/orderQueries";
 // The API decides whether to accept an edit. A missing deadline never makes
 // historical, unconfirmed or already dispatched orders editable in the UI.
 export function remainingSeconds(order: Order, now: number): number {
-  if (order.isGulf || order.paymentStatus !== "PAID" || order.orderStatus !== "PENDING" ||
+  if (order.isGulf || order.isCjSandbox || order.paymentStatus !== "PAID" || order.orderStatus !== "PENDING" ||
       order.inventoryStatus !== "COMMITTED" || order.cancellationRequestedAt ||
       !order.editUntil || order.currency?.toUpperCase() !== "USD") return 0;
   const remaining = Date.parse(order.editUntil) - now;

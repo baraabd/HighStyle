@@ -1,3 +1,5 @@
+import { CJ_COUNTRIES } from "../../../../API/shared/cjCatalog.ts";
+import { region } from "../../dispatch/policy";
 import type { DiscoveryFilters } from "../../../../API/shared/discovery";
 import Icon from "../Icon";
 import useStoreText from "../useStoreText";
@@ -42,7 +44,13 @@ export default function CatalogSearch({ query, filters, onSearch, onApply, onCle
         <bdi>{chip.label}</bdi><Icon name="close" size={15} />
       </button>)}
       <button type="button" className={styles.reset} data-testid="clear-discovery" onClick={onClear}>{text("clear")}</button>
-    </div> : <div className={styles.examples}>
+    </div> : physical && process.env.NEXT_PUBLIC_CJ_ENABLED === "true" ?
+      <div className={styles.origins} role="group" aria-labelledby="dispatch-label">
+        <span id="dispatch-label"><Icon name="pickup" size={17} />{ar ? "الشحن من" : "Ships from"}</span>
+        {CJ_COUNTRIES.map(code => <button key={code} type="button" onClick={() => onApply({ cjCountryCode: code })}>
+          {region(code, locale)}
+        </button>)}
+      </div> : <div className={styles.examples}>
       <span>{ar ? "جرّب" : "Try"}</span>
       {examples.map(example => <button key={example} type="button" onClick={() => onSearch(example)}>{example}</button>)}
     </div>}

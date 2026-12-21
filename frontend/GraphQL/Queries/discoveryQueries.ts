@@ -36,7 +36,7 @@ export const DISCOVER_CATALOG: TypedDocumentNode<{ discoverCatalog: DiscoveryPag
           __typename
           ... on PhysicalProduct {
             id title description SKU price discount availableQuantity status colors sizes images
-            deliveryDays rainproof category { id name }
+            deliveryDays rainproof cjCountryCode category { id name }
           }
           ... on DigitalProduct {
             id title description SKU price discount status images category { id name }

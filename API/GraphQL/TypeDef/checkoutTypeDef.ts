@@ -4,7 +4,13 @@ import { gql } from "graphql-tag";
 export = gql`
   extend input ShippingAddressInput { unit: String }
   extend type ShippingAddressType { unit: String }
+  extend input DiscoveryFilters { cjCountryCode: String }
+  extend type ProductInCart { cjCountryCode: String }
+  extend type SavedProduct { cjCountryCode: String }
+  extend type OrderProduct { cjCountryCode: String }
   extend type Order {
+    isCjSandbox: Boolean!
+    cjReturnUntil: String
     walletMinor: Int
     editUntil: String
     parentOrder: ID

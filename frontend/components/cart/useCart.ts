@@ -11,6 +11,7 @@ import { checkoutDestination, type Product } from "../storefront/commerce";
 import { validId } from "../storefront/checkoutRecovery";
 import useRecovery from "../storefront/useRecovery";
 import useStoreText from "../storefront/useStoreText";
+import { checkoutAllowed, dispatchFor } from "../dispatch/policy";
 import { cartCopy } from "./copy";
 
 const changes = {
@@ -37,7 +38,9 @@ export default function useCart(customerId: string) {
     variables: { userId: customerId }, fetchPolicy: "network-only", notifyOnNetworkStatusChange: true,
   });
   const cart = data?.getCart;
-  const checkoutEnabled = process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true";
+  const dispatch = dispatchFor(cart?.products ?? []);
+  const checkoutEnabled = checkoutAllowed(dispatch, process.env.NEXT_PUBLIC_CHECKOUT_ENABLED === "true",
+    process.env.NEXT_PUBLIC_CJ_ENABLED === "true", process.env.NEXT_PUBLIC_PAYMENT_MODE);
 
   useEffect(() => {
     const refresh = () => {
@@ -139,7 +142,7 @@ export default function useCart(customerId: string) {
   }
 
   return {
-    cart, customerId, loading, error, refetch, recovery, notice, failure, checkoutError, busy,
+    cart, dispatch, customerId, loading, error, refetch, recovery, notice, failure, checkoutError, busy,
     disabled: !!busy || loading || recovery.blocked, checkoutEnabled, checkout, cancel, change, add,
   };
 }

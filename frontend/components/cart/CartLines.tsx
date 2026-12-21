@@ -1,4 +1,5 @@
 import type { CartItem, SavedProduct } from "../../GraphQL/Queries/cartQueries";
+import { DispatchOrigin } from "../dispatch/Dispatch";
 import LocalLink from "../LocalLink";
 import Icon from "../storefront/Icon";
 import { formatMoney, imageSource } from "../storefront/commerce";
@@ -61,6 +62,7 @@ export function CartLine({ item, change, disabled }: Controls & { item: CartItem
         {saved && <span>{text("quantity")} × {item.quantity}</span>}
         {!saved && item.quantity > 1 && <span><bdi>{formatMoney(item.price, locale)}</bdi> {copy.each}</span>}
       </p>
+      {item.cjCountryCode && <DispatchOrigin code={item.cjCountryCode} />}
       {saved && <SavedPrice item={item} />}
     </div>
     <div className={css.actions}>

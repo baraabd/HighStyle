@@ -2,6 +2,7 @@ import { availableQuantity } from "./inventory";
 
 type Purchase = {
   exchange?: unknown;
+  cjCompanyId?: unknown;
   bgOrderId?: number | null;
   orderStatus: string;
   deliveredAt?: Date | null;
@@ -44,7 +45,7 @@ export function exchangePolicy(order: Purchase, item: Item, product: Product | u
   const deadline = delivered && Number.isFinite(delivered.getTime()) ? returnDeadline(delivered) : null;
   const decline = (reason: string) => ({ eligible: false, reason, deadline, sizes: [], colors: [] });
   if (order.exchange) return decline("REPLACEMENT");
-  if (order.bgOrderId != null) return decline("SUPPLIER");
+  if (order.bgOrderId != null || order.cjCompanyId != null) return decline("SUPPLIER");
   if (order.paymentStatus !== "PAID" || order.disputedAt || !order.paymentIntentId || order.refundedAmountMinor !== 0 ||
       !positive(order.amountMinor) || order.inventoryStatus !== "COMMITTED") {
     return decline("PAYMENT");

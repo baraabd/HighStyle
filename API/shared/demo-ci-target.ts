@@ -14,7 +14,7 @@ export const ownerFile = ".highstyle-test-owner";
 export function isolatedEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const allowed = [
     "PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SystemRoot", "COMSPEC",
-    "PATHEXT", "TMPDIR", "TMP", "TEMP", "LANG", "CHROME_BIN", "MONGODUMP_BIN", "MONGORESTORE_BIN",
+    "PATHEXT", "TMPDIR", "TMP", "TEMP", "LANG", "CHROME_BIN", "MONGODUMP_BIN", "MONGORESTORE_BIN", "REDIS_SERVER_BIN",
   ];
   return {
     ...Object.fromEntries(allowed.map(key => [key, source[key]])),
@@ -23,6 +23,7 @@ export function isolatedEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEn
     PAYMENTS_ENABLED: "false", LIVE_PAYMENTS_APPROVED: "false", STRIPE_MODE: "test",
     STRIPE_SECRET_KEY: "sk_test_local_offline", STRIPE_WEBHOOK_SECRET: "", TAP_SECRET_KEY: "",
     BG_WRITES_APPROVED: "false", BG_API_TOKEN: "", BG_FEED_URL: "",
+    CJ_ENABLED: "false", CJ_API_KEY: "", CJ_OPEN_ID: "", SLACK_WEBHOOK_URL: "", NEXT_PUBLIC_CJ_ENABLED: "true",
     GULF_ENABLED: "false", GULF_AUTO_SYNC: "false", GULF_DISPATCH_ENABLED: "false",
     GULF_TRACKING_ENABLED: "false", GULF_CUSTOM_LABELS_ENABLED: "false", GULF_TAP_ENABLED: "false",
     SMTP_HOST: "", USER_EMAIL: "", USER_EMAIL_PASSWORD: "", OPENAI_API_KEY: "", MAISON_PRODUCT_AI_ENABLED: "false",

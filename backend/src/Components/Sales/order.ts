@@ -5,6 +5,7 @@ export type SalesOrder = {
   finalTotal: number;
   currency: string | null;
   isGulf: boolean;
+  isCjSandbox: boolean;
   exchange: { status: string } | null;
   paymentStatus: string;
   orderStatus: string;

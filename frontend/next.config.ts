@@ -31,6 +31,7 @@ const config: NextConfig = {
   env: {
     NEXT_PUBLIC_MERCHANT_ORIGIN: process.env.NEXT_PUBLIC_MERCHANT_ORIGIN ?? "",
     NEXT_PUBLIC_PAYMENT_MODE: process.env.NEXT_PUBLIC_PAYMENT_MODE ?? "disabled",
+    NEXT_PUBLIC_CJ_ENABLED: process.env.NEXT_PUBLIC_CJ_ENABLED ?? "false",
     NEXT_PUBLIC_GULF_ENABLED: process.env.NEXT_PUBLIC_GULF_ENABLED ?? "false",
     NEXT_PUBLIC_CHECKOUT_ENABLED: process.env.NEXT_PUBLIC_CHECKOUT_ENABLED ?? "false",
   },

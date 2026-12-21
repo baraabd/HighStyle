@@ -7,7 +7,7 @@ export function invoiceDocument(invoice: SalesOrder) {
   const doc = new jsPDF();
   const { user, shippingAddress: address } = invoice;
   const city = address ? [address.street, address.city, address.state, address.country, address.postalCode].join(", ") : "-";
-  doc.setFontSize(20).text("HIGHSTYLE", 14, 22);
+  doc.setFontSize(20).text(invoice.isCjSandbox ? "HIGHSTYLE / CJ SANDBOX" : "HIGHSTYLE", 14, 22);
   doc.setFontSize(11).text(`Invoice #${invoice.id}`, 14, 31);
   doc.text(orderDate(invoice.createdAt), 196, 31, { align: "right" });
   autoTable(doc, {

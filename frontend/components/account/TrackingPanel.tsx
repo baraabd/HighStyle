@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
+import useVisibleRefresh from "../storefront/useVisibleRefresh";
+import LocalLink from "../LocalLink";
 import Icon from "../storefront/Icon";
 import { RESCHEDULE, TRACKING, type Tracking } from "./documents";
 import { secureLink } from "../storefront/commerce";
-import { localRange, localTime } from "./presentation";
+import { accountPath, localRange, localTime } from "./presentation";
 import { Empty, Loading, Retry, useAccountText, useAction } from "./shared";
 
 const stages: Record<string, [string, string]> = {
@@ -58,33 +60,15 @@ function DeliveryWindows({ tracking, refresh }: { tracking: Tracking; refresh: (
   </section>;
 }
 
-export default function TrackingPanel({ orderId }: { orderId: string }) {
+export default function TrackingPanel({ orderId, sandbox }: { orderId: string; sandbox: boolean }) {
   const { locale, t, text } = useAccountText();
-  const { data, error, refetch, startPolling, stopPolling } = useQuery(TRACKING, {
+  const trackingQuery = useQuery(TRACKING, {
     variables: { orderId }, fetchPolicy: "no-cache", notifyOnNetworkStatusChange: false,
   });
+  const { data, error, refetch } = trackingQuery;
   const tracking = data?.orderTracking;
   const finished = tracking && (!tracking.isPhysical || ["CANCELED", "DELIVERED"].includes(tracking.stage));
-  useEffect(() => {
-    if (finished) return;
-    const sync = () => {
-      stopPolling();
-      if (!document.hidden && navigator.onLine) {
-        void refetch().catch(() => undefined);
-        startPolling(30000);
-      }
-    };
-    if (!document.hidden && navigator.onLine) startPolling(30000);
-    document.addEventListener("visibilitychange", sync);
-    window.addEventListener("online", sync);
-    window.addEventListener("offline", sync);
-    return () => {
-      stopPolling();
-      document.removeEventListener("visibilitychange", sync);
-      window.removeEventListener("online", sync);
-      window.removeEventListener("offline", sync);
-    };
-  }, [finished, refetch, startPolling, stopPolling]);
+  useVisibleRefresh(trackingQuery, !finished, 30_000);
   if (error) return <Retry retry={refetch} />;
   if (!tracking) return <Loading />;
   if (!tracking.isPhysical) return <Empty>{t("طلب رقمي لا يحتاج إلى شحن.", "This digital order does not require shipping.")}</Empty>;
@@ -99,7 +83,13 @@ export default function TrackingPanel({ orderId }: { orderId: string }) {
         <Icon name="refresh" size={16} />{text("refresh")}
       </button>
     </div>
-    <DeliveryWindows tracking={tracking} refresh={refetch} />
+    {sandbox ? <section className="ac-arrival">
+      <strong>{t("شحنة تجريبية", "Simulated shipment")}</strong>
+      <small>{t("حالة الشحنة ورقم التتبع للاختبار فقط. لن تُرسل أي شحنة فعلية.", "Shipment updates and tracking numbers are for testing. No parcel will be sent.")}</small>
+      {tracking.stage === "DELIVERED" && <LocalLink className="ac-link" href={accountPath("returns", orderId)} shallow scroll={false}>
+        {t("مراجعة خيارات الإرجاع", "Review return options")}<Icon name="arrow" size={16} />
+      </LocalLink>}
+    </section> : <DeliveryWindows tracking={tracking} refresh={refetch} />}
     <div className="ac-route">
       <ol className="ac-timeline">
         {tracking.events.map(({ stage, at }, index) => <li key={stage + index}
@@ -110,7 +100,7 @@ export default function TrackingPanel({ orderId }: { orderId: string }) {
       </ol>
       <div className="ac-parcels">
         {tracking.shipments.map((parcel, index) => {
-          const url = secureLink(parcel.trackingUrl);
+          const url = sandbox || parcel.carrier === "CJ" ? null : secureLink(parcel.trackingUrl);
           return <details key={index} open={index === 0}>
             <summary>{t("الشحنة", "Parcel")} {index + 1} · <bdi>{parcel.carrier || label(parcel.status)}</bdi></summary>
             {parcel.trackingNumber && <bdi>{parcel.trackingNumber}</bdi>}

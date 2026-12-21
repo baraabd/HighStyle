@@ -7,6 +7,7 @@ import Order = require("../Model/orderModel");
 import Customer = require("../Model/customerModel");
 import Shipment = require("../Model/shipmentModel");
 import resolver = require("../GraphQL/Resolver/trackingResolver");
+import orderResolver = require("../GraphQL/Resolver/orderResolver");
 import sales = require("../GraphQL/Resolver/salesResolver");
 import { disposableDatabase } from "./helpers/database";
 
@@ -54,6 +55,25 @@ test("split parcels preserve true checkpoints, ignore stored links and close res
   assert.equal(trackingView(order, [{ ...parcel, status: "OUT_FOR_DELIVERY" }], now).canSchedule, false);
   assert.equal(trackingView({ ...order, bgOrderId: 12 }, [parcel], now).canRecordStage, false);
   assert.equal(trackingView(order, [], order.deliveryWindows[0].end).arrival, null);
+});
+
+test("sandbox returns start at recorded delivery and never appear on other purchases", () => {
+  const { isCjSandbox, cjReturnUntil } = orderResolver.Order;
+  const cjCompanyId = new Types.ObjectId();
+  assert.equal(isCjSandbox({}), false);
+  assert.equal(isCjSandbox({ cjCompanyId }), true);
+  assert.equal(cjReturnUntil({ deliveredAt: now }), null);
+  assert.equal(cjReturnUntil({ cjCompanyId }), null);
+  assert.equal(cjReturnUntil({ cjCompanyId, deliveredAt: now }), "2028-01-17T08:00:00.000Z");
+});
+
+test("supplier observations remain visible but local delivery controls cannot override them", () => {
+  const view = trackingView({ ...order, cjCompanyId: new Types.ObjectId() }, [{ ...parcel, carrier: "CJ" }], now);
+  assert.equal(view.stage, "IN_TRANSIT");
+  assert.equal(view.shipments[0].trackingNumber, parcel.trackingNumber);
+  assert.doesNotMatch(view.shipments[0].trackingUrl, /^https?:/);
+  assert.deepEqual([view.canSchedule, view.canReschedule, view.canRecordStage, view.arrival, view.slots, view.allowedStages],
+    [false, false, false, null, [], []]);
 });
 
 test("delivery stays on hold while customers can edit or a refund is pending", () => {

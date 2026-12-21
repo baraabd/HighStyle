@@ -104,6 +104,9 @@ export const MENUITEMS: MenuItem[] = [
     type: "sub",
     active: false,
     children: [
+      ...(process.env.NEXT_PUBLIC_CJ_ENABLED === "true"
+        ? [{ path: "/sales/cj", title: "CJ operations", type: "link" as const }]
+        : []),
       ...(process.env.NEXT_PUBLIC_GULF_ENABLED === "true"
         ? [{ path: "/sales/gulf", title: "Gulf operations", type: "link" as const }]
         : []),
