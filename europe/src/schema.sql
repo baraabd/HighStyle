@@ -33,3 +33,15 @@ CREATE TABLE IF NOT EXISTS checkout_orders(
  amount integer NOT NULL CHECK(amount>0), currency text NOT NULL, buyer text NOT NULL,
  lines jsonb NOT NULL, paid boolean NOT NULL DEFAULT false
 );
+CREATE TABLE IF NOT EXISTS reviews (
+ order_id text REFERENCES checkout_orders(id), sku text, material text NOT NULL,
+ size text NOT NULL, stars smallint NOT NULL CHECK(stars BETWEEN 1 AND 5),
+ alt text NOT NULL, photo text NOT NULL, published_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(order_id,sku)
+);
+CREATE TABLE IF NOT EXISTS issued_gifts(
+ order_id text REFERENCES checkout_orders(id), sku text, unit integer CHECK(unit>0),
+ slug text UNIQUE NOT NULL REFERENCES nfc_profiles(slug), PRIMARY KEY(order_id,sku,unit)
+);
+CREATE INDEX IF NOT EXISTS jobs_due ON jobs(kind,due) WHERE status IN ('queued','failed','running');
+CREATE INDEX IF NOT EXISTS reviews_published ON reviews(published_at DESC);

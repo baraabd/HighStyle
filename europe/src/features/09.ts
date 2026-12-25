@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { code, type Tx, type Feature } from "../core.ts";
+import { RuleError, code, type Tx, type Feature } from "../core.ts";
 import { enqueue, type Job } from "../queue.ts";
 const kinds = z.enum([
   "order_confirmation",
@@ -102,6 +102,8 @@ export default {
         "INSERT INTO preferences VALUES($1,$2,now()) ON CONFLICT(customer) DO UPDATE SET marketing=excluded.marketing,changed_at=now()",
         [data.customer, data.marketingConsent],
       );
+    if (data.action === "queue" && data.kind === "review_photo_request")
+      throw new RuleError("Reviews require delivery");
     const queued =
       data.action === "queue" && (await scheduleMessage(db, data, new Date()));
     return { ...(await preview(db, data)), queued };

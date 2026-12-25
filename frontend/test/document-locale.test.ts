@@ -9,6 +9,7 @@ test('SSR and hydration bind public navigation and checkout flags before server 
     NEXT_PUBLIC_PAYMENT_MODE: 'disabled',
     NEXT_PUBLIC_CJ_ENABLED: 'false',
     NEXT_PUBLIC_GULF_ENABLED: 'false',
+    NEXT_PUBLIC_EU_STUDIO: "false",
     NEXT_PUBLIC_CHECKOUT_ENABLED: 'false',
   };
   for (const [name, fallback] of Object.entries(defaults)) {

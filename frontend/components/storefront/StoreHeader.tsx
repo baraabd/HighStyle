@@ -15,6 +15,7 @@ const MiniCart = dynamic(() => import("../cart/MiniCart"), { ssr: false });
 
 export default function StoreHeader() {
   const { text, locale } = useStoreText();
+  const studioLink = process.env.NEXT_PUBLIC_EU_STUDIO === "true" ? <LocalLink href="/jewelry">{locale === "ar" ? "المجوهرات" : locale === "sv" ? "Smycken" : "Jewelry"}</LocalLink> : null;
   const gulfLink = process.env.NEXT_PUBLIC_GULF_ENABLED === "true"
     ? <LocalLink href="/gulf">{locale === "ar" ? "مختارات الخليج" : "Gulf edit"}</LocalLink>
     : null;
@@ -72,7 +73,7 @@ export default function StoreHeader() {
         <HighStyleMark label="HighStyle home" />
         <nav className="hs-desktop-nav" aria-label={text("shop")}>
           <LocalLink href="/#collection">{text("shop")}</LocalLink>
-          {gulfLink}
+          {gulfLink}{studioLink}
           <LocalLink href="/page/account/orders">{text("orders")}</LocalLink>
           {merchantHref && <a className="hs-merchant-desktop" href={merchantHref}>{merchantLabel}</a>}
         </nav>
@@ -98,7 +99,7 @@ export default function StoreHeader() {
             : <LocalLink className="hs-icon-button hs-bag-link" href="/page/account/cart" aria-label={bagLabel}>{bagIcon}</LocalLink>}
         </div>
       </div>
-      {(merchantHref || gulfLink) && <div className="hs-container hs-merchant-mobile">{gulfLink}{merchantHref && <a href={merchantHref}>{merchantLabel}</a>}</div>}
+      {(merchantHref || gulfLink || studioLink) && <div className="hs-container hs-merchant-mobile">{gulfLink}{studioLink}{merchantHref && <a href={merchantHref}>{merchantLabel}</a>}</div>}
       {(!ready || customer) && <div className="hs-container hs-account-row">
         {customer && <><bdi>{customer.isGuest ? (locale === "ar" ? "ضيف" : locale === "sv" ? "Gäst" : "Guest") : customer.firstname}</bdi><button type="button" onClick={signOut} disabled={loggingOut}>{text("signOut")}</button></>}
       </div>}

@@ -33,6 +33,7 @@ const config: NextConfig = {
     NEXT_PUBLIC_PAYMENT_MODE: process.env.NEXT_PUBLIC_PAYMENT_MODE ?? "disabled",
     NEXT_PUBLIC_CJ_ENABLED: process.env.NEXT_PUBLIC_CJ_ENABLED ?? "false",
     NEXT_PUBLIC_GULF_ENABLED: process.env.NEXT_PUBLIC_GULF_ENABLED ?? "false",
+    NEXT_PUBLIC_EU_STUDIO: process.env.NEXT_PUBLIC_EU_STUDIO ?? "false",
     NEXT_PUBLIC_CHECKOUT_ENABLED: process.env.NEXT_PUBLIC_CHECKOUT_ENABLED ?? "false",
   },
   outputFileTracingRoot: path.resolve(typeof __dirname === "string" ? __dirname : process.cwd(), ".."),

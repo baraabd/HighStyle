@@ -30,11 +30,23 @@ createServer(async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+    "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (req.headers.host !== host) return res.writeHead(403).end();
   const path = req.url ?? "";
+  if (req.method === "GET" && path === "/published-reviews") {
+    try {
+      const rows = await db.query(
+        "SELECT sku,material,size,stars,alt,photo FROM reviews ORDER BY published_at DESC LIMIT 20",
+      );
+      return res
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify(rows.rows));
+    } catch {
+      return res.writeHead(503).end();
+    }
+  }
   const asset = files.get(path);
   if (asset && req.method === "GET")
     return res
