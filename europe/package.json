@@ -1,0 +1,19 @@
+{
+  "name": "@highstyle/europe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsc && vitest run",
+    "start": "node src/server.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,100 @@
+import type { Feature } from "./core.ts";
+const el = <T extends HTMLElement = HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!;
+const search = el<HTMLInputElement>("#search"),
+  filter = el<HTMLInputElement>("#filter"),
+  input = el<HTMLTextAreaElement>("textarea"),
+  form = el<HTMLFormElement>("form");
+const tools: Record<string, Feature> = await (await fetch("/tools")).json();
+let current = "",
+  rows: unknown[] = [];
+function render() {
+  const results = el("#results");
+  results.replaceChildren();
+  for (const row of rows.filter((r) =>
+    JSON.stringify(r).toLowerCase().includes(filter.value.toLowerCase()),
+  )) {
+    const list = document.createElement("dl");
+    for (const [key, value] of Object.entries(
+      row && typeof row === "object" ? row : { value: row },
+    )) {
+      const term = document.createElement("dt"),
+        detail = document.createElement("dd");
+      term.textContent = key;
+      detail.textContent =
+        typeof value === "object"
+          ? JSON.stringify(value, null, 2)
+          : String(value);
+      list.append(term, detail);
+    }
+    results.append(list);
+  }
+}
+function select(id: string) {
+  if (el<HTMLButtonElement>("form button").disabled) return;
+  current = id;
+  const tool = tools[id];
+  el("h1").textContent = tool.title;
+  el("p").textContent = tool.description;
+  input.value = JSON.stringify(tool.example, null, 2);
+  el("output").textContent = filter.value = "";
+  rows = [];
+  render();
+  document
+    .querySelectorAll("nav button")
+    .forEach((button) =>
+      button.setAttribute("aria-current", String(button.id === id)),
+    );
+}
+for (const id of Object.keys(tools).sort()) {
+  const button = document.createElement("button");
+  button.id = id;
+  button.textContent = id + "  " + tools[id].title;
+  button.onclick = () => select(id);
+  el("nav").append(button);
+}
+select("01");
+search.oninput = () =>
+  document
+    .querySelectorAll<HTMLButtonElement>("nav button")
+    .forEach(
+      (b) =>
+        (b.hidden = !b.textContent
+          ?.toLowerCase()
+          .includes(search.value.toLowerCase())),
+    );
+filter.oninput = render;
+document.onkeydown = (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    search.focus();
+  }
+};
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const button = el<HTMLButtonElement>("form button"),
+    status = el("output");
+  button.disabled = true;
+  status.textContent = "Working…";
+  rows = [];
+  render();
+  try {
+    const response = await fetch("/" + current, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(JSON.parse(input.value)),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      status.textContent = data.message;
+      return;
+    }
+    rows = Array.isArray(data) ? data : [data];
+    status.textContent = rows.length + " results";
+    render();
+  } catch {
+    status.textContent = "Check JSON syntax and local connection.";
+  } finally {
+    button.disabled = false;
+  }
+};
