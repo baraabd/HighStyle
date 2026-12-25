@@ -11,6 +11,33 @@ let current = "",
 function render() {
   const results = el("#results");
   results.replaceChildren();
+  if (current === "16" && rows.length) {
+    const exportButton = document.createElement("button");
+    exportButton.textContent = "Export CSV";
+    exportButton.onclick = () => {
+      const fields = [
+        "period",
+        "market",
+        "blendedRoas",
+        "contributionMarginEur",
+        "contributionMarginPercent",
+        "alertLowMargin",
+      ];
+      const lines = rows.map((row) =>
+        fields.map((k) => (row as Record<string, unknown>)[k]).join(","),
+      );
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([[fields.join(","), ...lines].join("\r\n")], {
+          type: "text/csv",
+        }),
+      );
+      a.download = "contribution.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    results.append(exportButton);
+  }
   for (const row of rows.filter((r) =>
     JSON.stringify(r).toLowerCase().includes(filter.value.toLowerCase()),
   )) {
@@ -26,6 +53,14 @@ function render() {
           ? JSON.stringify(value, null, 2)
           : String(value);
       list.append(term, detail);
+      if (key === "contributionMarginPercent" && typeof value === "number") {
+        const bar = document.createElement("meter");
+        bar.min = -100;
+        bar.max = 100;
+        bar.value = value;
+        bar.setAttribute("aria-label", "Contribution margin percent");
+        detail.append(" % ", bar);
+      }
     }
     results.append(list);
   }
