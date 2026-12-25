@@ -1,3 +1,5 @@
+import nfc from "../src/features/06.ts";
+import gallery from "../src/features/20.ts";
 import { it, expect } from "vitest";
 import { connect } from "../src/core.ts";
 import archive from "../src/features/01.ts";
@@ -160,6 +162,36 @@ it("rolls back a partial reservation and dispatches once on replay", async () =>
     expect((await db.query("SELECT status FROM fulfillments")).rows).toEqual([
       { status: "delivered" },
     ]);
+    const piece = { action: "issue", orderId: "O1", sku: "R1", unit: 1 };
+    await expect(nfc.run({ ...piece, unit: 3 }, db)).rejects.toThrow();
+    expect(await nfc.run(piece, db)).toHaveProperty("ownerKey");
+    await expect(nfc.run(piece, db)).rejects.toThrow("Already issued");
+    const review = {
+      action: "publish",
+      orderId: "O1",
+      sku: "R1",
+      material: "925",
+      size: "54",
+      stars: 5,
+      alt: "Silver band",
+      photo:
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+KDvtuAAAAABJRU5ErkJggg==",
+      permission: true,
+    };
+    await expect(
+      gallery.run({ ...review, permission: false }, db),
+    ).rejects.toThrow();
+    await expect(
+      gallery.run({ ...review, sku: "wrong" }, db),
+    ).rejects.toThrow();
+    await gallery.run(review, db);
+    await expect(gallery.run(review, db)).rejects.toThrow();
+    expect(
+      await gallery.run({ ...gallery.example, size: "54" }, db),
+    ).toHaveLength(1);
+    expect(
+      await gallery.run({ ...gallery.example, material: "316L" }, db),
+    ).toHaveLength(0);
   } finally {
     await db.close();
   }
@@ -216,6 +248,55 @@ it("uses approved prices and persists only matching test intents", async () => {
         livemode: false,
       }),
     ).rejects.toThrow();
+  } finally {
+    await db.close();
+  }
+}, 60000);
+import { schedulePostDeliveryReview, planReview } from "../src/features/20.ts";
+import { deliverMail } from "../src/features/09.ts";
+it("schedules five days after delivery with optional custom delay", () => {
+  const data = {
+    orderId: "ORD-500",
+    deliveredAtIso: "2026-12-01T10:00:00.000Z",
+  };
+  expect(schedulePostDeliveryReview(data)).toMatchObject({
+    provider: "judgeme_loox",
+    scheduledForIso: "2026-12-06T10:00:00.000Z",
+  });
+  expect(
+    schedulePostDeliveryReview({ ...data, delayDays: 2 }).scheduledForIso,
+  ).toBe("2026-12-03T10:00:00.000Z");
+  expect(() =>
+    schedulePostDeliveryReview({ ...data, delayDays: -1 }),
+  ).toThrow();
+});
+it("waits for the last parcel, deduplicates and rechecks consent before delivery", async () => {
+  const db = await connect();
+  try {
+    await db.exec(`INSERT INTO preferences(customer,marketing) VALUES('buyer',true);
+ INSERT INTO fulfillments(dispatch_key,order_id,supplier,items,delivered_at) VALUES('a','o','first','[]','2026-01-01'),('b','o','last','[]',null);`);
+    expect(await planReview(db, "o", "buyer")).toBe(false);
+    await db.exec(
+      "UPDATE fulfillments SET delivered_at='2026-01-04' WHERE dispatch_key='b'",
+    );
+    expect(await planReview(db, "o", "buyer")).toBe(true);
+    expect(await planReview(db, "o", "buyer")).toBe(false);
+    const job = (
+      await db.query<{
+        due: Date;
+        id: string;
+        kind: string;
+        payload: unknown;
+        attempts: number;
+      }>("SELECT * FROM jobs")
+    ).rows[0];
+    expect(job.due.toISOString()).toBe("2026-01-09T00:00:00.000Z");
+    await db.exec("UPDATE preferences SET marketing=false");
+    let sent = false;
+    await deliverMail(db, job, async () => {
+      sent = true;
+    });
+    expect(sent).toBe(false);
   } finally {
     await db.close();
   }

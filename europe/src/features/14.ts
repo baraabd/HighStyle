@@ -1,3 +1,4 @@
+import { planReview } from "./20.ts";
 import { z } from "zod";
 import { code, cents, RuleError, type Db, type Feature } from "../core.ts";
 import { reserve, quantity } from "./02.ts";
@@ -125,6 +126,8 @@ export async function shipment(db: Db, raw: unknown) {
     );
     if (!match.rows.length)
       throw new RuleError("Unknown shipment or conflicting tracking number");
+    if (data.deliveredAtIso)
+      await planReview(tx, data.orderId, match.rows[0].customer);
     await scheduleMessage(
       tx,
       {

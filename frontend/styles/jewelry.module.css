@@ -1,0 +1,130 @@
+.studio {
+  margin: 4rem auto;
+  max-width: 1160px;
+  width: 92%;
+  color: #21342e;
+  font-variant-numeric: tabular-nums;
+}
+.studio h1 {
+  font:
+    normal clamp(2.2rem, 5vw, 4.5rem) Georgia,
+    serif;
+  margin: 1.5rem 0;
+}
+.studio h2 {
+  font:
+    normal 1.7rem Georgia,
+    serif;
+  margin: 1.5rem 0;
+}
+.editor {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 4vw;
+  margin-bottom: 3rem;
+}
+.studio label {
+  display: block;
+  font-weight: 600;
+  margin: 1rem 0 0.4rem;
+}
+.studio input,
+.studio select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  min-height: 46px;
+  padding: 10px;
+  border: 1px solid #857861;
+  background: white;
+  color: #21342e;
+  font: inherit;
+  border-radius: 4px;
+}
+.studio input:focus-visible,
+.studio select:focus-visible {
+  outline: 3px solid #137763;
+  outline-offset: 3px;
+}
+.macro {
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+  background: radial-gradient(ellipse at 60% 30%, #faf6ee, #d3c4ae);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.band {
+  display: grid;
+  place-items: center;
+  width: 78%;
+  height: 90px;
+  background: linear-gradient(
+    100deg,
+    #98703b,
+    #e0ba78 14%,
+    #fff5cd 47%,
+    #efd496 70%,
+    #ae8040
+  );
+  box-shadow:
+    0 12px 0 #835c31,
+    0 30px 35px #49301550,
+    inset 0 2px 3px #fff3da;
+  border-radius: 45%;
+  color: #513518;
+  text-shadow: 0 1px #fff9db;
+  font-size: clamp(16px, 2.1vw, 30px);
+  text-align: center;
+  overflow-wrap: anywhere;
+  padding: 0 10%;
+}
+.filters,
+.gallery {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+}
+.gallery figure {
+  margin: 0;
+}
+.gallery img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+@media (max-width: 720px) {
+  .editor {
+    grid-template-columns: 1fr;
+  }
+  .studio {
+    margin: 2rem auto;
+  }
+}
+.studio summary,
+.studio button {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px;
+}
+.studio details {
+  background: #f6f3ed;
+  padding: 16px;
+  border-radius: 8px;
+}
+.studio input[type="checkbox"] {
+  display: inline-block;
+  width: 22px;
+  vertical-align: middle;
+  margin-inline-end: 10px;
+}
+.studio button {
+  background: #163d34;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+}
+.studio p {
+  overflow-wrap: anywhere;
+}

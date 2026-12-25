@@ -1,6 +1,6 @@
 import { randomBytes, createHash } from "node:crypto";
 import { z } from "zod";
-import { https, RuleError, type Feature, type Tx } from "../core.ts";
+import { code, https, RuleError, type Feature, type Tx } from "../core.ts";
 const engraving = z.object({
   text: z
     .string()
@@ -76,7 +76,28 @@ export default {
     const { action } = z
       .object({ action: z.enum(["preview", "issue", "update", "read"]) })
       .parse(input);
-    if (action === "issue") return issueProfile(db);
+    if (action === "issue") {
+      const { orderId, sku, unit } = z
+        .object({ orderId: code, sku: code, unit: z.int().min(1).max(1000) })
+        .parse(input);
+      return db.transaction(async (tx) => {
+        const order = await tx.query(
+          `SELECT id FROM checkout_orders o WHERE id=$1 AND paid AND
+ (SELECT sum((item->>'quantity')::int) FROM jsonb_array_elements(o.lines) item WHERE item->>'sku'=$2)>=$3 FOR UPDATE`,
+          [orderId, sku, unit],
+        );
+        if (!order.rows.length)
+          throw new RuleError("A paid order and matching piece are required");
+        const profile = await issueProfile(tx);
+        const linked = await tx.query(
+          "INSERT INTO issued_gifts VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING slug",
+          [orderId, sku, unit, profile.publicSlug],
+        );
+        if (!linked.rows.length)
+          throw new RuleError("Already issued for this piece");
+        return profile;
+      });
+    }
     if (action === "update") return updateNfcDestination(db, input);
     if (action === "read") {
       const { publicSlug } = z.object({ publicSlug: field }).parse(input);
