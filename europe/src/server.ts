@@ -1,3 +1,4 @@
+import { receive } from "./queue.ts";
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
@@ -41,6 +42,37 @@ createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json");
   if (path === "/tools" && req.method === "GET")
     return res.end(JSON.stringify(Object.fromEntries(features)));
+  if (
+    req.method === "POST" &&
+    (path === "/hooks/stripe" || path === "/hooks/shipping")
+  ) {
+    const stripe = path.endsWith("/stripe");
+    const signature = req.headers[stripe ? "stripe-signature" : "x-signature"];
+    const secret =
+      process.env[stripe ? "EU_STRIPE_WEBHOOK_SECRET" : "EU_SHIPPING_SECRET"];
+    if (typeof signature !== "string" || !secret)
+      return res.writeHead(403).end();
+    try {
+      let raw = "";
+      for await (const part of req.setEncoding("utf8")) {
+        raw += part;
+        if (raw.length > 500000) return res.writeHead(413).end();
+      }
+      return res.end(
+        JSON.stringify(
+          await receive(
+            db,
+            stripe ? "stripe" : "shipping",
+            raw,
+            signature,
+            secret,
+          ),
+        ),
+      );
+    } catch {
+      return res.writeHead(400).end();
+    }
+  }
   const tool = features.get(path.slice(1));
   if (
     !tool ||
