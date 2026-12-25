@@ -1,0 +1,131 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #242321;
+  background: linear-gradient(130deg, #efe8db, #faf9f7 55%, #e0eae4);
+  min-height: 100vh;
+  font: 16px/1.5 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+header {
+  background: #173932;
+  color: #faf6ec;
+  letter-spacing: 0.18em;
+  padding: 22px 5%;
+  font-family: Georgia;
+}
+small {
+  float: right;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(210px, 24%) 1fr;
+  gap: 4vw;
+  width: min(92%, 1250px);
+  margin: 40px auto;
+}
+article {
+  min-width: 0;
+}
+h1 {
+  font: normal clamp(32px, 5vw, 58px) Georgia;
+  margin: 0;
+}
+p {
+  min-height: 3em;
+  color: #534d45;
+}
+input,
+textarea,
+button,
+select {
+  font: inherit;
+  border: 1px solid #827a70;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 10px;
+}
+textarea,
+input {
+  width: 100%;
+  display: block;
+  margin: 8px 0 16px;
+}
+textarea {
+  min-height: 160px;
+  font: 14px/1.5 monospace;
+  resize: vertical;
+}
+button {
+  background: #18423a;
+  color: white;
+  cursor: pointer;
+  padding-inline: 22px;
+}
+nav button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 12px;
+}
+nav button[aria-current="true"],
+button:hover {
+  background: #60432c;
+  color: white;
+}
+form,
+dl,
+#preview:not(:empty) {
+  padding: 20px;
+  margin: 0 0 22px;
+  background: #ffffffba;
+  border: 1px solid white;
+  box-shadow: 0 10px 24px #4034220b;
+  border-radius: 14px;
+}
+dl {
+  display: grid;
+  grid-template-columns: minmax(90px, 35%) 1fr;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+dt {
+  color: #66503b;
+}
+dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+output {
+  margin-inline: 10px;
+}
+:focus-visible {
+  outline: 3px solid #2673bf;
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  main {
+    display: block;
+    margin: 18px auto;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    margin-bottom: 20px;
+  }
+  nav button {
+    white-space: nowrap;
+  }
+  small {
+    display: block;
+    float: none;
+  }
+}
+[hidden] {
+  display: none !important;
+}

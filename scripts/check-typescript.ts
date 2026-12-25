@@ -12,7 +12,7 @@ const included = new Set<string>();
 let checked = 0;
 const api = new API();
 try {
-  for (const project of ["tsconfig.json", "API/tsconfig.json", "frontend/tsconfig.json", "backend/tsconfig.json"]) {
+  for (const project of ["tsconfig.json", "API/tsconfig.json", "frontend/tsconfig.json", "backend/tsconfig.json", "europe/tsconfig.json"]) {
     const { options, fileNames, errors } = api.parseConfigFile(project);
     if (errors.length || !options.strict || options.allowJs || options.noImplicitAny === false ||
         options.strictNullChecks === false || options.noCheck || !options.noUnusedLocals || !options.noUnusedParameters) {
