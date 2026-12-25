@@ -25,3 +25,4 @@ CREATE TABLE IF NOT EXISTS jobs (
  id text PRIMARY KEY, kind text NOT NULL, payload jsonb NOT NULL, attempts integer NOT NULL DEFAULT 0,
  status text NOT NULL DEFAULT 'queued', due timestamptz NOT NULL DEFAULT now(), last_error text
 );
+CREATE TABLE IF NOT EXISTS reservations(id text PRIMARY KEY, sku text NOT NULL,count integer NOT NULL CHECK(count>0),buyer text NOT NULL,decision jsonb NOT NULL);
