@@ -164,3 +164,59 @@ it("rolls back a partial reservation and dispatches once on replay", async () =>
     await db.close();
   }
 }, 60000);
+import checkout, {
+  resolveEuPaymentMethods as methods,
+  prepareCheckout,
+} from "../src/features/18.ts";
+import pricing from "../src/features/08.ts";
+it("limits payment options by configured market", () => {
+  expect(methods("se", "SEK").enabledMethods).toContain("klarna");
+  expect(methods("ES", "EUR").enabledMethods).toEqual([
+    "card",
+    "apple_pay",
+    "google_pay",
+  ]);
+  expect(() => methods("ES", "SEK")).toThrow();
+  expect(() => methods("US", "EUR")).toThrow();
+});
+it("uses approved prices and persists only matching test intents", async () => {
+  const db = await connect();
+  try {
+    await feeds.run({ ...feeds.example, approve: ["BB1"] }, db);
+    await pricing.run([{ ...pricing.example[0], approve: true }], db);
+    const config = {
+      ES: { vatBasisPoints: 2000, shippingMinor: 500, minorPerEuro: 100 },
+    };
+    const input = { ...checkout.example, action: "createTestIntent" };
+    await expect(
+      prepareCheckout(db, input, config, "sk_live_invalid"),
+    ).rejects.toThrow();
+    const result = await prepareCheckout(
+      db,
+      input,
+      config,
+      "sk_test_local",
+      async (_url, init) => {
+        expect(String(init?.body)).toContain("amount=6000");
+        return Response.json({
+          id: "pi_test",
+          livemode: false,
+          amount: 6000,
+          currency: "eur",
+        });
+      },
+    );
+    expect(result).toMatchObject({ vatMinor: 1000, amount: 6000 });
+    await expect(
+      settle(db, {
+        id: "pi_test",
+        amount_received: 5999,
+        currency: "eur",
+        status: "succeeded",
+        livemode: false,
+      }),
+    ).rejects.toThrow();
+  } finally {
+    await db.close();
+  }
+}, 60000);
