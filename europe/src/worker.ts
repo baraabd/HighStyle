@@ -30,6 +30,12 @@ export async function tick(db: Db) {
   await processNext(db, "shipping", async (job) =>
     shipment(db, envelope.parse(job.payload).data.object),
   );
+  const metrics = process.env.EU_METRICS_URL,
+    key = process.env.EU_METRICS_TOKEN;
+  if (metrics && key)
+    await processNext(db, "metrics", (job) =>
+      post(metrics, job.id, job.payload, key),
+    );
   const { EU_BRIDGE_URL: url, EU_BRIDGE_TOKEN: token } = process.env;
   if (url && token) {
     await processNext(db, "dispatch", async (job) => {
