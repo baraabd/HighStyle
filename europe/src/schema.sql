@@ -27,3 +27,4 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 CREATE TABLE IF NOT EXISTS reservations(id text PRIMARY KEY, sku text NOT NULL,count integer NOT NULL CHECK(count>0),buyer text NOT NULL,decision jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS prices (sku text PRIMARY KEY, price integer NOT NULL CHECK(price>=0), updated timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS preferences(customer text PRIMARY KEY,marketing boolean NOT NULL DEFAULT false,changed_at timestamptz NOT NULL DEFAULT now());
