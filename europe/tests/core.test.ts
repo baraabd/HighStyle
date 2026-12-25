@@ -92,3 +92,75 @@ it("protects owner updates, link schemes and irreversible locks", async () => {
     await db.close();
   }
 }, 60000);
+import feeds from "../src/features/13.ts";
+import {
+  buildOrderDispatchBatches,
+  settle,
+  shipment,
+} from "../src/features/14.ts";
+it("groups in input order with stable dispatch keys", () => {
+  const batches = buildOrderDispatchBatches("ORD-900", [
+    { sku: "RING-01", supplierCode: "BIGBUY_ES", quantity: 1 },
+    { sku: "NFC-02", supplierCode: "SYNCEE_DE", quantity: 2 },
+    { sku: "NECK-03", supplierCode: "BIGBUY_ES", quantity: 1 },
+  ]);
+  expect(batches).toHaveLength(2);
+  expect(batches[0]).toMatchObject({
+    idempotencyKey: "dispatch:ORD-900:BIGBUY_ES",
+    items: [
+      { sku: "RING-01", quantity: 1 },
+      { sku: "NECK-03", quantity: 1 },
+    ],
+  });
+});
+it("rolls back a partial reservation and dispatches once on replay", async () => {
+  const db = await connect();
+  try {
+    const supply = feeds.example.feed[0];
+    await feeds.run({ ...feeds.example, approve: ["BB1"] }, db);
+    await db.query(
+      "INSERT INTO checkout_orders VALUES ('O1','pi_1','demo',5000,'EUR','ES',$1,false)",
+      [
+        JSON.stringify([
+          { sku: "R1", quantity: 2 },
+          { sku: "R2", quantity: 1 },
+        ]),
+      ],
+    );
+    const event = {
+      id: "pi_1",
+      amount_received: 5000,
+      currency: "eur",
+      status: "succeeded",
+      livemode: false,
+    };
+    await expect(settle(db, event)).rejects.toThrow("Insufficient");
+    expect(
+      (await db.query("SELECT available FROM supplier_products")).rows,
+    ).toEqual([{ available: 12 }]);
+    await feeds.run(
+      {
+        feed: [{ ...supply, supplierSku: "BB2", sku: "R2" }],
+        approve: ["BB2"],
+      },
+      db,
+    );
+    await Promise.all([settle(db, event), settle(db, event)]);
+    expect(
+      (await db.query("SELECT available FROM supplier_products ORDER BY sku"))
+        .rows,
+    ).toEqual([{ available: 10 }, { available: 11 }]);
+    const tracking = {
+      orderId: "O1",
+      supplierCode: "bigbuy_ES",
+      tracking_number: "ABC",
+    };
+    await shipment(db, { ...tracking, deliveredAtIso: "2026-01-01T10:00:00Z" });
+    await shipment(db, tracking);
+    expect((await db.query("SELECT status FROM fulfillments")).rows).toEqual([
+      { status: "delivered" },
+    ]);
+  } finally {
+    await db.close();
+  }
+}, 60000);

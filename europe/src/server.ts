@@ -1,3 +1,4 @@
+import { startWorker } from "./worker.ts";
 import { receive } from "./queue.ts";
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
@@ -102,3 +103,4 @@ createServer(async (req, res) => {
     res.writeHead(422).end(JSON.stringify({ message }));
   }
 }).listen(4070, "127.0.0.1", () => console.log("http://" + host));
+startWorker(db);
