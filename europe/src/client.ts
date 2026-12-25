@@ -37,6 +37,53 @@ function select(id: string) {
   el("h1").textContent = tool.title;
   el("p").textContent = tool.description;
   input.value = JSON.stringify(tool.example, null, 2);
+  const panel = el("#preview");
+  panel.replaceChildren();
+  input.oninput = null;
+  if (id === "04") {
+    const fields = [
+      ["analyticsStorage", "Analytics"],
+      ["adStorage", "Advertising storage"],
+      ["adUserData", "Ad matching"],
+      ["adPersonalization", "Personalized ads"],
+      ["marketingConsent", "Marketing emails"],
+    ];
+    const boxes = fields.map(([name, label]) => {
+      const line = document.createElement("label"),
+        box = document.createElement("input");
+      box.type = "checkbox";
+      box.name = name;
+      line.append(box, label);
+      panel.append(line);
+      return box;
+    });
+    const sync = () => {
+      input.value = JSON.stringify(
+        Object.fromEntries(
+          boxes.map((box) => [
+            box.name,
+            box.name === "marketingConsent"
+              ? box.checked
+              : box.checked
+                ? "granted"
+                : "denied",
+          ]),
+        ),
+        null,
+        2,
+      );
+    };
+    for (const box of boxes) box.onchange = sync;
+    for (const choice of [false, true]) {
+      const button = document.createElement("button");
+      button.textContent = choice ? "Allow all" : "Decline all";
+      button.onclick = () => {
+        boxes.forEach((box) => (box.checked = choice));
+        sync();
+      };
+      panel.append(button);
+    }
+  }
   el("output").textContent = filter.value = "";
   rows = [];
   render();
