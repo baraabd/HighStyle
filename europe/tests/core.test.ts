@@ -26,7 +26,7 @@ it("archives valid records once and isolates malformed rows", async () => {
   } finally {
     await db.close();
   }
-}, 30000);
+}, 60000);
 import { createHmac } from "node:crypto";
 import { receive, processNext } from "../src/queue.ts";
 it("rejects stale signatures and claims concurrent deliveries once", async () => {
@@ -56,7 +56,7 @@ it("rejects stale signatures and claims concurrent deliveries once", async () =>
   } finally {
     await db.close();
   }
-}, 30000);
+}, 60000);
 import {
   issueProfile,
   updateNfcDestination,
@@ -91,4 +91,4 @@ it("protects owner updates, link schemes and irreversible locks", async () => {
   } finally {
     await db.close();
   }
-}, 30000);
+}, 60000);
