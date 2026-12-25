@@ -26,3 +26,4 @@ CREATE TABLE IF NOT EXISTS jobs (
  status text NOT NULL DEFAULT 'queued', due timestamptz NOT NULL DEFAULT now(), last_error text
 );
 CREATE TABLE IF NOT EXISTS reservations(id text PRIMARY KEY, sku text NOT NULL,count integer NOT NULL CHECK(count>0),buyer text NOT NULL,decision jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS prices (sku text PRIMARY KEY, price integer NOT NULL CHECK(price>=0), updated timestamptz NOT NULL DEFAULT now());
