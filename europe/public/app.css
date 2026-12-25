@@ -143,3 +143,30 @@ output {
 #preview button {
   margin: 4px;
 }
+.ring {
+  margin: 20px auto 38px;
+  padding: 12px;
+  width: min(95%, 370px);
+  text-align: center;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.08em;
+  font: 24px Georgia;
+  background: linear-gradient(
+    110deg,
+    #b38a4a,
+    #fff6cf,
+    #e9c186,
+    #fff5d5,
+    #c3a15d
+  );
+  border-radius: 40%;
+  box-shadow:
+    0 12px 0 #896336,
+    0 18px 22px #442a1533;
+}
+.ring.script {
+  font-family: cursive;
+}
+.ring.minimal {
+  font-family: system-ui;
+}

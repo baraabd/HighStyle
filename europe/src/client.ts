@@ -39,6 +39,34 @@ function select(id: string) {
   input.value = JSON.stringify(tool.example, null, 2);
   const panel = el("#preview");
   panel.replaceChildren();
+  if (id === "06") {
+    const ring = document.createElement("div");
+    ring.className = "ring";
+    const text = document.createElement("input"),
+      font = document.createElement("select");
+    text.setAttribute("aria-label", "Engraving");
+    text.maxLength = 24;
+    text.value = "Always";
+    font.setAttribute("aria-label", "Typeface");
+    for (const style of ["serif", "minimal", "script"])
+      font.add(new Option(style, style));
+    const refresh = () => {
+      ring.className = "ring " + font.value;
+      ring.textContent = text.value;
+      input.value = JSON.stringify(
+        {
+          ...(tool.example as object),
+          text: text.value,
+          fontStyle: font.value,
+        },
+        null,
+        2,
+      );
+    };
+    text.oninput = font.onchange = refresh;
+    panel.append(ring, text, font);
+    refresh();
+  }
   input.oninput = null;
   if (id === "04") {
     const fields = [

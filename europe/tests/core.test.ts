@@ -57,3 +57,38 @@ it("rejects stale signatures and claims concurrent deliveries once", async () =>
     await db.close();
   }
 }, 30000);
+import {
+  issueProfile,
+  updateNfcDestination,
+  validateEngravingText,
+} from "../src/features/06.ts";
+it("protects owner updates, link schemes and irreversible locks", async () => {
+  expect(() =>
+    validateEngravingText({
+      text: "<img>",
+      fontStyle: "serif",
+      position: "inner",
+    }),
+  ).toThrow();
+  const db = await connect();
+  try {
+    const input = {
+      ...(await issueProfile(db)),
+      lock: true,
+      gift: { kind: "link", value: "https://example.org" },
+    };
+    await expect(
+      updateNfcDestination(db, {
+        ...input,
+        gift: { kind: "link", value: "javascript:alert(1)" },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      updateNfcDestination(db, { ...input, ownerKey: "a".repeat(43) }),
+    ).rejects.toThrow();
+    await updateNfcDestination(db, input);
+    await expect(updateNfcDestination(db, input)).rejects.toThrow();
+  } finally {
+    await db.close();
+  }
+}, 30000);
